@@ -83,7 +83,7 @@ To rebuild the people, cow and horse: `python3 src/fit.py && python3 src/glb.py 
 
 ## Making more models in Colab
 
-Notebook cells, in order: 1 pictures (SDXL), 2 view them, 3 shapes (TripoSG), 4 pack shapes, 5 paint six sides (MV-Adapter), 6 closer head pass, 7 pack all views, 8 and 9 more animals (see Next steps). On the free T4:
+A copy without outputs is in `src/tools/colab-models.ipynb`. Cells, in order: 1 pictures (SDXL), 2 view them, 3 shapes (TripoSG), 4 pack shapes, 5 paint six sides (MV-Adapter), 6 closer head pass, 7 pack all views, 8 and 9 more animals (see Next steps). On the free T4:
 
 - Shapes and painting do not fit in memory together. Restart the session between cells 3 and 5.
 - Colab hides outputs once a notebook gets big. Clear old outputs, then run cell 7, save, and download the notebook. `src/tools/unpack.py <notebook>` extracts the files.
