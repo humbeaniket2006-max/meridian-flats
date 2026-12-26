@@ -1,0 +1,103 @@
+# Meridian Flats: handoff
+
+For whoever continues this project, person or AI assistant. Written 26 December 2026.
+
+## Start here in a new Claude account
+
+1. Connect GitHub in the new account, so Claude can push to the repo.
+2. Open a new chat, attach this file, and paste:
+
+> Continue my game Meridian Flats. Read HANDOFF.md first, then clone https://github.com/humbeaniket2006-max/meridian-flats and carry on from "Next steps". PC is the main version. Keep code compact, tell me what you did not check, and do not start paid GPU jobs without asking.
+
+3. For Colab or browser work, install Claude in Chrome in that account too. The notebook "Meridian Flats 3D Models - TripoSG" stays in the owner's Google Drive.
+
+## What the game is
+
+An original 3D open-world US ranch simulator, inspired by the ranch-sim genre. It has its own name, story, characters, map and art. Never copy another game's models, logos or footage, and never use real tractor brands or liveries.
+
+- Engine: Godot 4.8, GDScript. Main target: PC (Intel Mac with Iris graphics first, then M1 MacBook Air).
+- The game picks its graphics level to suit the machine. Intel uses the Mobile renderer, M1 uses Forward+.
+- Two modes: Open ranch (no missions, own pace, ranch book on J) and Story (Wade guides you, with a bank deadline).
+- The phone version (Android, 0.3) is older. The browser version (Three.js) is finished and stays as it is.
+
+## State
+
+| Part | State |
+| --- | --- |
+| Open ranch, story, market, milking, cheese, eggs, hunting, vehicles, harvest, building, saves | Working |
+| Pig, sheep, goats, hens, rooster | Sculpted in code, done in 0.5 |
+| Barn inside: stalls, loft, lamps, daylit windows | Done after 0.5 |
+| Rancher, Wade, cow (4 coats), horse | New TripoSG models, painted and in the game. Done after 0.5 |
+| Windows and Mac apps the owner has | 0.5. They do **not** include the barn inside or the new models |
+
+Never checked on real hardware: frame rate, sound, mouse feel, and how the automatic graphics level behaves. The owner has not reported trying 0.4 or 0.5 yet.
+
+Test results for this exact version are at the end of this file.
+
+## Next steps
+
+1. Run all the tests below, then look at the game with `./shot.sh`.
+2. Known faults in the new models: the rancher's left cuff has a visible seam, the jacket hem is a little torn on the left, and the hat and cheeks have a few blotches in close-up.
+3. Set the version to 0.6 in `export_presets.cfg` and build with `./export.sh Windows macOS`.
+4. Ask the owner to play it on the Intel Mac with Chrome closed and send a screenshot of Settings. If "drawing at" drops to 50% and it is still slow, add a lighter level below Low.
+5. Later ideas: attach built apps to a GitHub release, building with planks by hand, a round baler, and closer animal faces.
+
+## Run, test, picture, build
+
+```
+godot --path .                                              # play
+godot --headless --path . --import                          # after changing models or textures
+godot --headless --path . --fixed-fps 60 -- test=story      # 48 checks
+godot --headless --path . --fixed-fps 60 -- test=1 phone    # 38 checks
+godot --headless --path . --fixed-fps 60 -- test=open       # 14 checks
+godot --headless --path . --fixed-fps 60 -- test=save       # 0 checks is normal; then:
+godot --headless --path . --fixed-fps 60 -- test=load       # 2 checks
+godot --headless --path . --fixed-fps 60 -- test=new        # 4 checks
+./shot.sh C lite "tier=2"                                   # pictures in /tmp/s (make that folder first)
+./export.sh Windows macOS                                   # apps in build/
+```
+
+Picture letters: 0 title, 1 and 2 market, 3 milking, 4 pens, 5 night, 6 storm, 7 build, 8 rifle, 9 cheese and eggs, S screens, C close-ups of people and animals, O open ranch, B barn inside, Z tour. The second word is `lite` (Intel look) or `full` (M1 look, very slow without a GPU).
+
+## Files
+
+| File | Holds |
+| --- | --- |
+| `main.gd` | World, player, camera, materials, graphics levels |
+| `ranch.gd` | Rules: animals, jobs, clock, weather, trade, open and story modes |
+| `hud.gd` | Screens, menus, touch controls |
+| `vehicle.gd`, `farm.gd`, `rig.gd` | Driving, crops, bones and walking |
+| `test.gd` | Tests and picture viewpoints |
+| `src/fit.py` | TripoSG shapes and painted views to rigged, textured models. Reads `src/tripo/` |
+| `src/glb.py hand cow horse` | Turns those into `models/*.glb` |
+| `src/creatures.py`, `src/simplify.mjs` | Sculpted animals |
+| `src/barnin.py` | Barn inside. Run with `PYTHONPATH=src` |
+| `src/tools/` | Small helpers: picture sheets, model previews, notebook unpacker |
+| `docs/LICENCES.md` | What can be sold |
+
+To rebuild the people, cow and horse: `python3 src/fit.py && python3 src/glb.py hand cow horse`, then import. It needs numpy, scipy, opencv, numba, trimesh, embreex, xatlas and fast-simplification. Running `src/glb.py` with no names also needs the older web project, which is not in this repo. You only need that to change the buildings or vehicles.
+
+## Making more models in Colab
+
+Notebook cells, in order: 1 pictures (SDXL), 2 view them, 3 shapes (TripoSG), 4 pack shapes, 5 paint six sides (MV-Adapter), 6 closer head pass, 7 pack all views. On the free T4:
+
+- Shapes and painting do not fit in memory together. Restart the session between cells 3 and 5.
+- Colab hides outputs once a notebook gets big. Clear old outputs, then run cell 7, save, and download the notebook. `src/tools/unpack.py <notebook>` extracts the files.
+- Painted views are 0, 90, 180 and -90 degrees, top, bottom. `outlines()` in `src/fit.py` checks this.
+
+UniRig was considered for skeletons and not used. The game's own skeleton already drives every animation, and the new models fit it well.
+
+## Rules that save time
+
+- In GDScript, a one-line `if` or `for` followed by an indented line is a parse error.
+- Clamp lerp factors. Tests run with large time steps.
+- Harmless in tests: "Basis must be normalized" in `test=open`, and a `create_timer` null error in `test=new`.
+- The Android signing key was never put in this repo and does not move with it. A new account can make a new key. Phones must then uninstall the old app first, which deletes its saves.
+
+## What the owner has asked for
+
+- Realistic graphics at Farming Simulator 14 level or better, real physics, smooth play.
+- An open world to play at your own pace, not a string of missions and messages.
+- The horse stays in the stable until ridden. No dog following the player.
+- Compact code. Honest testing. Little GPU use, and no paid jobs without asking.
+- Pushing the game to the public GitHub repo is approved.

@@ -12,7 +12,7 @@ void vertex() {
 	{ vec2 fa = abs(p - vec2(-242.0, 160.0)) - vec2(130.2, 120.2); ok *= step(0.0, max(fa.x, fa.y)); } // no grass in the wheat
 	for (int i = 0; i < 8; i++) { vec2 a = abs(p - pads[i].xy) - pads[i].zw; ok *= smoothstep(-0.05, 0.25, max(a.x, a.y)); }
 	float s = fade * ok * (0.62 + 0.5 * r2) * mix(0.7, 1.45, n * n * 1.3); if (s < 0.16) s = 0.0;
-	float a = r1 * 6.283, ca = cos(a), sa = sin(a); vec3 v = VERTEX; up = v.y; v.xz = mat2(vec2(ca, sa), vec2(-sa, ca)) * v.xz * (s > 0.0 ? 1.0 : 0.0); v.y *= tall * s; UV.x = UV.x + r2 * 7.0;
+	float a = r1 * 6.283, ca = cos(a), sa = sin(a); vec3 v = VERTEX; up = v.y; v.xz = mat2(vec2(ca, sa), vec2(-sa, ca)) * v.xz * (s > 0.0 ? 1.0 : 0.0); v.y *= tall * s * 1.22; UV.x = UV.x + r2 * 7.0;
 	float t = TIME, g = vn(p * 0.06 - vec2(t * 0.55, t * 0.32)), sw = (g * 0.95 - 0.25 + sin(t * 2.6 + p.x * 0.9 + p.y * 1.3 + r2 * 5.0) * 0.10) * up * up; v.xz += vec2(0.8, 0.45) * sw * tall * s * 0.95;
 	vec2 pd = p - push.xz; float pl = length(pd); v.xz += pd / max(pl, 0.05) * (1.0 - smoothstep(0.25, 0.95, pl)) * up * tall * 0.8; v.y *= 1.0 - 0.6 * (1.0 - smoothstep(0.2, 0.8, pl));
 	float y = textureLod(heights, (p / 2.0 + 256.5) / 513.0, 0.0).r; vec3 wp = vec3(p.x + v.x, y + v.y - 0.02, p.y + v.z);
@@ -21,4 +21,4 @@ void vertex() {
 }
 void fragment() {
 	vec4 a = texture(tex, UV); vec2 s = vec2(textureSize(tex, 0)) * UV; float lod = max(0.0, 0.5 * log2(max(dot(dFdx(s), dFdx(s)), dot(dFdy(s), dFdy(s))))); ALPHA = min(1.0, a.a * (1.0 + lod * 0.42)) * smoothstep(0.0, 0.10, up - 0.22 * vn(vec2(UV.x * 90.0, 3.0))); ALPHA_SCISSOR_THRESHOLD = 0.38; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = s;
-	vec3 c = mix(a.rgb, vec3(dot(a.rgb, vec3(0.33))), 0.25) * mix(vec3(1.0), col, 0.75); ALBEDO = c * mix(0.92, 1.30, up); ROUGHNESS = 1.0; BACKLIGHT = c * 0.75; AO = mix(0.70, 1.0, up); AO_LIGHT_AFFECT = 0.3; }
+	vec3 c = mix(a.rgb, vec3(dot(a.rgb, vec3(0.33))) * vec3(1.05, 1.04, 0.90), 0.45) * mix(vec3(1.0), col, 0.75); ALBEDO = c * mix(0.92, 1.30, up); ROUGHNESS = 1.0; BACKLIGHT = c * 0.75; AO = mix(0.70, 1.0, up); AO_LIGHT_AFFECT = 0.3; }

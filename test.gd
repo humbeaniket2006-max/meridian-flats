@@ -13,6 +13,7 @@ func _ready() -> void:
 			if second: ok("New game starts clean", m.ranch.started and m.ranch.S.chapter == 0 and m.ranch.S.money == 6500.0 and m.ranch.cows.size() == 12, "chapter %d" % m.ranch.S.chapter)
 			else: second = true; m.ranch.started = false; m.ranch.S.chapter = 5; m.ranch.S.money = 1.0; await step(3); m.hud.layout(); ok("Title offers both", m.hud.B.has("begin") and m.hud.B.has("fresh")); m.hud.tap("begin"); ok("Continue starts the ranch", m.ranch.started and m.ranch.line.size() == 2); m.ranch.started = false; m.hud.tap("fresh"); ok("New game asks twice", m.hud.sure); m.hud.tap("fresh"); await get_tree().create_timer(9).timeout
 		if m.args.get("test", "") == "save": await keep_()
+		if m.args.get("test", "") == "open": await open_()
 		if m.args.get("test", "") == "prof": await prof()
 	get_tree().quit()
 func step(n: int) -> void: # undrawn while playing: the software renderer is slow; needs --fixed-fps
@@ -80,6 +81,21 @@ func shots() -> void:
 		RenderingServer.render_loop_enabled = true; var vp := SubViewport.new(); vp.size = Vector2i(256, 256); vp.own_world_3d = true; vp.transparent_bg = true; vp.msaa_3d = Viewport.MSAA_4X; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp); var b: MeshInstance3D = m.inst("atv"); b.position.y = .1; vp.add_child(b)
 		for q: Array in Vehicle.SPEC.atv.wheels: var g: MeshInstance3D = m.inst("wheel"); g.scale = Vector3.ONE * .775; g.position = Vector3(q[0], q[2], q[1]); g.rotation.y = 0.0 if q[0] > 0 else PI; vp.add_child(g)
 		var cm := Camera3D.new(); cm.fov = 26; vp.add_child(cm); cm.look_at_from_position(Vector3(3.6, 2.3, 4.4), Vector3(0, .52, 0)); var l := DirectionalLight3D.new(); l.light_energy = 1.6; vp.add_child(l); l.look_at_from_position(Vector3(2, 4, 3), Vector3.ZERO); var en := WorldEnvironment.new(); en.environment = Environment.new(); en.environment.background_mode = Environment.BG_COLOR; en.environment.background_color = Color(0, 0, 0, 0); en.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; en.environment.ambient_light_color = Color(.8, .85, .95); en.environment.ambient_light_energy = .7; vp.add_child(en); await roll(4); var im := vp.get_texture().get_image(); im.save_png("res://tex/t-atv.png"); print("shot atv")
+	if "O" in w: # open ranch: screen, book, needs, title
+		K.started = false; m.hud.layout(); await play("o_title"); K.started = true; K.style(true); S.day = 5; S.hour = 8.2; S.eggs = 4; S.hay = 0; for c: Dictionary in K.cows: c.hunger = .7; c.milk = 1.2
+		for i in 3: K.add_stock("hen")
+		m.hud.touching = false; m.time = 90.0; S.lv.pigfeed = 18.0; S.orders = [{k = "eggs", n = 6, due = 7, pay = 18}]; await go(K.cows[0].r.position, 2.6); m.face = atan2(K.cows[0].r.position.x - m.hero.global_position.x, K.cows[0].r.position.z - m.hero.global_position.z); m.cyaw = m.face - .35; m.pitch = -.12; await play("o_cow"); m.hud.panel = "book"; m.hud.layout(); await play("o_book"); m.hud.panel = ""
+		var pg: Dictionary = K.stock.filter(func(z: Dictionary) -> bool: return z.kind == "pig")[0]; await go(pg.r.position, 2.2); m.face = atan2(pg.r.position.x - m.hero.global_position.x, pg.r.position.z - m.hero.global_position.z); m.cyaw = m.face; await play("o_pig")
+	if "B" in w: # inside the barn
+		S.hour = 10.0; m.args.free = "1"; m.hud.hide(); await step(4); look(Vector3(50, m.height(50, 1) + 1.7, .5), Vector3(50, 2.0, -12), 74); await snap("in1"); look(Vector3(54.5, m.height(50, -14) + 1.7, -14.5), Vector3(45, 1.6, -2), 78); await snap("in2")
+	if "C" in w: # people and animals up close
+		S.hour = 9.5; m.args.free = "1"; m.hud.hide(); var at := func(r: Node3D, off: Vector3, up: float, fov: float, n: String) -> void:
+			var o := r.global_position; look(o + r.global_basis * off, o + Vector3(0, up, 0), fov); await step(4); await snap("c_" + n)
+		m.mode = "walk"; m.hero.global_position = Vector3(6, m.height(6, 44), 44); await step(6)
+		await at.call(m.man, Vector3(-.9, 1.75, -1.9), 1.25, 45, "back"); await at.call(m.man, Vector3(.7, 1.6, 1.5), 1.35, 42, "front"); await at.call(K.wade, Vector3(.6, 1.6, 1.6), 1.3, 42, "wade")
+		await at.call(K.cows[1].r, Vector3(1.9, 1.35, 2.3), .95, 42, "cow"); await at.call(K.cows[0].r, Vector3(2.9, 1.5, .3), .9, 45, "cow2"); await at.call(m.horse, Vector3(2.0, 1.6, 2.4), 1.15, 45, "horse")
+		for n: String in ["pig", "sheep", "goat", "hen", "rooster"]:
+			var q: Array = K.stock.filter(func(z: Dictionary) -> bool: return z.kind == n); if q.size(): var k := .32 if n in ["hen", "rooster"] else .72; await at.call(q[0].r, Vector3(1.7, 1.1, 1.8) * k, .55 * k, 42, n)
 	if "S" in w: # the computer screen: walking, driving and settings
 		await go(m.truck.global_position, 2.3); m.cyaw = m.face - .5; m.pitch = -.12; await play("pc_walk"); m.board(m.tractor); await step(20); m.cyaw = m.heading() + .3; await play("pc_drive"); m.hud.panel = "set"; await play("pc_set"); m.hud.panel = ""
 	if "p" in w: await step(4); await snap("play")
@@ -270,3 +286,33 @@ func cost() -> void: # how much of a frame each part takes; only ratios mean any
 	var gs: Array = m.get_children().filter(func(q: Node) -> bool: return q is MeshInstance3D and q.material_override in ([m.M.ground] + m.M.close.map(func(z: Array) -> Material: return z[0]))); var om := gs.map(func(q: MeshInstance3D) -> Material: return q.material_override)
 	await hide.call("ground shading", func() -> void: for q: MeshInstance3D in gs: q.material_override = plain, func() -> void: for i in gs.size(): gs[i].material_override = om[i])
 	await hide.call("shadows", func() -> void: m.sun.shadow_enabled = false, func() -> void: m.sun.shadow_enabled = true); await hide.call("glow", func() -> void: m.env.glow_enabled = false, func() -> void: m.env.glow_enabled = true); await hide.call("colour grade", func() -> void: m.env.adjustment_enabled = false, func() -> void: m.env.adjustment_enabled = true); await hide.call("trees near", func() -> void: get_tree().call_group("near", "hide"), func() -> void: get_tree().call_group("near", "show"))
+
+func open_() -> void: # open ranch: nothing is ordered, the day still has a rhythm, and a job is there only when asked for
+	var K: Ranch = m.ranch; var S: Dictionary = K.S; m.hud.touching = false; RenderingServer.render_loop_enabled = false; await step(60); K.started = false; m.hud.layout(); ok("New player picks open ranch or story", m.hud.B.has("begin") and m.hud.B.has("story")); m.hud.tap("begin"); await step(30)
+	ok("Open ranch starts without orders", S.free == 1 and m.goal().text == "" and m.goal().dist < 1 and K.line.is_empty() and K.queue.is_empty() and m.hud.banner <= 0)
+	for i in 3: K.add_stock("hen")
+	var talkd := 0; var shown := 0; var milk0 := 0; var eggs0 := 0.0; var got := {}
+	for d in 6:
+		for hr in 14:
+			for i in 240: K._physics_process(.5)
+			if K.line.size() or K.queue.size(): talkd += 1
+			if m.goal().text != "": shown += 1
+			if S.storm > 0: got.storm = 1
+			if K.coyotes.size(): got.coyotes = 1
+			for c: Dictionary in K.cows: if K.milky(c): got["m%d" % d] = S.hour
+			if S.eggs > eggs0 + .2: got["lay%d" % int(S.hour > 13)] = 1
+			eggs0 = S.eggs
+			for id: String in S.lv: if S.lv[id] < 25 and not got.has(id): got[id] = d + 1
+			for id: String in S.lv: S.lv[id] = 90.0 if S.lv[id] < 10 else S.lv[id]
+			if S.hour > 8.5 and S.hour < 10: for c: Dictionary in K.cows: c.milk = 0.0
+			if S.hour > 19: S.eggs = 0.0; eggs0 = 0.0
+			S.hay = 60.0
+		K.sleep(false); await step(2); if K.cows.any(K.milky) and S.hour < 8: got.milkdays = got.get("milkdays", 0) + 1
+	ok("Six days pass with no messages or missions", talkd == 0 and shown == 0, "day %d, %s" % [S.day, got])
+	ok("Milk is ready every morning", got.get("milkdays", 0) >= 5, str(got.get("milkdays", 0))); ok("Hens lay in the morning", got.has("lay0") and not got.has("lay1")); ok("Troughs need filling about daily", got.has("pigfeed") and got.pigfeed <= 3 and got.has("henfeed") or K.many("hen") == 0 and got.pigfeed <= 3, str(got))
+	S.front = 0.0; S.storm = 0.0; var b := K.book(); ok("Ranch book lists the day", b.size() >= 9 and b.all(func(r: Dictionary) -> bool: return r.state != ""), "%d lines" % b.size())
+	m.hud.panel = "book"; m.hud.layout(); m.hud.tap("pin1"); await step(20); ok("A line can be marked on the map", K.pin and m.goal().name == "Gather eggs" and m.goal().text == ""); await go(K.NEST, 1.0); await step(20); m.goal(); ok("The mark clears when you arrive", K.pin.is_empty())
+	K.accept(); await step(20); ok("Wade gives a job when asked", S.job == 1 and m.goal().text != "" and K.line.size() == 2, m.goal().text); K.drop_job(); await step(20); ok("A job can be dropped", S.job == 0 and m.goal().text == "")
+	K.accept(); var was: int = S.chapter; S.step = 3; await step(20); ok("A finished job ends quietly", S.job == 0 and S.chapter > was and m.goal().text == "")
+	var c: Dictionary = K.cows[0]; await go(c.r.position, 2.0); m.face = atan2(c.r.position.x - m.hero.global_position.x, c.r.position.z - m.hero.global_position.z); var q := K.looked(); ok("Looking at an animal shows its needs", q.size() > 0 and K.needs(q).has("food"), str(K.needs(q)) if q else "")
+	K.style(false); await step(20); ok("The story can be switched on", S.free == 0 and m.goal().text != "")

@@ -2,7 +2,7 @@ extends Control
 ## Screen layout: round map, task and money, tool tiles, steering wheel or joystick, forward and reverse lever, speed dial.
 ## Every control is a rectangle checked against each finger, so two thumbs always work together.
 var main: Node3D; var touching := OS.has_feature("mobile"); var B := {}; var who := {}; var pos := {}; var origin := Vector2.ZERO; var msg := ""; var msgt := 0.0; var frames: Array[float] = []; var stat := ""; var statt := 0.0; var VS := Vector2(1280, 720); var f6: Font = load("res://fonts/b6.woff2"); var f7: Font = load("res://fonts/b7.woff2")
-var mini: ColorRect; var over: Control; var big := false; var arrows := false; var wheel := 0.0; var wheel0 := 0.0; var lever := 0.0; var panel := ""; var tab := "Sell"; var qty := {}; var list: Array = []; var scroll := 0.0; var moved := 0.0; var pend := ""; var fade := 0.0; var banner := 0.0; var gain := 0.0; var gaint := 0.0; var sure := false; var sens := 1.0; var full := false; var pt := 1.5; var thumbs := {}; var bigmap: Texture2D
+var mini: ColorRect; var over: Control; var big := false; var arrows := false; var wheel := 0.0; var wheel0 := 0.0; var lever := 0.0; var panel := ""; var tab := "Sell"; var qty := {}; var list: Array = []; var scroll := 0.0; var moved := 0.0; var pend := ""; var fade := 0.0; var banner := 0.0; var gain := 0.0; var gaint := 0.0; var sure := false; var sureof := ""; var rows: Array = []; var sens := 1.0; var full := false; var pt := 1.5; var thumbs := {}; var bigmap: Texture2D
 const INK := Color(.96, .96, .94); const DIM := Color(.74, .78, .79); const SLATE := Color(.135, .165, .19, .84); const EDGE := Color(.62, .68, .72, .38); const GOLD := Color(.98, .78, .33); const GREEN := Color(.45, .85, .36); const RED := Color(.83, .27, .18); const ORANGE := Color(.97, .63, .20)
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; bigmap = main.t("map.jpg"); mini = ColorRect.new(); mini.mouse_filter = MOUSE_FILTER_IGNORE; mini.material = main.sh("minimap", {map = bigmap, crop = main.farm.tex}); add_child(mini); over = Control.new(); over.mouse_filter = MOUSE_FILTER_IGNORE; add_child(over); over.draw.connect(marks); var cf := ConfigFile.new(); if cf.load("user://set.cfg") == OK: arrows = cf.get_value("g", "arrows", false); sens = cf.get_value("g", "sens", 1.0); full = cf.get_value("g", "full", false)
@@ -28,13 +28,16 @@ func trade(n: String) -> void:
 func layout() -> void:
 	var s := VS; B.clear(); mini.visible = panel == "" and not main.ranch.aim; mini.position = Vector2(20, 16); mini.size = Vector2(176, 176); over.size = s
 	if not main.ranch.started:
-		var old: bool = main.ranch.S.chapter > 0 or main.ranch.S.day > 1; mini.visible = false; B["begin"] = Rect2(64, s.y - 230, 300, 72); if old: B["fresh"] = Rect2(64, s.y - 142, 300, 60)
+		var old: bool = main.ranch.S.chapter > 0 or main.ranch.S.day > 1; mini.visible = false; B["begin"] = Rect2(64, s.y - 290, 300, 72); B["story"] = Rect2(64, s.y - 130 if old else s.y - 202, 300, 60); if old: B["fresh"] = Rect2(64, s.y - 202, 300, 60)
 		return
 	if trading(): layout_cards(); return
 	if panel == "map":
 		B["close"] = Rect2(s.x - 84, 24, 60, 56); var i := 0
 		for n: String in main.PLACES: B["go:" + n] = Rect2(s.x - 330, 104 + i * 62, 300, 54); i += 1
 		return
+	if panel == "book":
+		rows = main.ranch.book(); var x := s.x / 2 - 470; B["close"] = Rect2(x + 880, 34, 54, 50); for i in rows.size(): B["pin%d" % i] = Rect2(x, 104 + i * 40, 940, 37)
+		B["job"] = Rect2(x + 680, s.y - 86, 260, 50); B["style"] = Rect2(x + 408, s.y - 86, 260, 50); return
 	if panel == "set":
 		B["close"] = Rect2(s.x / 2 + 236, s.y / 2 - 176, 54, 50); for i in 3: B["tier%d" % i] = Rect2(s.x / 2 - 260 + i * 176, s.y / 2 - 74, 164, 56)
 		if not touching:
@@ -42,8 +45,8 @@ func layout() -> void:
 			for i in 2: B["rend%d" % i] = Rect2(o.x + i * 264, o.y + 22, 252, 50); B["win%d" % i] = Rect2(o.x + i * 264, o.y + 118, 252, 50); B["sens%d" % i] = Rect2(o.x + 330 + i * 98, o.y + 190, 86, 46)
 			B["close"] = Rect2(s.x / 2 + 236, s.y / 2 - 232, 54, 50); B["quit"] = Rect2(o.x, o.y + 190, 212, 46); return
 		B["steer0"] = Rect2(s.x / 2 - 260, s.y / 2 + 46, 252, 56); B["steer1"] = Rect2(s.x / 2 + 4, s.y / 2 + 46, 252, 56); return
-	B["mini"] = Rect2(20, 16, 176, 176); var top := ["market", "map", "swap", "camera", "set"]
-	for i in 5: B[top[i]] = Rect2(s.x - 24 - (5 - i) * 72, 18, 68, 64)
+	B["mini"] = Rect2(20, 16, 176, 176); var top := ["book", "market", "map", "swap", "camera", "set"]
+	for i in 6: B[top[i]] = Rect2(s.x - 24 - (6 - i) * 72, 18, 68, 64)
 	var a: String = main.near_action(); var drive: bool = main.mode == "drive"; var R := s.x - 24.0
 	if drive:
 		var v: Vehicle = main.veh; var tiles: Array = {"truck": ["light", "horn", "hitch"], "tractor": ["light", "hitch", "tip"], "combine": ["header", "thresh", "pipe", "light"], "atv": ["light", "horn"]}[v.kind]; tiles = ["cruise"] + tiles
@@ -80,15 +83,24 @@ func tap(n: String) -> void:
 	if n.begins_with("sens"): sens = clampf(sens + (.15 if n == "sens1" else -.15), .25, 3.0); main.keep("sens", sens); return
 	if n == "quit": main.ranch.save_game(); get_tree().quit(); return
 	if n.begins_with("steer"): arrows = n == "steer1"; main.keep("arrows", arrows); return
+	if n.begins_with("pin"): var q: Dictionary = rows[int(n.substr(3))]; main.ranch.pin = {name = q.name, at = q.at}; main.rt = -9.0; main.goalt = -9.0; panel = ""; return
 	match n:
+		"job":
+			if main.ranch.S.job: main.ranch.drop_job()
+			else: main.ranch.accept(); panel = ""
+		"style": main.ranch.style(not main.ranch.S.free); panel = ""
+		"book": open("book")
 		"act": main.act()
 		"exit": main.alight_()
 		"market": open("market")
 		"radio": main.ranch.next_line()
-		"begin": main.begin()
-		"fresh":
-			if sure: Ranch.again = true; main.ranch.erase()
-			else: sure = true
+		"begin":
+			if not B.has("fresh"): main.ranch.style(true)
+			main.begin()
+		"fresh", "story":
+			if not B.has("fresh"): main.ranch.style(false); main.begin()
+			elif sure and sureof == n: Ranch.again = true; Ranch.open_ = 1.0 if n == "fresh" else 0.0; main.ranch.erase()
+			else: sure = true; sureof = n
 		"rifle", "fire", "aim", "turn", "cancel", "shout": main.tool(n)
 		"map", "mini": panel = "map"
 		"set": panel = "set"
@@ -127,6 +139,7 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_E: tap("exit" if B.has("exit") and not B.has("act") else "act")
+			KEY_J: panel = "" if panel == "book" else "book"
 			KEY_B: panel = "" if trading() else "market"
 			KEY_ENTER, KEY_KP_ENTER: tap("radio" if main.ranch.started else "begin")
 			KEY_G: main.ranch.draw_rifle()
@@ -180,7 +193,7 @@ func plate(r: Rect2, on := false, col := SLATE) -> void:
 	var s := StyleBoxFlat.new(); s.bg_color = Color(.24, .42, .22, .92) if on else col; s.set_corner_radius_all(12); s.border_color = Color(GREEN, .9) if on else EDGE; s.set_border_width_all(2); s.shadow_color = Color(0, 0, 0, .28); s.shadow_size = 5; s.shadow_offset = Vector2(0, 2); draw_style_box(s, r)
 func bar(r: Rect2, v: float, col: Color) -> void:
 	var s := StyleBoxFlat.new(); s.bg_color = Color(.05, .06, .07, .8); s.set_corner_radius_all(6); draw_style_box(s, r); if v > .01: var q := StyleBoxFlat.new(); q.bg_color = col; q.set_corner_radius_all(5); draw_style_box(q, Rect2(r.position + Vector2(2, 2), Vector2(maxf(8, (r.size.x - 4) * v), r.size.y - 4)))
-const NAME := {torch = "Torch", market = "Market", rifle = "Rifle", shout = "Shout", map = "Map", swap = "Switch", camera = "View", set = "Settings", header = "Header", thresh = "Thresher", pipe = "Pipe", hitch = "Hitch", tip = "Unload", light = "Lights", cruise = "Cruise", horn = "Horn", exit = "Get out"}
+const NAME := {torch = "Torch", market = "Market", rifle = "Rifle", shout = "Shout", map = "Map", swap = "Switch", camera = "View", set = "Settings", header = "Header", thresh = "Thresher", pipe = "Pipe", hitch = "Hitch", tip = "Unload", light = "Lights", cruise = "Cruise", horn = "Horn", exit = "Get out", book = "Book"}
 func tile(n: String, r: Rect2, on: bool, lit: bool) -> void:
 	plate(r, lit, SLATE.lightened(.16) if on else SLATE); var ic: String = {"set": "gear"}.get(n, n); var c := r.get_center(); Icons.draw(self, ic, c - Vector2(0, r.size.y * .11), r.size.y * .46, INK, 2.4); txt(NAME[n], Vector2(c.x, r.end.y - r.size.y * .17), int(clampf(r.size.y * .185, 13, 17)), INK)
 func _draw() -> void:
@@ -193,9 +206,9 @@ func draw_all(h: Array) -> void:
 	if main.ranch.aim: draw_scope(h); return
 	var k: Ranch = main.ranch
 	var f: Farm = main.farm; var c := VS.x / 2; plate(Rect2(c - 240, 14, 480, 50)); txt("$%s" % commas(int(k.S.money)), Vector2(c - 172, 39), 27, GREEN, f7); Icons.draw(self, "rain" if k.S.storm > 0 else ("moon" if k.night > .5 else "sun"), Vector2(c - 84, 39), 24, GOLD, 2.0); var mins := int(k.S.hour * 60); txt("Day %d, %d:%02d %s" % [k.S.day, (mins / 60 + 11) % 12 + 1, mins % 60 / 5 * 5, "am" if mins < 720 else "pm"], Vector2(c + 10, 39), 20, INK); txt(main.place_name(), Vector2(c + 162, 39), 19, DIM); if gaint > 0: txt(("+" if gain > 0 else "") + k.usd(gain), Vector2(c - 262, 39), 22, Color(GREEN if gain > 0 else ORANGE, minf(1, gaint)), f7, 1)
-	var g: Dictionary = main.goal(); var line: String = g.text; var w := f6.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 62; plate(Rect2(c - w / 2, 70, w, 38)); Icons.draw(self, "wheat", Vector2(c - w / 2 + 24, 89), 22, GOLD, 2.0); txt(line, Vector2(c + 14, 89), 20, INK)
+	var g: Dictionary = main.goal(); var line: String = g.text; if line != "": var w := f6.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 62; plate(Rect2(c - w / 2, 70, w, 38)); Icons.draw(self, "wheat", Vector2(c - w / 2 + 24, 89), 22, GOLD, 2.0); txt(line, Vector2(c + 14, 89), 20, INK)
 	if msgt > 0: var a := minf(msgt, 1.0); var mw := f6.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40; plate(Rect2(c - mw / 2, 116, mw, 38), false, Color(.30, .20, .06, .86 * a)); txt(msg, Vector2(c, 135), 20, Color(1, .9, .68, a))
-	if touching: for n: String in ["market", "map", "swap", "camera", "set"]: if B.has(n): tile(n, B[n], n in h, false)
+	if touching: for n: String in ["book", "market", "map", "swap", "camera", "set"]: if B.has(n): tile(n, B[n], n in h, false)
 	if stat != "": txt(["Low", "Medium", "High"][main.tier] + "  " + stat, Vector2(VS.x - 26, 98 if touching else 30), 16, Color(INK, .9), null, 1)
 	var y := 116.0; var hauling: bool = main.mode == "drive" and (main.veh == main.combine or main.veh.towing == main.trailer)
 	if hauling and main.veh == main.combine: plate(Rect2(VS.x - 312, y, 288, 60)); txt("Grain tank  %d%%  (%d of %d bu)" % [roundi(f.tank / f.TANK * 100), int(f.tank), int(f.TANK)], Vector2(VS.x - 168, y + 19), 18); bar(Rect2(VS.x - 298, y + 36, 260, 14), f.tank / f.TANK, ORANGE); y += 68
@@ -205,6 +218,8 @@ func draw_all(h: Array) -> void:
 	else: draw_foot(h)
 	draw_act(h); draw_radio(); if banner > 0: draw_banner()
 	if panel == "set": draw_set()
+	if panel == "book": draw_book()
+	if panel == "": draw_needs()
 	if not touching and panel == "": draw_keys()
 func draw_foot(h: Array) -> void:
 	for n: String in ["run", "jump", "fire", "aim", "turn", "cancel"]: if B.has(n): var lab: String = {"run": "Gallop" if main.mode == "ride" else "Run", "jump": "Jump", "fire": "Fire", "aim": "Aim", "turn": "Turn", "cancel": "Cancel"}[n]; round_(B[n], Color(RED, .92) if n == "fire" else (SLATE.lightened(.2) if n in h else Color(SLATE, .72)), "horse" if lab == "Gallop" else {"cancel": "close"}.get(n, n), lab)
@@ -232,7 +247,7 @@ func draw_keys() -> void: # what each key does right now, listed at the lower ri
 		if k.coyotes.size(): l.append(["V", "Shout"])
 		l.append(["Shift", "Gallop" if main.mode == "ride" else "Run"])
 	for i in l.size(): cap_(l[i][0], Vector2(VS.x - 188, VS.y - 34 - (l.size() - 1 - i) * 35), l[i][1], l[i].size() > 2 and l[i][2])
-	var x := 24.0; if main.time < 45 or panel != "": for q: Array in [["WASD", "Move"], ["B", "Market"], ["M", "Map"], ["Tab", "Next vehicle"], ["C", "View"], ["Esc", "Settings"]]: x += cap_(q[0], Vector2(x, VS.y - 26), q[1]) + 18
+	var x := 24.0; if main.time < 45 or panel != "": for q: Array in [["WASD", "Move"], ["J", "Ranch book"], ["B", "Market"], ["M", "Map"], ["Tab", "Next vehicle"], ["C", "View"], ["Esc", "Settings"]]: x += cap_(q[0], Vector2(x, VS.y - 26), q[1]) + 18
 	if main.mode == "walk" and not k.rifle: draw_circle(VS / 2, 2.4, Color(INK, .75), true, -1, true)
 func draw_act(h: Array) -> void: # one button does the job in front of you; a ring fills while you hold it
 	if not B.has("act") or panel != "": return
@@ -248,14 +263,20 @@ func draw_radio() -> void:
 	if not B.has("radio"): return
 	var r: Rect2 = B.radio; plate(r, false, Color(.09, .11, .13, .93)); draw_circle(r.position + Vector2(26, 26), 6, GREEN, true, -1, true); txt(main.ranch.line[0], r.position + Vector2(42, 26), 19, GOLD, f7, -1); txt(("Tap to continue" if touching else "Enter to continue"), Vector2(r.end.x - 18, r.position.y + 26), 15, DIM, null, 1); draw_multiline_string(f6, r.position + Vector2(22, 64), main.ranch.line[1], HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 44, 21, -1, INK)
 func draw_banner() -> void:
-	var a := clampf(minf(banner, 4.0 - banner) * 2.0, 0, 1); var n: int = main.ranch.S.chapter; var y := VS.y * .34; var g := StyleBoxFlat.new(); g.bg_color = Color(.07, .09, .10, .72 * a); g.set_corner_radius_all(14); draw_style_box(g, Rect2(VS.x / 2 - 250, y - 44, 500, 104)); txt("Chapter %d" % (n + 1), Vector2(VS.x / 2, y - 14), 20, Color(GOLD, a)); txt(Ranch.STORY[n][0], Vector2(VS.x / 2, y + 26), 40, Color(INK, a), f7)
+	var a := clampf(minf(banner, 4.0 - banner) * 2.0, 0, 1); var n: int = main.ranch.S.chapter; var y := VS.y * .34; var g := StyleBoxFlat.new(); g.bg_color = Color(.07, .09, .10, .72 * a); g.set_corner_radius_all(14); draw_style_box(g, Rect2(VS.x / 2 - 250, y - 44, 500, 104)); txt("A job from Wade" if main.ranch.S.free else "Chapter %d" % (n + 1), Vector2(VS.x / 2, y - 14), 20, Color(GOLD, a)); txt(Ranch.STORY[n][0], Vector2(VS.x / 2, y + 26), 40, Color(INK, a), f7)
 func draw_scope(h: Array) -> void: # sight picture
 	var c := VS / 2; var R := VS.y * .45; draw_arc(c, R + 900, 0, TAU, 128, Color(.01, .012, .015), 1800); draw_arc(c, R, 0, TAU, 128, Color(.1, .1, .1), 6, true); for d: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]: draw_line(c + d * 8, c + d * R, Color(0, 0, 0, .8), 1.6); draw_line(c + d * R * .5, c + d * R, Color(0, 0, 0, .9), 5)
 	draw_circle(c, 2.2, RED, true, -1, true); draw_foot(h); txt("%d shells" % main.ranch.S.inv.ammo, Vector2(VS.x - 150, VS.y - 160), 20, INK, f7, 1)
 func draw_title() -> void:
 	draw_rect(Rect2(0, 0, VS.x, VS.y), Color(.03, .05, .06, .30)); draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(VS.x * .6, 0), Vector2(VS.x * .6, VS.y), Vector2(0, VS.y)]), PackedColorArray([Color(.03, .05, .06, .7), Color(.03, .05, .06, 0), Color(.03, .05, .06, 0), Color(.03, .05, .06, .7)]))
 	txt("Meridian Flats", Vector2(62, VS.y * .30), 84, INK, f7, -1); txt("250 acres, twelve head and a bank note", Vector2(66, VS.y * .30 + 66), 26, Color(INK, .86), null, -1); var S: Dictionary = main.ranch.S; var old := B.has("fresh")
-	plate(B.begin, true); txt("Continue" if old else "Start", B.begin.get_center(), 30, INK, f7); if old: plate(B.fresh); txt("Tap again to erase and restart" if sure else "New game", B.fresh.get_center(), 21 if sure else 24); txt("Day %d, chapter %d: %s, $%s" % [S.day, S.chapter + 1, Ranch.STORY[S.chapter][0], commas(int(S.money))], Vector2(384, B.begin.get_center().y), 22, INK, null, -1)
+	plate(B.begin, true); txt("Continue" if old else "Open ranch", B.begin.get_center(), 30, INK, f7); plate(B.story)
+	if old: plate(B.fresh)
+	for n: String in ["fresh", "story"]:
+		if not B.has(n): continue
+		var yes := sure and sureof == n; txt("Again to erase and restart" if yes else ({"fresh": "New open ranch", "story": "New story"}[n] if old else "Story"), B[n].get_center(), 21 if yes else 24)
+	if old: txt(("Day %d, open ranch, $%s" % [S.day, commas(int(S.money))]) if S.free else "Day %d, chapter %d: %s, $%s" % [S.day, S.chapter + 1, Ranch.STORY[S.chapter][0], commas(int(S.money))], Vector2(384, B.begin.get_center().y), 22, INK, null, -1)
+	else: txt("No orders. Run the place your way", Vector2(384, B.begin.get_center().y), 21, Color(INK, .85), null, -1); txt("Seventeen chapters with Wade", Vector2(384, B.story.get_center().y), 21, Color(INK, .85), null, -1)
 func picture(n: String, r: Rect2) -> void:
 	if not thumbs.has(n): thumbs[n] = load("res://tex/t-%s.png" % n) if ResourceLoader.exists("res://tex/t-%s.png" % n) else null
 	if thumbs[n]: draw_texture_rect(thumbs[n], r, false)
@@ -304,6 +325,18 @@ func draw_set() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VS), Color(0, 0, 0, .45)); var c := VS / 2; plate(Rect2(c.x - 296, c.y - 190, 592, 336), false, Color(.12, .15, .17, .97)); txt("Settings", Vector2(c.x - 262, c.y - 150), 28, INK, f7, -1); Icons.draw(self, "close", B.close.get_center(), 24, INK, 2.6); txt("Graphics", Vector2(c.x - 260, c.y - 96), 19, DIM, null, -1); txt(stat, Vector2(c.x + 256, c.y - 96), 19, GOLD, null, 1)
 	for i in 3: plate(B["tier%d" % i], main.tier == i); txt(["Low", "Medium", "High"][i], B["tier%d" % i].get_center(), 21)
 	txt("Steering", Vector2(c.x - 260, c.y + 24), 19, DIM, null, -1); for i in 2: plate(B["steer%d" % i], arrows == (i == 1)); txt(["Steering wheel", "Arrow buttons"][i], B["steer%d" % i].get_center(), 21)
+func draw_book() -> void: # the day at a glance; click a line to mark it on the map
+	draw_rect(Rect2(Vector2.ZERO, VS), Color(0, 0, 0, .5)); var k: Ranch = main.ranch; var x := VS.x / 2 - 470; plate(Rect2(x - 26, 18, 992, VS.y - 36), false, Color(.12, .15, .17, .97)); txt("Ranch book", Vector2(x, 58), 30, INK, f7, -1); txt("Day %d, %s. %s" % [k.S.day, k.clock(k.S.hour), k.forecast()], Vector2(x + 190, 60), 20, GOLD, null, -1); Icons.draw(self, "close", B.close.get_center(), 24, INK, 2.6)
+	for i in rows.size():
+		var r: Rect2 = B["pin%d" % i]; var q: Dictionary = rows[i]; var y := r.get_center().y; plate(r, false, Color(.30, .22, .08, .9) if q.hot else Color(.16, .195, .22, .9)); txt(q.when, Vector2(x + 16, y), 17, DIM, null, -1); txt(q.name, Vector2(x + 200, y), 20, INK, f7, -1); txt(q.state, Vector2(x + 480, y), 19, GOLD if q.hot else INK, null, -1); txt("Mark", Vector2(r.end.x - 16, y), 16, DIM, null, 1)
+	var more: bool = k.S.chapter < Ranch.STORY.size() - 1; txt(("Working for Wade: %s" % Ranch.STORY[maxi(1, k.S.chapter)][0]) if k.S.job else ("Wade pays $200 a job, if you want one" if more and k.S.free else ""), Vector2(x, VS.y - 61), 19, INK, null, -1)
+	plate(B.style); txt("Play the story" if k.S.free else "Play open ranch", B.style.get_center(), 20); if k.S.free and more: plate(B.job, k.S.job > 0); txt("Drop the job" if k.S.job else "Ask for a job", B.job.get_center(), 20)
+func draw_needs() -> void: # name, food and water over the animal in front of you
+	var q: Dictionary = main.ranch.looked(); if q.is_empty(): return
+	var n: Dictionary = main.ranch.needs(q); if n.is_empty(): return
+	var cam: Camera3D = main.cam; var w: Vector3 = q.r.global_position + Vector3(0, {"cow": 1.75, "pig": 1.05, "hen": .62, "rooster": .72, "sheep": 1.2, "goat": 1.25}.get(q.get("kind", "cow"), 1.2), 0); if cam.is_position_behind(w): return
+	var s := cam.unproject_position(w); s = Vector2(clampf(s.x, 230, VS.x - 230), clampf(s.y, 190, VS.y * .56)); var t: String = n.name + (",  " + n.note if n.note != "" else ""); var tw := f7.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x; draw_string_outline(f7, s + Vector2(-tw / 2, -10), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color(0, 0, 0, .6)); draw_string(f7, s + Vector2(-tw / 2, -10), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GOLD if "ready" in n.note else INK)
+	for i in 2: var v: float = clampf(n.food if i == 0 else n.water, 0, 1); var r := Rect2(s.x - 62 + i * 64, s.y, 60, 7); draw_rect(r.grow(1.5), Color(0, 0, 0, .55)); draw_rect(Rect2(r.position, Vector2(60 * v, 7)), RED if v < .25 else (Color(.42, .80, .30) if i == 0 else Color(.30, .66, .95)))
 func draw_map() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VS), Color(.07, .10, .10, .97)); var s := VS.y - 60; var r := Rect2(40, 30, minf(s, VS.x - 420), s); txt("Map", Vector2(VS.x - 330, 52), 30, INK, f7, -1); Icons.draw(self, "close", B.close.get_center(), 26, INK, 2.6); var src := Rect2(100, 180, 1500, 1500); draw_texture_rect_region(bigmap, r, src); draw_rect(r, EDGE, false, 2); var P := func(x: float, z: float) -> Vector2: return r.position + (Vector2((x + 512) * 2, (z + 512) * 2) - src.position) / src.size * r.size
 	var q: Array = main.path(); var l := PackedVector2Array(); for p: Vector2 in q: l.append(P.call(p.x, p.y))

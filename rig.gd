@@ -16,7 +16,7 @@ func quad(v: float, dt: float, k := 1.0, turn := 0.0) -> void:
 		var a: float = ph + off[n]; var s := sin(a); var sw := maxf(0.0, -cos(a)); var fore := n[0] == "f"
 		rot(n, s * amp - (sw * amp * 0.35 if fore else 0.0)); rot(("fl" if fore else "bl") + n[2], sw * amp * (1.9 if fore else 0.9) + (0.0 if fore else -maxf(0.0, s) * amp * 0.35))
 	lift(absf(sin(ph + 0.4)) * amp * lerpf(0.05, 0.12, tr)); rot("body", sin(ph + 0.6) * 0.085 * ca, 0, -turn * 0.12 * clampf(w / 6.0, 0, 1))
-	look = lerpf(look, turn, dt * 3.0); rot("neck", graze * 0.98 + sin(ph * (1.0 if ca > 0.5 else 2.0) + 0.8) * amp * 0.12 + ca * 0.16, look * 0.45); rot("head", graze * (0.40 + 0.05 * sin(t * 5.0)) - 0.05 - ca * 0.08, look * 0.35)
+	look = lerpf(look, turn, minf(1.0, dt * 3.0)); rot("neck", graze * 0.98 + sin(ph * (1.0 if ca > 0.5 else 2.0) + 0.8) * amp * 0.12 + ca * 0.16, look * 0.45); rot("head", graze * (0.40 + 0.05 * sin(t * 5.0)) - 0.05 - ca * 0.08, look * 0.35)
 	rot("tail", -0.25 * clampf(w / 8.0, 0, 1), 0, sin(t * 1.7) * 0.18 * (1.6 if sin(t * 0.31) > 0.0 else 0.35))
 func walk(v: float, dt: float, pose := "") -> void:
 	t += dt; ph += TAU * v / (1.25 + v * 0.36) * dt if v > 0.03 else 0.0; var a := clampf(v / 1.6, 0, 1) * 0.42 + clampf((v - 2.0) / 5.0, 0, 1) * 0.42; var run := smoothstep(2.6, 4.5, v)

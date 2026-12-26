@@ -1,5 +1,5 @@
 """npz models from the web game -> .glb with named materials, so Godot builds LODs, shadow meshes and skeletons on import."""
-import numpy as np, json, struct, os, cv2
+import numpy as np, json, struct, os, sys, cv2
 G='/home/claude/game/build/'; OUT='/home/claude/ranch/models/'
 def write(name,prims,joints=None,ibm=None,nodes=None,tex=None):
     buf=bytearray(); views=[]; acc=[]
@@ -55,16 +55,18 @@ def static(n,out=None):
     shade(ps,floor=n not in('wheel','rotor','vane','header','reel2','pipe','bigwheel','agrear','agfront','agbig','agsmall','rifle'))
     write(out or n,ps)
 def skinned(n):
-    d=np.load(G+n+'.npz'); J=json.load(open(G+n+'.json')); P={b:np.array(p) for b,_,p in J}; T=[(P[b]-(P[a] if a else 0)).tolist() for b,a,_ in J]
+    B='src/npz/' if os.path.exists('src/npz/'+n+'.npz') else G; d=np.load(B+n+'.npz'); J=json.load(open(B+n+'.json')); P={b:np.array(p) for b,_,p in J}; T=[(P[b]-(P[a] if a else 0)).tolist() for b,a,_ in J]
     ibm=np.array([np.r_[1,0,0,0,0,1,0,0,0,0,1,0,-P[b],1.] for b,_,_ in J]); sw=d['sw'].astype(float); sw/=sw.sum(1,keepdims=True)
     th=thick(d['pos'],d['nor'],d['idx']); z=d['pos'][:,2]/3+.5
     write(n,[dict(mat='skin',pos=d['pos'],nor=d['nor'],uv=d['uv']*[1,-1]+[0,1],uv2=d['pos'][:,:2],col=np.c_[z,z,z,th],si=d['si'],sw=sw,idx=d['idx'])],J,ibm,T)
 def beast(n):
-    d=np.load(G+n+'.npz'); J=json.load(open(G+n+'.json')); ix=np.fromfile('src/npz/'+n+'.idx','<u4'); u,inv=np.unique(ix,return_inverse=True); P={b:np.array(p) for b,_,p in J}; Tn=[(P[b]-(P[a] if a else 0)).tolist() for b,a,_ in J]
+    B='src/npz/' if os.path.exists('src/npz/'+n+'.npz') else G # sculpted here, or older ones from the web game
+    d=np.load(B+n+'.npz'); J=json.load(open(B+n+'.json')); ix=np.fromfile('src/npz/'+n+'.idx','<u4'); u,inv=np.unique(ix,return_inverse=True); P={b:np.array(p) for b,_,p in J}; Tn=[(P[b]-(P[a] if a else 0)).tolist() for b,a,_ in J]
     ibm=np.array([np.r_[1,0,0,0,0,1,0,0,0,0,1,0,-P[b],1.] for b,_,_ in J]); sw=d['sw'][u].astype(float); sw/=sw.sum(1,keepdims=True)
     th=thick(d['pos'][u],d['nor'][u],inv)
     for k,c in enumerate(d['cols']): write(n+(str(k) if k else ''),[dict(mat='hide',pos=d['pos'][u],nor=d['nor'][u],uv=d['pos'][u][:,:2],uv2=np.c_[d['pos'][u][:,2],th],col=c[u],si=d['si'][u],sw=sw,idx=inv)],J,ibm,Tn)
 if __name__=='__main__':
+    if sys.argv[1:]: [skinned(n) for n in sys.argv[1:]]; sys.exit() # only these skinned ones
     for n in 'pig hen rooster sheep goat cat doe buck moose coyote'.split(): beast(n)
     for n in 'truck wheel barn house shelter silo windpump rotor vane fence gate haystack trough pole light rock1 rock2 grainbin tank round bale barrel coop hoghut dairy bunk stocktrailer tractor bigwheel elevator store crate cafe elevator agrear agfront agbig agsmall combine2 pipe header reel2 graintrailer atv broken can rifle muck'.split(): static(n)
     for n in ('horse','cow','hand'): skinned(n)

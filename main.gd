@@ -38,7 +38,7 @@ func _ready() -> void:
 	for f: Callable in [mats, sky, land, build, plants, actors, crops, life, mirrors]: f.call(); tk.append(Time.get_ticks_msec())
 	if args.has("test"): print("load ms ", tk)
 	hud = load("res://hud.gd").new(); hud.main = self; hud.touching = OS.has_feature("mobile") or args.has("phone"); var cl := CanvasLayer.new(); cl.add_child(hud); add_child(cl); apply(); ready_ = true; ranch.lit = -9.0
-	if Ranch.again: Ranch.again = false; begin()
+	if Ranch.again: Ranch.again = false; ranch.style(Ranch.open_ > 0); begin()
 	elif (args.has("test") or args.has("shot")) and not "0" in args.get("shot", ""): ranch.started = true
 	if args.has("shot") or args.has("test"): add_child((load("res://test.gd") as GDScript).new())
 # ---- land
@@ -56,11 +56,12 @@ func hard(o: Dictionary) -> ShaderMaterial: # one shader for every solid surface
 func mats() -> void:
 	M.wood = hard({map = "wood", size = 1 / 1.6, rough = .80, dirt = .55, moss = .45, fibre = 1.0, chip = 1.0}); M.siding = hard({map = "siding", size = 1 / 1.5, rough = .62, dirt = .5}); M.roof = hard({map = "roof", size = 1 / 2.4, rough = .80, dirt = .3, moss = .8}); M.corr = hard({map = "corr", size = 1 / 1.2, rough = .42, metal = .55, dirt = .7}); M.hay = hard({map = "hay", size = 1 / 1.1, rough = .95, dirt = .0}); M.rust = hard({map = "rust", size = 1 / 2.6, rough = .60, metal = .35, dirt = .6}); M.rock = hard({map = "boulder", size = 1 / 2.2, rough = .88, dirt = .15, moss = .9})
 	M.metal = hard({rough = .42, metal = .6, dirt = .4, still = 0.0}); M.paint = hard({rough = .48, dirt = .35, still = 0.0}); M.plaster = hard({rough = .92, dirt = .5}); M.brick = hard({rough = .92, dirt = .6}); M.cloth = hard({rough = .93, dirt = .1}); M.car = hard({rough = .36, metal = .12, shine = .8, dirt = .42, still = 0.0, rim = .2}); M.tyre = hard({rough = .9, dirt = .75, still = 0.0})
-	M.glass = std(Color(.55, .62, .64, .42), .04, .5); M.glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; M.glass.cull_mode = BaseMaterial3D.CULL_DISABLED; M.glass.rim_enabled = true; M.glass.rim = .6; M.window = std(Color(.5, .55, .6), .24, .2); M.lamp = sh("lamp", {}); M.screw = std(Color.WHITE, .4, .5); M.screw.cull_mode = BaseMaterial3D.CULL_DISABLED; M.grain = StandardMaterial3D.new(); M.grain.albedo_texture = t("straw.jpg"); M.grain.albedo_color = Color(1.0, .80, .48); M.grain.uv1_scale = Vector3(5, 5, 5); M.grain.roughness = 1.0; M.water = StandardMaterial3D.new(); M.water.albedo_color = Color(.10, .17, .19); M.water.roughness = .05; M.water.metallic_specular = .7; M.ghost = StandardMaterial3D.new(); M.ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; M.ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; M.ghost.albedo_color = Color(.4, .9, .5, .5)
+	M.glass = std(Color(.55, .62, .64, .42), .04, .5); M.glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; M.glass.cull_mode = BaseMaterial3D.CULL_DISABLED; M.glass.rim_enabled = true; M.glass.rim = .6; M.window = std(Color(.5, .55, .6), .24, .2); M.pane = std(Color(.42, .42, .38), .0, .7); M.pane.emission_enabled = true; M.pane.emission = Color(.80, .84, .80); M.lamp = sh("lamp", {}); M.screw = std(Color.WHITE, .4, .5); M.screw.cull_mode = BaseMaterial3D.CULL_DISABLED; M.grain = StandardMaterial3D.new(); M.grain.albedo_texture = t("straw.jpg"); M.grain.albedo_color = Color(1.0, .80, .48); M.grain.uv1_scale = Vector3(5, 5, 5); M.grain.roughness = 1.0; M.water = StandardMaterial3D.new(); M.water.albedo_color = Color(.10, .17, .19); M.water.roughness = .05; M.water.metallic_specular = .7; M.ghost = StandardMaterial3D.new(); M.ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; M.ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; M.ghost.albedo_color = Color(.4, .9, .5, .5)
 	M.bark = hard({map = "bark", rough = .92, dirt = .0, moss = .9, vc = 0.0}); M.bark.set_shader_parameter("bump", 1.6); var cut := 62.0 if phone else 130.0; M.barkf = M.bark.duplicate(); M.barkf.set_shader_parameter("cut", cut)
 	M.leaf = sh("leaf", {tex = t("leaf.png"), nrm = t("leaf_n.png"), tint = Color(.86, .90, .74)}); M.needle = sh("leaf", {tex = t("needle.png"), nrm = t("needle_n.png"), tint = Color(1.05, 1.12, 1.0), back = .55, sway = .5}); for k: String in ["leaf", "needle"]: M[k + "f"] = M[k].duplicate(); M[k + "f"].set_shader_parameter("cut", cut)
 	M.range = sh("range", {tex = t("range.jpg"), nrm = t("range_n.jpg")}); M.hide = sh("coat", {hair = t("hair.png"), tint = Color(.88, .86, .83)})
-	for k: String in ["cow0", "cow1", "cow2", "cow3", "hand0", "hand1", "horse0"]: var man_ := k[0] == "h" and k != "horse0"; M[k] = sh("coat", {hair = t("hair.png"), tex = t(k + ".jpg"), mapped = true, len = 9.0 if man_ else 2.4, deep = .0006 if man_ else .0032, relief = .010 if man_ else .006, rough = .88 if man_ else (.58 if k == "horse0" else .76), rim = .16 if man_ else .30})
+	M.wool = sh("coat", {hair = t("hair.png"), tint = Color(.66, .64, .60), len = 9.0, deep = .0009, streak = .30, rim = .34, shine = .10}); M.feather = sh("coat", {hair = t("hair.png"), tint = Color(.80, .78, .75), len = 7.0, deep = .0005, streak = .12, rim = .14, rough = .62, shine = .22}); M.bristle = sh("coat", {hair = t("hair.png"), tint = Color(.80, .77, .74), len = 3.4, deep = .0012, streak = .45, rim = .16, rough = .66, shine = .22}); M.nap = sh("coat", {hair = t("hair.png"), tint = Color(.74, .72, .69), len = 3.6, deep = .0018, streak = .7, rim = .18, shine = .14})
+	for k: String in ["cow0", "cow1", "cow2", "cow3", "hand0", "hand1", "horse0"]: var man_ := k[0] == "h" and k != "horse0"; M[k] = sh("coat", {hair = t("hair.png"), tex = t(k + ".jpg"), mapped = true, tint = Color(.84, .82, .80) if k != "horse0" else Color(1.05, 1.03, 1.0), len = 9.0 if man_ else 2.4, deep = .0006 if man_ else .0032, relief = .010 if man_ else .006, rough = .88 if man_ else (.62 if k == "horse0" else .90), rim = .16, shine = .26 if man_ or k == "horse0" else .12})
 func mesh(n: String) -> Mesh:
 	if not meshes.has(n):
 		var s: Node = load("res://models/" + n + ".glb").instantiate(); var g: Mesh = s.find_children("*", "MeshInstance3D", true, false)[0].mesh if not s is MeshInstance3D else s.mesh
@@ -139,11 +140,20 @@ func crowd(g: Mesh, xs: Array, end := 0.0, shadow := true) -> MultiMesh: # many 
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = g; mm.instance_count = xs.size(); for i in xs.size(): mm.set_instance_transform(i, xs[i])
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.visibility_range_end = end; if not shadow: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi); return mm
+func barn_inside(x: Transform3D) -> void: # drawn only when near; the stall dividers and the low walls are solid
+	var m := inst("barnin"); m.transform = x; m.visibility_range_end = 75.0; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-6.0, -2.0, 2.0, 6.0]: fixed(box(Vector3(2.7, 1.5, .08)), x * Transform3D(Basis(), Vector3(s * 4.5, .75, z)))
+	for w: Array in [[3.0, 0.0, 15.0], [-3.0, -2.7, 9.6], [-3.0, 5.6, 3.8]]: fixed(box(Vector3(.1, 1.2, w[2])), x * Transform3D(Basis(), Vector3(w[0], .6, w[1])))
+	for z: float in [-5.0, 0.0, 5.0]:
+		var l := OmniLight3D.new(); l.position = x * Vector3(0, 3.55, z); l.omni_range = 8.5; l.omni_attenuation = 1.1; l.light_energy = 1.5; l.light_color = Color(1, .84, .60); l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; l.light_volumetric_fog_energy = .2; add_child(l)
+		var b := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = .05; sp.height = .11; sp.radial_segments = 10; sp.rings = 5; b.mesh = sp; var e := StandardMaterial3D.new(); e.emission_enabled = true; e.emission = Color(1, .86, .62); e.emission_energy_multiplier = 5.0; b.material_override = e; b.position = x * Vector3(0, 3.70, z); b.visibility_range_end = 75.0; add_child(b)
 func build() -> void:
 	for q: Array in L.put:
 		var x := Transform3D(Basis(Vector3.UP, q[4]), Vector3(q[1], q[2], q[3])); var m := inst(q[0]); m.transform = x; add_child(m)
 		if q[0] == "light": lampm.append(m)
 		for b: Array in q[5]: fixed(box(Vector3(b[3], b[4], b[5]) * 2.0), x * Transform3D(Basis(), Vector3(b[0], b[1], b[2])))
+		if q[0] == "barn": barn_inside(x)
 		if q[0] == "windpump":
 			var hd := Node3D.new(); hd.position = Vector3(q[1], q[2] + 11.1, q[3]); hd.rotation.y = 2.4; add_child(hd); spinning = inst("rotor"); spinning.position.z = .35; hd.add_child(spinning); hd.add_child(inst("vane"))
 	var fc := {} # panels are solid and break loose when the pickup hits them hard; until then each block of land draws its panels in one go
@@ -352,7 +362,8 @@ func title() -> void: # slow pass over the yard behind the title
 func begin() -> void:
 	ranch.started = true; hud.fade = 1.0; snap = true; ranch.snd("chime")
 	if ranch.S.chapter == 0: face = PI * .85; cyaw = atan2(ranch.wade.position.x - hero.position.x, ranch.wade.position.z - hero.position.z)
-	else: var c: int = ranch.S.chapter; ranch.queue = Ranch.STORY[c][1].duplicate(); ranch.next_line(); hud.banner = 4.0
+	if ranch.S.free: hud.say("Your ranch, your pace. %s" % ("The book lists the day" if hud.touching else "J opens the ranch book")); return
+	if ranch.S.chapter > 0: var c: int = ranch.S.chapter; ranch.queue = Ranch.STORY[c][1].duplicate(); ranch.next_line(); hud.banner = 4.0
 func seat() -> void: # the driver sits in the cab, so he follows the machine as drawn, not as simulated
 	if mode != "drive" or veh.kind == "truck": man.top_level = false; return
 	man.top_level = true; man.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var o: Vector3 = {"tractor": Vector3(0, .70, -.60), "atv": Vector3(0, .02, -.35)}.get(veh.kind, Vector3(0, 1.74, 1.46)); man.global_transform = veh.get_global_transform_interpolated() * Transform3D(Basis(), o); man.walk(0, get_process_delta_time(), "ride" if veh.kind == "atv" else "sit")
@@ -471,7 +482,8 @@ func sell(dt: float) -> void: # the trailer empties into the bins; the Market se
 var goalt := -9.0; var goal_ := {}
 func goal() -> Dictionary: # the current job, where it is, and how far
 	if absf(time - goalt) > .2: goalt = time; goal_ = ranch.job()
-	var p := focus(); goal_.dist = Vector2(p.x - goal_.at.x, p.z - goal_.at.z).length(); return goal_
+	var p := focus(); if goal_.name == "": goal_.at = p
+	goal_.dist = Vector2(p.x - goal_.at.x, p.z - goal_.at.z).length(); return goal_
 var star := AStar2D.new(); var route: Array = []; var rt := -9.0
 const NODES := [Vector2(12, 26), Vector2(10, -2), Vector2(4, -42), Vector2(4, -92), Vector2(165, -96), Vector2(-20, 19), Vector2(-60, 24.5), Vector2(-106, 30.5), Vector2(34, -24), Vector2(62, -29), Vector2(80, -30), Vector2(16, 70), Vector2(16, 120), Vector2(15, 200), Vector2(40, 262), Vector2(-240, 31), Vector2(-370, 31), Vector2(-117, 60), Vector2(-117, 200)]
 const LINKS := [0, 1, 1, 2, 2, 3, 3, 4, 1, 5, 0, 5, 5, 6, 6, 7, 1, 8, 8, 9, 9, 10, 2, 8, 0, 11, 11, 12, 12, 13, 13, 14, 7, 15, 15, 16, 7, 17, 17, 18]
