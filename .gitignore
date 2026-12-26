@@ -1,0 +1,10 @@
+node_modules
+.godot
+src/data
+build
+*.keystore
+*.jks
+override.cfg
+*.apk
+*.idsig
+*.so

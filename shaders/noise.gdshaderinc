@@ -1,0 +1,5 @@
+float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+global uniform sampler2D noise : filter_linear, repeat_enable; // one small random picture; far cheaper on a phone than hashing
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); return textureLod(noise, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0, 0.0).r; }
+// one meadow colour for soil, grass and distance, so nothing pops where the blades end
+vec3 meadow(vec2 p) { float a = vn(p * 0.013 + vec2(147.0, 196.0)) * 0.6 + vn(p * 0.05 + 9.0) * 0.4, b = vn(p * 0.21 + 4.0); vec3 c = mix(vec3(0.066, 0.084, 0.034), vec3(0.138, 0.126, 0.070), smoothstep(0.42, 0.86, a)); return c * (0.82 + 0.36 * b); }

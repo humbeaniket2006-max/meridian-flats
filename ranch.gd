@@ -1,0 +1,644 @@
+class_name Ranch extends Node3D
+## The ranch itself: money and time, the story, the herd, pens and chores, dairy, market, café, building, night, storm, coyotes and hunting.
+## Rules and prices are the ones from the web game, so progress feels the same.
+static var again := false
+const HOUR := 40.0; const SAVE := "user://ranch.json"; const PAST := Rect2(24, 36, 160, 128); const FOREST := Rect2(-60, 250, 350, 240)
+const PEN := {pig = Rect2(78, -14, 20, 16), hen = Rect2(78, 10, 16, 12), fold = Rect2(104, -14, 28, 28)}
+const KIND := {pig = {home = "pig", sp = .7, k = .5, r = .45, name = "hog", slots = 1.0}, hen = {home = "hen", sp = .45, k = .22, r = .18, name = "hen", slots = .25}, rooster = {home = "hen", sp = .5, k = .22, r = .2, name = "rooster", slots = .25}, sheep = {home = "fold", sp = .6, k = .6, r = .42, name = "ewe", slots = 1.0}, goat = {home = "fold", sp = .85, k = .55, r = .34, name = "nanny goat", slots = 1.0}, cat = {home = "", pet = 1, sp = .9, k = .3, r = .15, name = "barn cat", slots = .25}, deer = {home = "", wild = 1, sp = .9, run = 10.5, k = .85, r = .3, hear = 1.0, h = .95, body = .42, lb = 65, name = "deer", tag = "deerTag"}, moose = {home = "", wild = 1, sp = .8, run = 8.5, k = 1.3, r = .5, hear = .8, h = 1.45, body = .72, lb = 380, name = "moose", tag = "mooseTag"}}
+const POINT := {pigfeed = ["pig", "feed", 80.5, -4.5, "hog trough"], pigwater = ["pig", "water", 80.5, -10.5, "hog water"], henfeed = ["hen", "feed", 80.5, 12.0, "hen feeder"], henwater = ["hen", "water", 80.5, 20.0, "hens' water"], cowwater = ["cow", "water", 62.0, 72.0, "stock tank"], foldwater = ["fold", "water", 106.5, 4.0, "fold trough"]}
+const BUILD := [["fence", "Fence panel", 40, "Four metres of board rail"], ["bunk", "Feed bunk", 220, "Another place to put hay"], ["tank", "Stock tank", 600, "Extra water for the cattle"], ["light", "Yard light", 350, "Comes on at dusk"], ["shelter", "Pole shelter", 3500, "Room for eight more cattle"], ["coop", "Hen house", 900, "Room for ten more hens"], ["hoghut", "Hog hut", 1400, "Room for six more hogs"], ["windpump", "Windpump", 4200, "Fills the stock tank by itself"], ["grainbin", "Grain bin", 6500, "Stores 1,500 more bushels"]]
+const NAMES := ["Daisy", "Clover", "Juniper", "Maple", "Hazel", "Biscuit", "Prairie", "Willa", "Pepper", "Georgia", "Nell", "Sage", "Birdie", "Opal", "Ruby", "Tansy", "Marnie", "Fern"]
+const BASE := {eggs = 1.5, milk = 24.0, goatmilk = 31.0, cheese = 95.0, wool = 46.0, game = 4.5, muck = 7.0, feed = 12.0}
+const WADE := "Wade Tolliver, foreman"; const JUNE := "June Arroyo, co-op elevator"; const RUTH := "Ruth Pell, Harlan County Bank"
+const WISDOM := ["Hay before dark, water before hay, coffee before either.", "Wind's out of the west. It usually is. It's the days it isn't that worry me.", "You can see your dog run away for three days out here. That's why I don't have a dog.", "Fat cattle and dry wheat. Everything else is conversation."]
+const STORY := [
+	["First light", []],
+	["Feed", [[WADE, "Morning, boss. So you're the one who bought Meridian Flats off the county. Two hundred and fifty acres, twelve head, a wheat field and a bank note. I've worked for worse odds."], [WADE, "Cattle first. Bales are stacked in the barn. Carry three over the cattle guard to the bunks in the pasture."]]],
+	["Strays", [[WADE, "They're eating. Now count them. You're three short."], [WADE, "East fence is down and three heifers walked through it. Don't chase. Get on the far side of them and walk slow. A cow moves away from you, so stand where you don't want her to go."]]],
+	["Mend the fence", [[WADE, "That's stockmanship. Now fix the hole or you'll do it again tomorrow. Forty dollars a panel in lumber."]]],
+	["Morning milk", [[WADE, "Couple of those cows need milking. Walk, don't run, and they'll stand for you."], [WADE, "There's a dairy bench in the barn. Two cans of milk makes a wheel of cheese by afternoon, and a wheel sells for more than the milk did."]]],
+	["Harvest", [[JUNE, "Meridian Flats, this is June at the elevator. Your wheat's down to twelve percent moisture. That's ready, and there's weather coming late in the week."], [WADE, "Harvester's parked by the field. Header down, thresher on, and you do the steering. Fill the grain trailer from the pipe, then haul it to the bins with the tractor."]]],
+	["The board price", [[JUNE, "Good clean wheat. Open the board when you want to sell. The price drops a little every time you dump a load, and it moves overnight, so nobody will blame you for waiting."]]],
+	["Town run", [[JUNE, "My cousin runs the general store on the county road. Stock, feed, tools, a cat if you want one. Bring the pickup, because she won't deliver anything that's breathing."]]],
+	["Chores", [[WADE, "Hens are easy. Feed, water, a clean yard and they'll pay rent every morning. Skip any of the three and they quit on you."], [WADE, "Shovel's by the hen house. Compost sells, so don't look at me like that."]]],
+	["First delivery", [[JUNE, "The Bluestem Café wants a box of your cheese by the end of the week. Box it, put it on the pickup and take it to their door. They pay better than the board."]]],
+	["A cow of your own", [[WADE, "That beef herd gives a can each on a good day. A real dairy cow gives two. The store has one worth buying, if you bring the stock trailer."]]],
+	["Eyes in the grass", [[WADE, "Tracks by the creek. Four coyotes, and they've been looking at our calves."], [WADE, "No need for a gun. Get close, make noise, lean on the horn. They want an easy night. Don't give them one."]]],
+	["Weather coming", [[JUNE, "Wall cloud west of town, and it's headed for you. If your cattle have no roof, now is the time."], [WADE, "A pole shelter runs thirty-five hundred. Sell something if you're short. It costs less than a dead calf."]]],
+	["Ride it out", [[WADE, "Here it comes. Nothing to do now but listen to it on the roof."]]],
+	["The timber", [[WADE, "Freezer's empty and the timber's full of deer. Moose too, some years."], [WADE, "Get a tag first. The warden is not a man who laughs. Then go slow. They'll hear you run from sixty yards off."]]],
+	["The note", [[RUTH, "Ruth Pell, Harlan County Bank. I drove past after the storm. Your fences are standing, which is more than I can say for your neighbours."], [RUTH, "Valley Development Group has offered to buy your note from us. If you pay it first, there's nothing for them to buy. I know which of those I'd prefer."]]],
+	["Yours", [[RUTH, "Paid in full. I'll send the deed out with the mail, and I'll tell Valley Development Group they can stop calling."], [WADE, "Well. You own the ground, the grass and every problem on it. Same time tomorrow, boss?"]]]]
+var S := {money = 6500.0, day = 1, hour = 8.0, chapter = 0, step = 0, grain = 0.0, bins = 3, priceG = 6.2, priceC = 2.35, hay = 0.0, note = 25000.0, due = 10, built = [], fence = 0, scared = 0, sold = 0.0, storm = 0.0, inv = {milk = 0, cheese = 0, eggs = 0, feed = 2, muck = 0, game = 0, wool = 0, goatmilk = 0, ammo = 0, deerTag = 0, mooseTag = 0}, rifle = 0, lv = {cowwater = 70.0, pigfeed = 0.0, pigwater = 40.0, henfeed = 0.0, henwater = 40.0, foldwater = 60.0}, eggs = 0.0, vat = 0.0, pour = 0, muck = [], cargo = [], own = [], coops = 1, huts = 1, wild = 0.0, did = {}, grow = 1.0, calf = 40.0, hatch = 40.0, rep = 0, orders = [], mul = {}, was = {}, pack = 0, named = -1, mended = []}
+var main: Node3D; var cows: Array = []; var stock: Array = []; var coyotes: Array = []; var wade: Rig; var broken: Array = []; var bunks: Array = [Vector3(48, 0, 46), Vector3(54, 0, 46)]; var held: RigidBody3D = null; var hold := 0.0; var holding := ""; var queue: Array = []; var line: Array = []; var linet := 0.0; var fills := {}; var mucks: MultiMesh; var eggs: Array = []; var riders: Array = []; var ghost: Node3D; var ghosti := -1; var ghostry := 0.0; var ghostok := false; var rifle := false; var aim := false; var gun: Node3D; var reload := 0.0; var recoil := 0.0; var milking: Dictionary = {}; var fast := false; var started := false; var rng := RandomNumberGenerator.new(); var rain: GPUParticles3D; var flash := 0.0; var night := 0.0; var nest: MeshInstance3D; var nestopen := false; var slide := 0.0; var basket: MeshInstance3D; var basketed := 0; var bshow := 0.0; var fly := []; var flyer: MeshInstance3D; var inbasket: Array = []; var set_ := {}; var pail: MeshInstance3D; var pailmilk: MeshInstance3D; var jets: Array = []; var aimed: Variant = null; var outline: ShaderMaterial; var damp := 0.0; var lampsn: Array = []; var savet := 20.0; var lit := -9.0; var calm := 0.0; var trees: PackedVector2Array
+func rf(a: float, b: float) -> float: return rng.randf_range(a, b)
+func h(x: float, z: float) -> float: return main.height(x, z)
+func at3(x: float, z: float) -> Vector3: return Vector3(x, h(x, z), z)
+func say(s: String) -> void: main.hud.say(s)
+func snd(n: String) -> void: if main.au.has(n): main.au[n].play()
+func _init(m: Node3D) -> void: main = m; rng.seed = 11
+func _ready() -> void:
+	for n: String in ["oak", "cotton", "elm", "fir", "fir2"]: for a: Array in main.L.inst[n]: if a[2] > 200: trees.append(Vector2(a[0], a[2]))
+	for z: float in [94.0, 98.0, 102.0]: var g: MeshInstance3D = main.inst("broken"); g.transform = Transform3D(Basis(Vector3.UP, PI / 2), at3(184, z)); add_child(g); broken.append({z = z, g = g, fixed = false})
+	wade = Rig.new(load("res://models/hand.glb"), main.M.hand0); wade.position = at3(16, 5); wade.rotation.y = -1.9; add_child(wade); main.fixed(main.box(Vector3(.5, 1.8, .5)), Transform3D(Basis(), wade.position + Vector3(0, .9, 0))); main.blob(wade, 1.0, 1.0, .5)
+	for id: String in POINT:
+		var q: Array = POINT[id]; var mi := MeshInstance3D.new(); var cow: bool = q[0] == "cow"
+		if cow: var c := CylinderMesh.new(); c.top_radius = 1.44; c.bottom_radius = 1.44; c.height = .02; mi.mesh = c
+		else: var b := BoxMesh.new(); b.size = Vector3(.36, .02, 1.94); mi.mesh = b
+		mi.material_override = main.M.water if q[1] == "water" else main.M.grain; mi.position = at3(q[2], q[3]); add_child(mi); fills[id] = mi
+	mucks = MultiMesh.new(); mucks.transform_format = MultiMesh.TRANSFORM_3D; mucks.mesh = main.mesh("muck"); mucks.instance_count = 40; mucks.visible_instance_count = 0; var mm := MultiMeshInstance3D.new(); mm.multimesh = mucks; mm.custom_aabb = AABB(Vector3(-600, -50, -600), Vector3(1200, 100, 1200)); add_child(mm)
+	props()
+	gun = main.inst("rifle"); gun.position = Vector3(.16, -.17, -.42); gun.rotation = Vector3(0, PI, 0); gun.visible = false; main.cam.add_child(gun); weather(); signs(); market(true); orders()
+	if main.args.get("test", "load") == "load" and not main.args.has("shot") and FileAccess.file_exists(SAVE) and load_game(): pass
+	else: fresh()
+func _notification(w: int) -> void: if w in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and started: save_game()
+func prop(n: String, p: Node3D, at: Vector3, sc := 1.0) -> MeshInstance3D: var m: MeshInstance3D = main.inst(n); p.add_child(m); m.position = at; m.scale = Vector3.ONE * sc; return m
+func white(p: Node3D, r0: float, hh: float, at: Vector3) -> MeshInstance3D: # milk: a flat disc or a thin stream
+	var c := CylinderMesh.new(); c.top_radius = r0; c.bottom_radius = r0; c.height = hh; c.radial_segments = 24 if r0 > .05 else 6; c.rings = 0; var m := MeshInstance3D.new(); m.mesh = c; m.material_override = main.M.milk; p.add_child(m); m.position = at; return m
+func props() -> void:
+	main.M.milk = StandardMaterial3D.new(); main.M.milk.albedo_color = Color(.93, .92, .87); main.M.milk.roughness = .12; outline = main.sh("outline", {})
+	var co := Node3D.new(); co.position = Vector3(89, h(89, 13.2), 13.2); add_child(co); nest = prop("nest", co, Vector3(1.34, .72, 0)); var g := RandomNumberGenerator.new(); g.seed = 6
+	for i in 14: var e := prop("egg", nest, Vector3(g.randf_range(-.20, .20), .045, -.5 + (i % 7) * .165 + g.randf_range(-.03, .03))); e.rotation = Vector3(g.randf_range(-1.3, 1.3), g.randf() * 6.0, 0); e.visible = false; eggs.append(e)
+	basket = prop("basket", self, Vector3.ZERO); basket.visible = false; flyer = prop("egg", self, Vector3.ZERO); flyer.visible = false
+	for i in 18: var q := i % 9; var e := prop("egg", basket, Vector3((q % 3 - 1) * .075 + (i / 9) * .03, .035 + (i / 9) * .045, (q / 3 - 1) * .058 + g.randf_range(-.006, .006))); e.rotation = Vector3(g.randf_range(-1.4, 1.4), g.randf() * 6.0, 0); e.visible = false; inbasket.append(e)
+	var d := Node3D.new(); d.position = Vector3(DAIRY.x, h(DAIRY.x, DAIRY.z), DAIRY.z); d.rotation.y = -PI / 2; add_child(d); set_.vat = white(d, .385, .012, Vector3(-.55, .97, 0)); set_.can = prop("can", d, Vector3(-1.02, .90, -.22)); set_.jet = white(d, .022, 1.0, Vector3(-.68, 1.4, 0)); set_.curd = prop("curd", d, Vector3(-.55, 1.2, 0)); set_.paddle = prop("paddle", d, Vector3(-.55, .98, 0)); set_.mould = prop("mould", d, Vector3(.10, .90, .13)); set_.press = prop("press", set_.mould, Vector3(0, .17, 0)); set_.wheel = prop("wheelc", d, Vector3(.10, .905, .13)); set_.pack = prop("curd", set_.mould, Vector3(0, .1, 0), .40)
+	pail = prop("pail", self, Vector3.ZERO); pail.visible = false; pailmilk = white(pail, .12, .006, Vector3(0, .06, 0)); for i in 2: jets.append(white(self, .004, 1.0, Vector3.ZERO))
+var close := Vector3.ZERO; var stay := 0.0 # what the camera leans in to look at while both hands are busy
+func lean(dt: float) -> void:
+	var at := Vector3.ZERO; stay = maxf(0, stay - dt)
+	if main.mode == "walk" and nestopen: at = nest.global_position + Vector3(.1, .02, 0)
+	elif main.mode == "walk" and near(DAIRY, 5) and hold > 0 and ("pour" in holding or "stir" in holding or "press" in holding): at = set_.vat.global_position.lerp(set_.mould.global_position, .9 if "press" in holding else .1) + Vector3(0, .16, 0); stay = 1.6
+	elif stay > 0 and main.stick.length() < .2: at = close
+	close = at
+	if close != Vector3.ZERO: main.face = lerp_angle(main.face, atan2(close.x - main.hero.position.x, close.z - main.hero.position.z), minf(1, dt * 9)); main.cyaw = lerp_angle(main.cyaw, main.face, minf(1, dt * 7))
+func show_props(dt: float, act: Dictionary) -> void: # everything here is only for show; the rules live in the actions
+	lean(dt)
+	slide = move_toward(slide, 1.0 if nestopen else 0.0, dt * 2.2); nest.position.x = 1.34 + slide * .44; if nestopen and not near(NEST, 4.5): nestopen = false
+	for i in eggs.size(): eggs[i].visible = i < int(S.eggs)
+	bshow = 3.0 if nestopen or not fly.is_empty() else maxf(0, bshow - dt); basket.visible = bshow > 0 and main.mode == "walk" and not held; for i in inbasket.size(): inbasket[i].visible = i < basketed
+	if basket.visible and close != Vector3.ZERO: var C: Transform3D = main.cam.global_transform; basket.global_transform = C * Transform3D((Basis(Vector3.RIGHT, .55) * Basis(Vector3.UP, .35)).scaled(Vector3.ONE * .72), Vector3(-.17, -.235 + sin(main.time * 1.6) * .006, -.42))
+	elif basket.visible: var f := Vector3(sin(main.face), 0, cos(main.face)); var sd := Vector3(f.z, 0, -f.x); basket.global_transform = Transform3D(Basis(Vector3.UP, main.face), main.hero.global_position + f * .34 + sd * -.24 + Vector3(0, .74 + sin(main.man.ph) * .015, 0))
+	if fly.size(): fly[1] += dt * 3.2; var k: float = fly[1]; var to := basket.global_position + Vector3(0, .1, 0); flyer.visible = k < 1.0; flyer.global_position = (fly[0] as Vector3).lerp(to, k) + Vector3(0, sin(k * PI) * .22, 0); if k >= 1.0: fly = []
+	var hp: float = hold if act and near(DAIRY, 5) and holding == act.get("label", "") else 0.0; var lab: String = act.get("label", ""); var pouring := hp > 0 and "pour" in lab; var stirring := hp > 0 and "stir" in lab; var pressing_ := hp > 0 and "press" in lab; var lv: float = S.pour + (hp if pouring else 0.0); if S.pour >= 2: lv = 2.0
+	set_.vat.visible = lv > .02 and S.pour < 3; set_.vat.position.y = .96 + lv * .145; set_.can.visible = S.pour < 2 and S.inv.milk > 0; var tip := smoothstep(0.0, .25, hp) * smoothstep(1.0, .85, hp) if pouring else 0.0; set_.can.position = Vector3(-1.02, .90, -.22).lerp(Vector3(-1.06, 1.50, 0), tip); set_.can.rotation.z = -tip * 1.95; var top := 1.25; var bot: float = set_.vat.position.y; set_.jet.visible = pouring and tip > .85; set_.jet.scale.y = maxf(.01, top - bot); set_.jet.position = Vector3(-.43, (top + bot) / 2, 0)
+	set_.paddle.visible = S.pour == 2; var an: float = main.time * 3.0 if stirring else .6; set_.paddle.position = Vector3(-.55 + cos(an) * .17, .98, sin(an) * .17); set_.paddle.rotation = Vector3(sin(an) * .22, -an, -cos(an) * .22); set_.curd.visible = (stirring and hp > .35) or (S.pour >= 3 and not (pressing_ and hp > .45)); set_.curd.position.y = lerpf(1.17, 1.272, clampf((hp - .35) / .65, 0, 1)) if stirring else 1.16
+	var inp: bool = S.vat > 0; set_.mould.visible = S.vat >= 0; set_.pack.visible = inp or (pressing_ and hp > .45); set_.press.visible = inp or (pressing_ and hp > .55); set_.press.position.y = lerpf(.30, .135, clampf((hp - .55) / .4, 0, 1)) if not inp else .135; set_.wheel.visible = S.vat < 0
+	var m: bool = hold > 0 and not milking.is_empty() and holding.begins_with("Hold to milk") and not "goat" in holding and cows.has(milking); pail.visible = m; for j: MeshInstance3D in jets: j.visible = false
+	if m: # pail under the udder, two thin streams, and the pail fills as you go
+		var c: Rig = milking.r; var X := c.global_transform; var ud := X * Vector3(0, .56, -.42); pail.global_position = Vector3(ud.x, h(ud.x, ud.z) + .01, ud.z); pailmilk.position.y = .03 + hold * .15; pailmilk.scale = Vector3(.92 + hold * .15, 1, .92 + hold * .15); main.face = lerp_angle(main.face, atan2(ud.x - main.hero.position.x, ud.z - main.hero.position.z), dt * 8)
+		for i in 2: var on := sin(main.time * 9.0 + i * PI) > -.1; var t0 := X * Vector3(-.05 + i * .10, .56, -.40); var t1 := pail.global_position + Vector3(0, .05 + hold * .15, 0); jets[i].visible = on; jets[i].global_position = (t0 + t1) / 2; jets[i].scale.y = t0.distance_to(t1)
+	var tg: Variant = act.get("node") if act and main.mode == "walk" and not rifle else null
+	if tg != aimed or not is_instance_valid(aimed):
+		if is_instance_valid(aimed): aimed.material_overlay = null
+		aimed = tg
+		if tg: tg.material_overlay = outline
+func signs() -> void:
+	for q: Array in [["ARROYO & PELL GENERAL", Vector3(170, h(170, -120) + 5.42, -113.78), 1.5, Color(.95, .92, .82)], ["BLUESTEM CAFÉ", Vector3(197, h(197, -119) + 3.75, -115.36), .72, Color(.95, .92, .82)]]: var l := Label3D.new(); l.text = q[0]; l.font = load("res://fonts/b7.woff2"); l.font_size = 128; l.pixel_size = q[2] / 128.0; l.position = q[1]; l.modulate = q[3]; l.outline_size = 10; l.shaded = true; add_child(l)
+func fresh() -> void:
+	for i in 9: add_cow({x = 40 + (i % 3) * 7 + rf(-2, 2), z = 50 + (i / 3) * 8 + rf(-2, 2), v = [0, 1, 0, 2, 1, 0, 2, 1, 0][i]})
+	for i in 3: add_cow({x = 206 + i * 5.0, z = 92 + i * 7.0, v = i % 3, s = true})
+	stack(16); add_stock("pig"); add_stock("pig"); add_stock("sheep", {w = .9}); add_stock("sheep", {w = .5}); add_stock("goat", {w = .8}); wildlife()
+func wildlife() -> void:
+	while many("deer") < 7: add_stock("deer", {v = 1 if many("deer") % 3 == 0 else 0})
+	while many("moose") < 2: add_stock("moose")
+func stack(n: int) -> void: # hay in the barn
+	for i in n: main.bale(Vector3(46.6 + (i % 4) * 1.02, h(50, -8) + .24 + (i / 8) * .43, -5.4 + (.56 if i % 8 > 3 else 0.0)))
+# ---- saving
+func save_game() -> void:
+	if main.args.has("test") or main.args.has("shot"): return
+	var f: Farm = main.farm; var o := S.duplicate(true); o.cows = cows.map(func(c: Dictionary) -> Dictionary: return {w = c.w, h = c.hunger, v = c.v, x = c.r.position.x, z = c.r.position.z, s = c.stray, m = c.milk, n = c.name}); o.stock = stock.filter(func(a: Dictionary) -> bool: return not KIND[a.kind].has("wild")).map(func(a: Dictionary) -> Dictionary: return {k = a.kind, w = a.w, v = a.v})
+	o.tank = f.tank; o.box = f.box; o.crop = Marshalls.raw_to_base64(f.img.save_png_to_buffer()); o.fleet = {}; for v: Vehicle in main.fleet: o.fleet[v.kind] = [v.position.x, v.position.z, v.rotation.y, v.tower.kind if v.tower else ""]
+	var p: Vector3 = main.focus(); o.me = [p.x, p.z]; var file := FileAccess.open(SAVE, FileAccess.WRITE); if file: file.store_string(JSON.stringify(o))
+func load_game() -> bool:
+	var o: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE)); if not o is Dictionary or not o.has("cows"): return false
+	for k: String in S: if o.has(k): S[k] = o[k]
+	for k: String in ["day", "chapter", "step", "bins", "due", "fence", "scared", "rifle", "coops", "huts", "rep", "pack", "named", "pour"]: S[k] = int(S[k])
+	for c: Dictionary in o.cows: add_cow({w = c.w, h = c.h, v = int(c.v), x = c.x, z = c.z, s = c.s, m = c.m, n = c.n})
+	for a: Dictionary in o.stock: add_stock(a.k, {w = a.w, v = int(a.v)})
+	for b: Dictionary in broken: if not b.fixed and S.mended.has(b.z): panel(b)
+	for b: Array in S.built: construct(b[0], b[1], b[2], b[3])
+	for k: String in S.own: if k == "atv": main.add_vehicle("atv", 24, 30, 0)
+	var f: Farm = main.farm; f.tank = o.tank; f.box = o.box; f.set_load(main.combine, f.tank); f.set_load(main.trailer, f.box); if f.img.load_png_from_buffer(Marshalls.base64_to_raw(o.crop)) == OK: f.img.convert(Image.FORMAT_RG8); f.tex.update(f.img); f.recount()
+	main.restore(o.fleet, o.me); stack(12); wildlife(); draw_muck(); draw_cargo(); return true
+func erase() -> void: DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE)); get_tree().reload_current_scene()
+func pay(n: float) -> void: S.money += n; main.hud.flash_cash(n); snd("cash")
+func chapter(n: int) -> void:
+	S.chapter = n; S.step = 0; queue = STORY[n][1].duplicate(); line = []; next_line(); snd("chime"); main.hud.banner = 4.0
+	match n:
+		4: for i in mini(5, cows.size()): cows[i].milk = maxf(cows[i].milk, 1.0)
+		8:
+			S.eggs = maxf(S.eggs, 4); S.lv.henwater = minf(S.lv.henwater, 30); S.inv.feed = maxi(1, S.inv.feed); while S.muck.size() < 3: add_muck(rf(82, 90), rf(17, 20))
+		9:
+			S.orders = S.orders.filter(func(o: Dictionary) -> bool: return o.k != "cheese"); S.orders.push_front({k = "cheese", n = 1, due = S.day + 3, pay = 210}); if S.vat > 1: S.vat = .4
+		11:
+			S.scared = 0; S.pack = 0; if S.hour < 18.6 and S.hour > 2.5: S.hour = 18.6
+		13: S.storm = 70.0
+	save_game()
+func next_line() -> void: line = queue.pop_front() if queue.size() else []; linet = 3.6 + line[1].length() * .055 if line else 0.0; if line: snd("radio")
+func radio(l: Array) -> void: queue.append_array(l); if line.is_empty(): next_line()
+func strays() -> int: return cows.filter(func(c: Dictionary) -> bool: return c.stray).size()
+func milky(c: Dictionary) -> bool: return c.milk >= 1.0 and c.w > 850 and not c.stray
+func has_cargo(k: String, sell := false) -> bool: return S.cargo.any(func(c: Dictionary) -> bool: return c.k == k and c.has("sell") == sell)
+func nearest(l: Array, f: Callable) -> Dictionary: # closest entry that passes the test
+	var p: Vector3 = main.focus(); var best := {}; var bd := 1e9
+	for c: Dictionary in l:
+		var d: float = Vector2(c.r.position.x - p.x, c.r.position.z - p.z).length_squared()
+		if d < bd and f.call(c): bd = d; best = c
+	return best
+const COUNTER := Vector3(166.4, 0, -122.2); const CAFE := Vector3(195.1, 0, -114.4); const DAIRY := Vector3(52.4, 0, -12); const NEST := Vector3(91.3, 0, 13.3)
+func finished() -> bool:
+	match S.chapter:
+		0: return S.step > 0
+		1: return S.step >= 3
+		2: return strays() == 0
+		3: return S.fence >= 3
+		4: return S.did.has("vat")
+		5: return S.grain >= 500 or S.sold > 0
+		6: return S.sold >= 500
+		7: return S.did.has("hens")
+		8: return S.lv.henfeed > 5 and S.lv.henwater > 60 and S.did.has("eggs") and S.did.has("muck")
+		9: return S.did.has("order")
+		10: return S.did.has("cow")
+		11: return S.scared >= 4
+		12: return S.built.any(func(b: Array) -> bool: return b[0] == "shelter")
+		13: return S.storm <= 0
+		14: return S.did.has("game")
+		15: return S.note <= 0
+	return false
+func job() -> Dictionary: # what to do now, and where
+	var f: Farm = main.farm; var driving: bool = main.mode == "drive"; var town := Vector3(COUNTER.x, 0, COUNTER.z); var home := Vector3(26, 0, 8); var truck: Vector3 = main.truck.global_position; var here: bool = near(Vector3(170, 0, -120), 40)
+	match S.chapter:
+		0: return g("Talk to Wade in the yard", "Wade", wade.position)
+		1: return g("Put hay in the feed bunks (%d/3)" % mini(3, S.step), "Feed bunks" if held else "Hay in the barn", bunks[0] if held else Vector3(48, 0, -5))
+		2: var c := nearest(cows, func(q: Dictionary) -> bool: return q.stray); return g("Push the strays back through the east gap (%d/3)" % (3 - strays()), c.name if c else "Strays", c.r.position if c else Vector3(184, 0, 98))
+		3: for b: Dictionary in broken: if not b.fixed: return g("Repair the broken panels (%d/3)" % S.fence, "Broken fence", Vector3(184, 0, b.z))
+		4:
+			if S.inv.milk + S.pour >= 2: return g(["Pour the milk into the vat in the barn", "Pour the second can", "Warm the milk and stir it", "Press the curd into the mould"][S.pour], "Dairy bench", DAIRY)
+			var c := nearest(cows, milky); return g("Milk two cows (%d/2). Walk up slowly" % S.inv.milk, c.name if c else "Herd", c.r.position if c else Vector3(60, 0, 60))
+		5:
+			var got: int = int(S.grain + f.box + f.tank)
+			if f.box >= 150 or (f.box > 5 and (f.tipping or got >= 500 and f.tank < 5)): return g("Haul the grain to the bins (%d/500 bu in)" % int(S.grain), "Grain bins" if main.veh.towing == main.trailer and driving else "Tractor", Vector3(80, 0, -31) if main.veh.towing == main.trailer and driving else main.tractor.global_position)
+			if f.tank >= f.TANK * .8 or got >= 500: return g("Unload the harvester into the trailer", "Trailer" if main.veh == main.combine and driving else "Harvester", main.trailer.global_position if main.veh == main.combine and driving else main.combine.global_position)
+			if driving and main.veh == main.combine: var p := truck if false else main.focus() as Vector3; return g("Cut 500 bushels of wheat (%d/500)" % got, "Wheat", Vector3(clampf(p.x, -370, -130), 0, clampf(p.z, 46, 276)))
+			return g("Cut 500 bushels of wheat (%d/500)" % got, "Harvester", main.combine.global_position)
+		6: return g("Sell 500 bushels in the Market", "Market", main.focus())
+		7:
+			if has_cargo("hen"): return g("Drive home and unload the hens", "Yard", home)
+			return g("Drive the pickup to the general store and buy two hens", "General store" if driving or here else "Pickup", town if driving or here else truck)
+		8:
+			if S.lv.henfeed <= 5: return g("Fill the hen feeder with a sack of feed", "Hen feeder", Vector3(80.5, 0, 12))
+			if S.lv.henwater <= 60: return g("Fill the hens' water", "Hens' water", Vector3(80.5, 0, 20))
+			if not S.did.has("eggs"): return g("Gather the eggs from the nest box", "Nest box", NEST)
+			var m: Array = S.muck; return g("Shovel out the muck", "Muck", Vector3(m[0][0], 0, m[0][1]) if m.size() else Vector3(86, 0, 18))
+		9:
+			if has_cargo("crate"): return g("Drive the cheese to the Bluestem Café, next to the store", "Bluestem Café", CAFE)
+			if held and held.has_meta("crate"): return g("Load the box on the pickup", "Pickup", truck)
+			if S.inv.cheese > 0: return g("Box the cheese at the dairy bench", "Dairy bench", DAIRY)
+			if S.vat < 0: return g("Take the cheese off the dairy bench", "Dairy bench", DAIRY)
+			if S.vat > 0: return g("Cheese ready in %d h" % ceili(S.vat), "Dairy bench", DAIRY)
+			for b: RigidBody3D in main.bales: if b.has_meta("crate"): return g("Pick up the box and load it", "Box", b.position)
+			if S.inv.milk + S.pour < 2: var c := nearest(cows, milky); return g("Milk the cows for another cheese (%d/2)" % S.inv.milk, "Herd", c.r.position if c else Vector3(60, 0, 60))
+			return g("Start a cheese at the dairy bench", "Dairy bench", DAIRY)
+		10:
+			if has_cargo("cow"): return g("Bring her home and unload in the yard", "Yard", home)
+			if S.money < 1600: return g("Raise $1,600 for a dairy cow. Sell wheat or stock", "Market", main.focus())
+			if main.truck.towing != main.stocktrailer: return g("Hitch the stock trailer to the pickup", "Stock trailer", main.stocktrailer.global_position)
+			return g("Buy a dairy cow at the general store", "General store", town)
+		11:
+			if S.hour > 20.4 or S.hour < 5: var c := nearest(coyotes, func(q: Dictionary) -> bool: return q.mode == "stalk"); return g("Run off the coyotes (%d/4)" % mini(4, S.scared), "Coyote" if c else "East pasture", c.r.position if c else Vector3(174, 0, 98))
+			return g("Be in the east pasture by dark, or sleep at the house", "East pasture", Vector3(174, 0, 98))
+		12: return g("Build a pole shelter in or near the pasture", "Pasture", Vector3(100, 0, 70))
+		13: return g("Wait out the storm", "Home", main.focus())
+		14:
+			var dead := nearest(stock, func(q: Dictionary) -> bool: return q.dead > 0); if dead: return g("Dress the %s" % KIND[dead.kind].name, "Your %s" % KIND[dead.kind].name, dead.r.position)
+			if not S.rifle: return g("Buy a rifle and a deer tag at the store", "General store", town)
+			if S.inv.deerTag < 1 and S.inv.mooseTag < 1: return g("Buy a deer tag at the store", "General store", town)
+			if S.inv.ammo < 1: return g("Buy shells at the store", "General store", town)
+			return g("Hunt a deer in the timber to the south. Go slow and quiet", "Timber", Vector3(60, 0, 270))
+		15: return g("Pay the bank %s by the end of day %d" % [usd(S.note), S.due], "Market", main.focus())
+	return g("The ranch is yours. Grow it", "Home", main.focus())
+func g(t: String, n: String, p: Vector3) -> Dictionary: return {text = t, name = n, at = Vector3(p.x, h(p.x, p.z), p.z)}
+func usd(n: float) -> String: return "$" + main.hud.commas(roundi(n))
+func near(p: Vector3, r: float) -> bool: var q: Vector3 = main.focus(); return Vector2(p.x - q.x, p.z - q.z).length() < r
+# ---- what the action button does right now
+func a(label: String, act: Callable, sec := 0.0, icon := "hand") -> Dictionary: return {label = label, act = act, sec = sec, icon = icon}
+func none() -> void: pass
+func action() -> Dictionary:
+	var f: Farm = main.farm; var T: Vehicle = main.truck
+	if ghost: return a("Place %s, %s" % [BUILD[ghosti][1].to_lower(), usd(BUILD[ghosti][2])], place_ghost)
+	if main.mode == "drive":
+		if main.veh == T and S.cargo.any(live) and near(Vector3(26, 0, 8), 48): return a("Unload the animals", unload, 0, "tip")
+		if main.veh == main.combine and f.tank > 1 and near(Vector3(80, 0, -40), 20): return a("Unload %d bu" % int(f.tank), dump, 0, "tip")
+		return a("Get out", main.alight_, 0, "exit") if absf(main.veh.speed) < 2.5 else {}
+	if main.mode == "ride": return a("Get off", main.dismount, 0, "exit")
+	if held:
+		if held.has_meta("crate"): return a("Load it on the pickup", load_crate) if near(T.global_position, 4.2) else a("Put the box down", drop)
+		for b: Vector3 in bunks: if near(b, 3.4): return a("Put hay in the bunk", feed_bunk)
+		return a("Drop the bale", drop)
+	if near(wade.position, 3.2): return a("Talk to Wade", talk)
+	for b: Dictionary in broken: if not b.fixed and near(Vector3(184, 0, b.z), 3.2): return a("Get the strays in first", none) if strays() else a("Hold to repair, $40", mend.bind(b), 1.8)
+	var c := chore(); if c: return c
+	if rifle: return {}
+	var best: RigidBody3D = null; var bd := 2.3; var p: Vector3 = main.hero.global_position
+	for b: RigidBody3D in main.bales: var d := b.global_position.distance_to(p + Vector3(0, .5, 0) + Vector3(sin(main.face), 0, cos(main.face)) * .5); if d < bd: bd = d; best = b
+	if best: return a("Pick up the box" if best.has_meta("crate") else "Pick up bale", lift.bind(best)).merged({node = best.get_child(1)})
+	if near(Vector3(-27.2, 0, -10.9), 3.8): var dusk: bool = S.chapter == 11 and S.hour > 5 and S.hour < 20.4; return a("Rest until dark" if dusk else "Sleep until morning", sleep.bind(dusk), 0, "seat")
+	if p.distance_to(main.horse.position) < 2.6: return a("Ride", main.mount, 0, "horse")
+	var v: Vehicle = main.nearest(); return a("Drive", main.board.bind(v), 0, "seat").merged({node = v.body}) if v else {}
+func chore() -> Dictionary:
+	var I: Dictionary = S.inv; var dead := nearest(stock, func(q: Dictionary) -> bool: return q.dead > 0); if dead and near(dead.r.position, 3): return a("Hold to dress the %s" % KIND[dead.kind].name, dress.bind(dead), 2.0)
+	if rifle: return {}
+	if near(CAFE, 3): return a("Bluestem Café orders", main.hud.open.bind("cafe"))
+	if near(COUNTER, 2.8): return a("Talk to the storekeeper", main.hud.open.bind("shop"))
+	if near(DAIRY, 4.5):
+		if S.vat < 0: return a("Take the cheese", take_cheese)
+		if I.cheese > 0: return a("Hold to box a wheel of cheese", box_cheese, 1.2)
+		if S.vat > 0: return a("Cheese ready in %d h" % ceili(S.vat), none)
+		if S.pour >= 3: return a("Hold to press the curd", press_curd, 2.2).merged({node = set_.curd})
+		if S.pour == 2: return a("Hold to warm and stir", stir, 3.2).merged({node = set_.paddle})
+		if I.milk + S.pour >= 2: return a("Hold to pour milk, can %d of 2" % (S.pour + 1), pour_can, 1.5).merged({node = set_.can})
+		return a("Cheese needs 2 cans of milk", none)
+	if near(NEST, 2.3) and (S.eggs >= 1 or nestopen):
+		if not nestopen: return a("Open the nest box", open_nest).merged({node = nest})
+		if S.eggs >= 1: return a("Hold to gather eggs, %d left" % int(S.eggs), take_egg, .45).merged({again = 1, node = eggs[mini(int(S.eggs), eggs.size()) - 1]})
+	var c: Dictionary = milking if hold > 0 and milking and milky(milking) and near(milking.r.position, 3.6) else nearest(cows, milky); if c and not near(c.r.position, 3.6 if hold > 0 else 2.9): c = {}
+	milking = c
+	for id: String in POINT:
+		var q: Array = POINT[id]; var w := Vector3(q[2], 0, q[3]); var tank: bool = q[0] == "cow"; if tank and c and ("milk" in holding or (holding == "" and ahead(c.r.position) > ahead(w))): continue # at the tank, whichever you face
+		if near(w, 3.2 if tank else 2.3) and S.lv[id] < 85: return a("Out of feed. The store sells sacks", none) if q[1] == "feed" and I.feed < 1 else a("Hold to fill the %s%s" % [q[4], ", 1 sack" if q[1] == "feed" else ""], fill.bind(id), 2.4 if tank else 1.4)
+	if c: return a("Hold to milk %s" % c.name, milk.bind(c), 3.4).merged({node = c.r.mesh})
+	var s := nearest(stock, func(q: Dictionary) -> bool: return KIND[q.kind].home == "fold" and q.w >= 1.0); if s and near(s.r.position, 2.2): return a("Hold to shear the ewe", clip.bind(s), 2.8) if s.kind == "sheep" else a("Hold to milk the goat", clip.bind(s), 2.0)
+	for i in S.muck.size(): if near(Vector3(S.muck[i][0], 0, S.muck[i][1]), 1.9): return a("Hold to shovel", shovel.bind(i), .8)
+	s = nearest(stock, func(q: Dictionary) -> bool: return not KIND[q.kind].has("wild")); if s and near(s.r.position, 2.2):
+		if s.kind == "cat": return a("Pet the cat", pet.bind(s)) if near(s.r.position, 1.9) else {}
+		if near(main.truck.global_position, 30): return a("Load %s%s to sell" % [KIND[s.kind].name, ", %d lb" % roundi(s.w) if s.kind == "pig" else ""], load_animal.bind(s))
+	return {}
+func ahead(p: Vector3) -> float: var q: Vector3 = p - main.hero.global_position; return (q.x * sin(main.face) + q.z * cos(main.face)) / maxf(.1, Vector2(q.x, q.z).length())
+func talk() -> void:
+	if S.chapter == 0: S.step = 1
+	else: radio([[WADE, WISDOM[rng.randi() % WISDOM.size()]]])
+func lift(b: RigidBody3D) -> void: held = b; b.freeze = true; b.collision_layer = 0; snd("thud")
+func drop() -> void:
+	if not held: return
+	held.freeze = false; held.collision_layer = 1; held.linear_velocity = Vector3.ZERO; held.reset_physics_interpolation(); held = null
+func use_up(b: RigidBody3D) -> void: held = null; main.bales.erase(b); b.queue_free()
+func feed_bunk() -> void:
+	use_up(held)
+	S.hay += 1.0
+	if S.chapter == 1: S.step += 1
+	snd("thud")
+	say("Hay in the bunk")
+func load_crate() -> void:
+	if room("crate") < 1: say("The pickup is full"); return
+	use_up(held)
+	S.cargo.append({k = "crate"})
+	draw_cargo()
+	snd("thud")
+func mend(b: Dictionary) -> void:
+	if S.money < 40: say("Lumber costs $40"); return
+	pay(-40)
+	panel(b)
+	S.fence += 1
+	S.mended.append(b.z)
+	snd("thud")
+func panel(b: Dictionary) -> void: b.fixed = true; b.g.queue_free(); var y0 := h(184, b.z - 2); var y1 := h(184, b.z + 2); var p: RigidBody3D = main.rbody("fence", main.box(Vector3(4.0, 1.35, .14)), Vector3(0, .72, 0), Transform3D(Basis(Vector3.UP, PI / 2) * Basis(Vector3.BACK, atan2(y0 - y1, 4)), Vector3(184, (y0 + y1) / 2, b.z)), 60, true); p.add_to_group("fence")
+func take_cheese() -> void: S.vat = 0.0; S.inv.cheese += 1; say("One wheel of cheese"); snd("chime")
+func pour_can() -> void: S.inv.milk -= 1; S.pour += 1; snd("thud"); say("Now warm it and stir" if S.pour == 2 else "One more can")
+func stir() -> void: S.pour = 3; snd("chime"); say("The curd has set. Press it into the mould")
+func press_curd() -> void: S.pour = 0; S.vat = 5.0; S.did.vat = 1; snd("thud"); say("In the press. Ready in five hours"); save_game()
+func box_cheese() -> void: S.inv.cheese -= 1; var b: RigidBody3D = main.rbody("crate", main.box(Vector3(.5, .3, .36)), Vector3.ZERO, Transform3D(Basis(), main.hero.global_position + Vector3(0, 1, 0)), 14); b.set_meta("crate", 1); main.bales.append(b); lift(b); say("Carry it to the pickup")
+func open_nest() -> void: nestopen = true; snd("thud"); basketed = 0
+func take_egg() -> void: # the top egg travels from the straw to the basket
+	var n := mini(int(S.eggs), eggs.size()) - 1; fly = [eggs[n].global_position, 0.0]; S.eggs -= 1; S.inv.eggs += 1; basketed += 1; snd("boot"); if S.eggs < 1: S.did.eggs = 1; nestopen = false; say("%d eggs in the basket" % basketed); snd("chime")
+func fill(id: String) -> void:
+	S.lv[id] = 100.0
+	if POINT[id][1] == "feed": S.inv.feed -= 1
+	snd("thud" if POINT[id][1] == "feed" else "pour")
+func milk(c: Dictionary) -> void: var n := 2 if c.v == 3 else 1; c.milk = 0.0; S.inv.milk += n; say("%s gave %s" % [c.name, "two cans" if n > 1 else "one can"]); snd("chime")
+func shovel(i: int) -> void: S.muck.remove_at(i); draw_muck(); S.inv.muck += 1; S.did.muck = 1; snd("thud")
+func clip(s: Dictionary) -> void:
+	s.w = 0.0
+	if s.kind == "sheep": S.inv.wool += 1; say("One fleece")
+	else: S.inv.goatmilk += 1; say("One can of goat milk")
+	snd("chime")
+func pet(s: Dictionary) -> void: s.sp = 0.0; s.t = 3.0; say("Purring"); snd("chime")
+func dress(d: Dictionary) -> void: var n: int = KIND[d.kind].lb; S.inv.game += n; S.did.game = 1; S.wild = 20.0; remove_stock(d); say("%d lb of game packed" % n); snd("chime")
+func dump() -> void: var f: Farm = main.farm; var n := minf(f.tank, S.bins * 1500.0 - S.grain); f.tank -= n; S.grain += n; f.set_load(main.combine, f.tank); say("%d bushels in the bin" % int(n) if n > 0 else "The bins are full. Sell some wheat"); snd("chime"); save_game()
+func sleep(dusk: bool) -> void:
+	main.hud.fade = 1.0
+	if dusk: S.hour = 20.7
+	else:
+		var hrs := fposmod(6.2 - S.hour, 24.0); tick(hrs * HOUR); if S.hour > 6: new_day()
+		S.hour = 6.2
+	lit = -9.0; save_game()
+func new_day() -> void:
+	S.day += 1; S.priceG = clampf(S.priceG * rf(.95, 1.08) + .05, 4.4, 8.4); market(false); S.priceC = clampf(S.priceC * rf(.96, 1.05), 1.9, 2.9); S.pack = 0; orders()
+	if S.note > 0 and S.day > S.due: S.due += 5; S.note = roundf(S.note * 1.05); radio([[RUTH, "That's day ten come and gone. I can give you until day %d, but the bank adds five percent." % S.due]])
+	save_game()
+# ---- herd
+func add_cow(o: Dictionary) -> Dictionary:
+	S.named = (S.named + 1) % NAMES.size(); var v: int = o.get("v", rng.randi() % 3); var r := Rig.new(load("res://models/cow.glb"), main.M["cow%d" % v]); r.position = at3(o.x, o.z); r.rotation.y = rf(0, TAU); add_child(r); var b := AnimatableBody3D.new(); var c := CollisionShape3D.new(); c.shape = main.box(Vector3(.68, 1.1, 1.9)); c.position.y = .95; b.add_child(c); b.sync_to_physics = false; r.add_child(b); main.blob(r, 1.3, 2.9, .5)
+	var q := {r = r, w = o.get("w", rf(1080, 1240)), hunger = o.get("h", rf(.3, .6)), v = v, name = o.get("n", NAMES[S.named]), stray = o.get("s", false), milk = o.get("m", rf(.5, 1.2)), mode = "graze", t = rf(0, 6), go = r.position, sp = 0.0, speed = 0.0, push = 0.0, turn = 0.0}; cows.append(q); return q
+func drop_cow(c: Dictionary) -> void: cows.erase(c); main.unblob(c.r); c.r.queue_free()
+func send(c: Dictionary, x: float, z: float, sp: float) -> void: c.go = Vector3(x, 0, z); c.sp = sp
+func herd(c: Dictionary, dt: float) -> void: # flight zone: pressure moves an animal directly away; strays lean toward the gap
+	var r: Rig = c.r; var p := r.position; var driving: bool = main.mode == "drive"; var riding: bool = main.mode == "ride"; var me: Vector3 = main.focus(); var d := Vector2(p.x - me.x, p.z - me.z).length(); c.t -= dt; c.hunger = minf(1.0, c.hunger + dt / (HOUR * 30)); var zone := (13.0 if c.stray else 7.0) if driving else ((10.0 if c.stray else (6.0 if fast else 0.0)) if riding else (7.0 if c.stray else (4.5 if fast else 0.0)))
+	if c.stray and p.x < 180: c.stray = false; say("%s is back on the home side" % c.name); snd("chime")
+	if (d < zone and c.t < 5.2) or (c.mode == "flee" and d < zone + 3 and c.t < 0):
+		var f := Vector3(p.x - me.x, 0, p.z - me.z).normalized()
+		if c.stray: f = (f + Vector3(176 - p.x, 0, clampf(p.z, 95, 101) - p.z).normalized() * 1.1).normalized()
+		if c.stray and p.x < 198 and absf(p.z - 98) > 4: f = Vector3(.5 if p.x < 187 else 0.0, 0, signf(98 - p.z))
+		c.mode = "flee"; c.t = .5; send(c, p.x + f.x * 9, p.z + f.z * 9, 4.2 if driving else 2.7)
+	elif not c.stray and not driving and not riding and d < 2.4 and main.stick.length() > .1 and c.push > .7: var f := Vector3(p.x - me.x, 0, p.z - me.z).normalized(); send(c, p.x + f.x * 4 + f.z * 3, p.z + f.z * 4 - f.x * 3, 1.8); c.mode = "flee"; c.t = 1.0; c.push = 0.0
+	elif c.mode == "flee" and c.t > 0: pass
+	elif not c.stray and not driving and d < (4.0 if hold > 0 and milking == c else 3.2): c.mode = "stand"; c.sp = 0.0; c.t = 1.5
+	elif c.t < 0: think(c, p)
+	c.push = c.push + dt if d < 2.4 and main.stick.length() > .1 else 0.0; walk_to(c, dt, 1.8)
+	for o: Dictionary in cows: var q := Vector2(p.x - o.r.position.x, p.z - o.r.position.z); var l := q.length(); if o != c and l < 1.7 and l > .01: r.position += Vector3(q.x, 0, q.y) / l * (1.7 - l) * minf(1.0, dt * 3.0)
+	var n := r.position; var gap: bool = absf(n.z - 98) < 5.4 and not broken.all(func(b: Dictionary) -> bool: return b.fixed); n.z = clampf(n.z, 37.5, 162.5) if n.x < 184 else clampf(n.z, 30, 170)
+	if not gap: n.x = clampf(n.x, 25.5, 182.6) if p.x < 184 else clampf(n.x, 185.6, 240)
+	else: n.x = clampf(n.x, 25.5, 240)
+	for b: Vector3 in bunks: if absf(n.x - b.x) < 2.0 and absf(n.z - b.z) < 1.25: n.z = b.z + signf(n.z - b.z) * 1.25
+	var tq := Vector2(n.x - 62, n.z - 72); if tq.length() < 2.3: tq = tq.normalized() * 2.3; n.x = 62 + tq.x; n.z = 72 + tq.y
+	n.y = h(n.x, n.z); r.position = n; r.graze = lerpf(r.graze, {"graze": 1.0, "eat": .6, "drink": .6}.get(c.mode, 0.0) if c.speed < .25 else 0.0, dt * 1.6); var s := pow(c.w / 1180.0, .333); r.scale = Vector3.ONE * s; if n.distance_to(main.cam.global_position) < 90: r.quad(c.speed, dt, .8 * s, c.turn)
+func think(c: Dictionary, p: Vector3) -> void:
+	if c.stray and Vector2(p.x - 184, p.z - 98).length() < 13: c.mode = "walk"; c.t = 4.0; send(c, 170, 98 + rf(-6, 6), 1.8)
+	elif not c.stray and S.hay > 0 and c.hunger > .25:
+		var b: Vector3 = bunks[cows.find(c) % bunks.size()]; var i := cows.find(c)
+		if Vector2(p.x - b.x, p.z - b.z).length() < 3.6: c.mode = "eat"; c.t = 1.0; c.sp = 0.0; c.r.rotation.y = lerp_angle(c.r.rotation.y, atan2(b.x - p.x, b.z - p.z), .5); S.hay = maxf(0, S.hay - .03); c.hunger -= .06; c.w += .5
+		else: c.mode = "walk"; c.t = 3.0; send(c, b.x + ((i % 5) - 2) * .9, b.z + (1.9 if i % 2 else -1.9), 1.5)
+	elif not c.stray and S.lv.cowwater > 0 and c.mode == "thirst" and Vector2(p.x - 62, p.z - 72).length() < 3.4: c.mode = "drink"; c.t = rf(4, 8); c.sp = 0.0; c.r.rotation.y = lerp_angle(c.r.rotation.y, atan2(62 - p.x, 72 - p.z), .7)
+	elif not c.stray and S.lv.cowwater > 0 and c.mode != "drink" and rng.randf() < .1: var q := rf(0, TAU); c.mode = "thirst"; c.t = 4 + Vector2(p.x - 62, p.z - 72).length() / 1.1; send(c, 62 + cos(q) * 2.7, 72 + sin(q) * 2.7, 1.1)
+	elif rng.randf() < .55 or c.mode == "walk": c.mode = "graze"; c.t = rf(5, 14); c.sp = 0.0
+	else: c.mode = "walk"; c.t = rf(5, 9); var y: float = c.r.rotation.y + rf(-1.2, 1.2); var l := rf(6, 18); send(c, clampf(p.x + sin(y) * l, 192 if c.stray else 29, 235 if c.stray else 179), clampf(p.z + cos(y) * l, 48, 158), .85)
+func walk_to(c: Dictionary, dt: float, turn: float) -> void: # shared by every animal: turn first, then step
+	var r: Rig = c.r; var x: float = c.go.x - r.position.x; var z: float = c.go.z - r.position.z; if x * x + z * z < .3: c.sp = 0.0
+	c.speed = lerpf(c.speed, c.sp, minf(1.0, dt * 4.0)); c.turn = 0.0; if c.speed < .05: return
+	var w := wrapf(atan2(x, z) - r.rotation.y, -PI, PI); c.turn = clampf(w, -1, 1); r.rotation.y += clampf(w, -turn * dt, turn * dt) * (1.0 + c.speed * .3); var v: float = c.speed * clampf(1.3 - absf(w) * .8, .15, 1.0); r.position += Vector3(sin(r.rotation.y), 0, cos(r.rotation.y)) * v * dt
+# ---- pens, cat and wildlife
+func many(k: String) -> int: return stock.filter(func(q: Dictionary) -> bool: return q.kind == k).size()
+func cap(k: String) -> int:
+	match k:
+		"hen": return S.coops * 10
+		"pig": return S.huts * 6
+		"sheep": return 10 - many("goat")
+		"goat": return 10 - many("sheep")
+		"cow", "calf": return 14 + 8 * S.built.filter(func(b: Array) -> bool: return b[0] == "shelter").size()
+	return 1
+func add_stock(k: String, o := {}) -> void:
+	var K: Dictionary = KIND[k]; var v: int = o.get("v", rng.randi() % 2); var x := 0.0; var z := 0.0
+	if K.home != "": var q: Rect2 = PEN[K.home]; x = rf(q.position.x + 2, q.end.x - 2); z = rf(16, 21) if K.home == "hen" else rf(q.position.y + 5, q.end.y - 2)
+	elif K.has("wild"): x = rf(-30, 250); z = rf(270, 465)
+	else: x = rf(40, 45); z = rf(6, 10)
+	var f: String = ("buck" if v else "doe") if k == "deer" else k + ("1" if v and k in ["pig", "hen", "goat"] else ""); var r := Rig.new(load("res://models/" + f + ".glb"), main.M.hide); r.position = at3(x, z); r.rotation.y = rf(0, TAU); add_child(r); main.blob(r, K.k * 1.1, K.k * 2.2, .45); stock.append({kind = k, r = r, w = o.get("w", rf(90, 125) if k == "pig" else 0.0), v = v, t = rf(0, 4), go = r.position, sp = 0.0, speed = 0.0, turn = 0.0, mode = "", eat = 0, dead = 0.0})
+func remove_stock(q: Dictionary) -> void: stock.erase(q); main.unblob(q.r); q.r.queue_free()
+func bolt(q: Dictionary, from: Vector3) -> void: q.mode = "bolt"; q.eat = 0; q.t = rf(4, 7); var d := Vector3(q.r.position.x - from.x, 0, q.r.position.z - from.z).normalized().rotated(Vector3.UP, rf(-.5, .5)); q.go = Vector3(clampf(q.r.position.x + d.x * 80, -120, 330), 0, clampf(q.r.position.z + d.z * 80, 200, 495)); q.sp = KIND[q.kind].run
+func roam(q: Dictionary, dt: float) -> void:
+	var K: Dictionary = KIND[q.kind]; var r: Rig = q.r; var p := r.position
+	if q.dead > 0: q.dead += dt; var f := minf(1.0, q.dead / .55); r.rotation.z = f * f * 1.5; r.position.y = h(p.x, p.z) + f * K.body * .5; return
+	var far := p.distance_to(main.cam.global_position); r.visible = far < (120.0 if main.phone else 230.0); if far > 260 and K.has("wild"): return
+	q.t -= dt; var foe: Vector3 = main.focus(); var d := foe.distance_to(p)
+	if K.has("wild"):
+		var ear: float = (75.0 if main.mode == "drive" else (58.0 if fast else (30.0 if main.stick.length() > .1 else 17.0))) * K.hear
+		if d < ear and q.mode != "bolt": bolt(q, foe)
+		if q.mode == "bolt" and q.t < 0: q.mode = ""; q.sp = 0.0
+	if q.t < 0 and q.mode != "bolt":
+		q.t = rf(2, 7 if K.home != "" else 10); q.eat = 0
+		if rng.randf() < .55: q.sp = 0.0; q.eat = 0 if K.has("pet") else 1
+		else:
+			q.sp = K.sp * rf(.7, 1.2)
+			if K.home != "": var a_: Rect2 = PEN[K.home]; q.go = Vector3(a_.position.x + 4.5 if rng.randf() < .3 else rf(a_.position.x + 1.2, a_.end.x - 1.2), 0, rf(15.6, a_.end.y - 1) if K.home == "hen" else rf(a_.position.y + 5, a_.end.y - 1))
+			elif q.kind == "cat": q.go = Vector3(rf(43, 57), 0, rf(3, 13))
+			else: q.go = Vector3(clampf(p.x + rf(-26, 26), -55, 280), 0, clampf(p.z + rf(-26, 26), 225, 482))
+	walk_to(q, dt, 6.0 if q.mode == "bolt" else 3.2); p = r.position
+	if K.has("wild") and far < 120: for t: Vector2 in trees: var e := Vector2(p.x, p.z) - t; if e.length_squared() < .81: e = e.normalized() * .9; p.x = t.x + e.x; p.z = t.y + e.y
+	if K.home != "":
+		for b: Dictionary in stock: var e := Vector2(p.x - b.r.position.x, p.z - b.r.position.z); var l := e.length(); if b != q and b.kind == q.kind and l < K.r * 2 and l > .001: p.x += e.x / l * (K.r * 2 - l) * .5; p.z += e.y / l * (K.r * 2 - l) * .5
+		var a_: Rect2 = PEN[K.home]; p.x = clampf(p.x, a_.position.x + .7, a_.end.x - .7); p.z = clampf(p.z, 15.2 if K.home == "hen" else a_.position.y + .7, a_.end.y - .7)
+	p.y = maxf(h(p.x, p.z), -4.6); r.position = p; var peck = q.eat and q.speed < .1; r.graze = lerpf(r.graze, (1.1 + .3 * signf(sin(main.time * 9 + r.t)) if K.home == "hen" else (.35 if q.kind == "pig" else .85)) if peck else 0.0, dt * (14.0 if K.home == "hen" else 2.0)); r.scale = Vector3.ONE * (.9 + .12 * minf(1.0, q.w) if q.kind == "sheep" else (pow(q.w / 230.0, .333) if q.kind == "pig" else 1.0)); if far < 120: r.quad(q.speed, dt, K.k, q.turn)
+func add_muck(x: float, z: float) -> void: if S.muck.size() < 36: S.muck.append([snappedf(x, .1), snappedf(z, .1)]); draw_muck()
+func draw_muck() -> void:
+	for i in S.muck.size(): var m: Array = S.muck[i]; mucks.set_instance_transform(i, Transform3D(Basis(Vector3.UP, m[0] * 7).scaled(Vector3.ONE * (.9 + fposmod(m[1] * 13, 1) * .4)), at3(m[0], m[1])))
+	mucks.visible_instance_count = S.muck.size()
+func clean(k: String) -> float: var q: Rect2 = PEN[k]; return 1.0 if S.muck.filter(func(m: Array) -> bool: return q.has_point(Vector2(m[0], m[1]))).size() < 7 else .45
+func tick(dt: float) -> void: # everything that happens per game hour
+	var hr := dt / HOUR; var L: Dictionary = S.lv; var pigs := many("pig"); var hens := many("hen"); S.grow = minf(1.0, S.grow + hr / 36)
+	var pumps: float = 1 + S.built.filter(func(b: Array) -> bool: return b[0] == "windpump").size() + S.built.filter(func(b: Array) -> bool: return b[0] == "tank").size() * .5; L.cowwater = clampf(L.cowwater + hr * (1.6 * pumps - cows.size() * .34), 0, 100)
+	for c: Dictionary in cows:
+		if c.w < 1150 and c.hunger < .8: c.w += hr * 2.4
+		if not c.stray and c.w > 850 and L.cowwater > 0 and c.hunger < .95: c.milk = minf(1.5, c.milk + hr / 20)
+	if cows.size() < cap("cow") and S.hay + L.cowwater > 20: S.calf -= hr; if S.calf < 0: S.calf = 60.0; var m := cows.filter(func(c: Dictionary) -> bool: return c.w > 900 and not c.stray); if m.size(): var c := add_cow({w = 95.0, h = .3, v = mini(m[0].v, 2), m = 0.0, x = m[0].r.position.x + 1.5, z = m[0].r.position.z}); say("%s had a calf. Say hello to %s" % [m[0].name, c.name]); snd("chime")
+	var pig_ok: bool = L.pigfeed > 0 and L.pigwater > 0; var hen_ok: bool = L.henfeed > 0 and L.henwater > 0; var fold: int = many("sheep") + many("goat")
+	for q: Dictionary in stock:
+		if q.kind == "pig": q.w = clampf(q.w + hr * (2.1 * clean("pig") if pig_ok else -.5), 70, 290)
+		elif KIND[q.kind].home == "fold" and L.foldwater > 0: q.w = minf(1.4, q.w + hr / (34.0 if q.kind == "sheep" else 18.0) * clean("fold"))
+		if KIND[q.kind].home != "" and rng.randf() < hr * (.16 if q.kind == "pig" else (.05 if KIND[q.kind].home == "fold" else .035)): add_muck(q.r.position.x, q.r.position.z)
+	L.pigfeed = maxf(0, L.pigfeed - hr * pigs * .9); L.pigwater = maxf(0, L.pigwater - hr * pigs * .8); L.henfeed = maxf(0, L.henfeed - hr * hens * .35); L.henwater = maxf(0, L.henwater - hr * hens * .3); L.foldwater = maxf(0, L.foldwater - hr * fold * .5); if hen_ok: S.eggs = minf(hens * 2.0, S.eggs + hr * hens / 20.0 * clean("hen"))
+	if hen_ok and many("rooster") and hens < cap("hen"): S.hatch -= hr; if S.hatch < 0: S.hatch = 40.0; add_stock("hen"); say("A chick hatched and joined the flock")
+	if S.vat > 0: S.vat -= hr; if S.vat <= 0: S.vat = -1.0; say("The cheese is ready in the barn"); snd("chime")
+	if S.wild > 0: S.wild -= hr; if S.wild <= 0: wildlife()
+	for id: String in fills: var m: MeshInstance3D = fills[id]; m.position.y = h(m.position.x, m.position.z) + (.16 + L[id] * .0048 if id == "cowwater" else .13 + L[id] * .0026); m.visible = L[id] > 1
+# ---- coyotes and hunting
+func spawn_coyotes(n: int) -> void:
+	for i in n: var r := Rig.new(load("res://models/coyote.glb"), main.M.hide); r.position = at3(239 + rf(0, 25), clampf(100 + rf(-63, 63), 45, 155)); r.scale = Vector3.ONE * 1.12; add_child(r); coyotes.append({r = r, mode = "stalk", bite = 0.0, target = cows[rng.randi() % cows.size()]})
+	snd("howl")
+func scare(c: Dictionary) -> void: if c.mode != "run": c.mode = "run"; S.scared += 1; snd("shout"); say("Coyote run off")
+func prowl(c: Dictionary, dt: float) -> void:
+	if not cows.has(c.target): c.target = cows[0]
+	if S.hour > 5 and S.hour < 18: c.mode = "run"
+	var r: Rig = c.r; var p := r.position; var d: float = p.distance_to(main.focus()); var dir: Vector3; var sp := 8.5
+	if c.mode == "stalk" and d < (16.0 if main.mode == "drive" else 11.0): scare(c)
+	if c.mode == "run":
+		dir = Vector3(1, 0, .5 if p.z > 100 else -.5).normalized()
+		if p.x > 414: coyotes.erase(c); r.queue_free(); return
+	else:
+		dir = Vector3(c.target.r.position.x - p.x, 0, c.target.r.position.z - p.z); var l := dir.length(); dir = dir.normalized(); sp = 2.6 if l > 24 else (1.3 if l > 3 else 0.0); if l < 3: c.bite += dt; if c.bite > 7: c.bite = 0.0; c.target.w = maxf(380, c.target.w - 40); say("A coyote ran 40 lb off one of your cattle"); c.target = cows[rng.randi() % cows.size()]
+	p += dir * sp * dt; p.y = h(p.x, p.z); r.position = p; r.rotation.y = lerp_angle(r.rotation.y, atan2(dir.x, dir.z), minf(1, dt * 5)); r.graze = .5 if sp > 0 and sp < 2 else 0.0; r.quad(sp, dt, .5)
+func noise() -> void: # horn or shout
+	snd("horn" if main.mode == "drive" else "shout"); for c: Dictionary in coyotes.duplicate(): if near(c.r.position, 45 if main.mode == "drive" else 22): scare(c)
+func draw_rifle() -> void:
+	if main.mode != "walk" or held or ghost: return
+	if not S.rifle: say("The store sells a rifle"); return
+	rifle = not rifle; aim = false; snd("thud")
+func shoot() -> void:
+	if not rifle or reload > 0: return
+	if S.inv.ammo < 1: say("Out of shells"); return
+	S.inv.ammo -= 1; reload = 1.1; recoil = 1.0; snd("shot"); var o: Vector3 = main.cam.global_position; var d: Vector3 = -main.cam.global_basis.z; var q := PhysicsRayQueryParameters3D.create(o, o + d * 260, 1, [main.hero.get_rid()]); var w := get_world_3d().direct_space_state.intersect_ray(q); var bt := o.distance_to(w.position) + .4 if w else 260.0; var best := {}
+	for s: Dictionary in stock:
+		var K: Dictionary = KIND[s.kind]; if not K.has("wild") or s.dead > 0: continue
+		var f := Vector3(sin(s.r.rotation.y), 0, cos(s.r.rotation.y))
+		for z: Array in [[-.35, 1.0, 1.0], [.3, 1.0, 1.0], [1.45, 1.35, .5]]: var v: Vector3 = s.r.position + f * z[0] * K.body + Vector3(0, K.h * z[1], 0) - o; var t := v.dot(d); if t > 0 and t < bt and (v - d * t).length() < K.body * z[2]: best = s; bt = t
+	for s: Dictionary in stock: if KIND[s.kind].has("wild") and s.dead == 0 and s != best and s.r.position.distance_to(o) < 150: bolt(s, o)
+	for c: Dictionary in coyotes.duplicate(): if c.r.position.distance_to(o) < 130: scare(c)
+	if best:
+		var K: Dictionary = KIND[best.kind]
+		best.dead = .001
+		if S.inv[K.tag] > 0: S.inv[K.tag] -= 1; say("Clean shot. One %s tag used" % K.name)
+		else: pay(-400); say("No %s tag. The warden fined you $400" % K.name)
+# ---- hauling animals and boxes
+func live(c: Dictionary) -> bool: return not c.has("sell") and c.k != "crate"
+func slots(k: String) -> float: return 2.0 if k == "calf" else (0.0 if k == "cow" else (.25 if k == "crate" else KIND[k].slots))
+func room(k: String) -> int:
+	if k == "cow": return 4 - S.cargo.filter(func(c: Dictionary) -> bool: return c.k == "cow").size() if main.truck.towing == main.stocktrailer else 0
+	var u := 0.0; for c: Dictionary in S.cargo: u += slots(c.k)
+	return int((4.0 - u) / slots(k) + .001)
+func load_animal(s: Dictionary) -> void:
+	if room(s.kind) < 1: say("The pickup is full"); return
+	S.cargo.append({k = s.kind, w = s.w, v = s.v, sell = 1})
+	remove_stock(s)
+	draw_cargo()
+	snd("thud")
+func draw_cargo() -> void:
+	for r: Node in riders: r.queue_free()
+	riders.clear(); var n := 0.0; var big := 0
+	for c: Dictionary in S.cargo:
+		if c.k == "crate": var m: MeshInstance3D = main.inst("crate"); var i := int(n * 4); m.position = Vector3(.3 if i % 2 else -.3, .87 + (i / 8) * .32, -.85 - (i / 2 % 4) * .42); n += .25; main.truck.add_child(m); riders.append(m); continue
+		var cow: bool = c.k in ["cow", "calf"]; var v: int = c.get("v", 0); var f: String = "cow" if cow else c.k + ("1" if v and c.k in ["pig", "hen", "goat"] else ""); var r := Rig.new(load("res://models/" + f + ".glb"), main.M["cow%d" % v] if cow else main.M.hide)
+		if c.k == "cow": r.scale = Vector3.ONE * .92; r.position = Vector3(.48 if big % 2 else -.48, .66, -.7 if big > 1 else .95); big += 1; main.stocktrailer.add_child(r)
+		else: r.scale = Vector3.ONE * (pow(c.w / 1180.0, .333) if c.k == "calf" else (pow(c.w / 230.0, .333) if c.k == "pig" else 1.0)); r.position = Vector3(.42 if int(n * 2) % 2 else -.42, .73, -.95 - int(n / 1.0) * .45); n += slots(c.k); main.truck.add_child(r)
+		r.quad(0, .01); riders.append(r)
+	main.truck.cargo = n * 150.0; main.truck.weigh(); main.stocktrailer.cargo = big * 540.0; main.stocktrailer.weigh()
+func unload() -> void:
+	for c: Dictionary in S.cargo.filter(live):
+		if c.k in ["cow", "calf"]:
+			add_cow({w = c.w, v = int(c.v), m = .6 if c.k == "cow" else 0.0, x = 44 + rf(0, 4), z = 54.0})
+			if c.k == "cow": S.did.cow = 1
+			continue
+		add_stock(c.k, {w = c.get("w", 0.0), v = int(c.get("v", 0))}); if c.k == "hen": S.did.hens = 1
+	S.cargo = S.cargo.filter(func(c: Dictionary) -> bool: return not live(c)); draw_cargo(); say("Home safe"); snd("chime"); save_game()
+# ---- trade: one catalogue, used by the market and the store counter
+func at_store() -> bool: return near(Vector3(170, 0, -120), 26)
+func parked() -> bool: var t: Vector3 = main.truck.global_position; return Vector2(t.x - 170, t.z + 120).length() < 45
+func market(first: bool) -> void:
+	for k: String in BASE: S.was[k] = S.mul.get(k, 1.0); S.mul[k] = 1.0 if first else clampf(S.mul[k] * rf(.93, 1.09) + (1 - S.mul[k]) * .25, .6, 1.5)
+	S.was.wheat = S.priceG; S.was.cattle = S.priceC
+func trend(k: String) -> int: var n: float = S.priceG if k == "wheat" else (S.priceC if k == "cattle" else S.mul[k]); var o: float = S.was.get(k, n); return 1 if n > o * 1.005 else (-1 if n < o * .995 else 0)
+func selling(k: String, name_: String, icon: String, note: String) -> Dictionary: var n := int(S.inv[k]); return {verb = "Sell", name = name_, icon = icon, note = note, have = n, unit = BASE[k] * S.mul[k] * (1.0 if at_store() else .9), max = n, trend = trend(k), off = "None to sell" if n < 1 else "", act = sell_inv.bind(k)}
+func sell_inv(n: int, k: String) -> float: var u: float = BASE[k] * S.mul[k] * (1.0 if at_store() else .9); S.inv[k] -= n; S.mul[k] = maxf(.6, S.mul[k] * (1 - minf(.12, n * (.0004 if k == "game" else (.002 if k == "eggs" else .008))))); return n * u
+func buying(id: String, name_: String, icon: String, note: String, cost: float, have: Variant, act: Callable, o := {}) -> Dictionary: var u := roundf(cost * (1.0 if o.has("flat") or at_store() else 1.1)); var off: String = o.get("off", ""); return {id = id, verb = "Buy", name = name_, icon = icon, note = note, have = have, unit = u, max = 1 if o.has("one") else mini(o.get("max", 99), int(S.money / u)), one = o.has("one"), trend = 0, off = off if off != "" else ("Not enough cash" if S.money < u else ""), act = repeat.bind(act, u)}
+func repeat(n: int, f: Callable, u: float) -> float:
+	for i in n: f.call()
+	return -n * u
+func add_inv(k: String, n := 1) -> void: S.inv[k] += n
+func beast(k: String, name_: String, cost: float, note: String) -> Dictionary: var cattle := k in ["cow", "calf"]; var have := cows.size() if cattle else many(k); var on: int = S.cargo.filter(func(c: Dictionary) -> bool: return c.k == k and not c.has("sell")).size(); var free := maxi(0, cap(k) - have - on); var fit := room(k); return buying("buy-" + k, name_, "cow" if k == "calf" else k, note, cost, "%d/%d" % [have, cap(k)], put_aboard.bind(k), {flat = 1, max = mini(free, fit), off = ("You have one" if k == "cat" else "No housing left") if free < 1 else ("Park the pickup at the store" if not parked() else (("Hitch the stock trailer first" if k == "cow" and main.truck.towing != main.stocktrailer else "No room on board") if fit < 1 else ""))})
+func put_aboard(k: String) -> void: S.cargo.append({k = k, w = {"cow": rf(1150, 1300), "calf": rf(470, 540), "pig": rf(60, 80), "sheep": .6, "goat": .6}.get(k, 0.0), v = 3 if k == "cow" else rng.randi() % 2}); draw_cargo()
+func sell_wheat(n: int) -> float:
+	var t := 0.0; var k := float(n); while k > 0: var m := minf(500, k); t += m * S.priceG; S.priceG = maxf(4.2, S.priceG * (1 - .015 * m / 500)); k -= m
+	S.grain -= n; S.sold += n; return t
+func heaviest() -> Dictionary:
+	var b := {}
+	for c: Dictionary in cows: if not c.stray and c.w > 700 and (b.is_empty() or c.w > b.w): b = c
+	return b
+func sell_cow(_n: int) -> float: var c := heaviest(); var v: float = c.w * S.priceC; drop_cow(c); return v
+func worth() -> float:
+	var t := 0.0
+	for c: Dictionary in S.cargo: if c.has("sell"): t += c.w * 1.25 if c.k == "pig" else {"sheep": 150.0, "goat": 135.0}.get(c.k, 14.0)
+	return t
+func sell_load(_n: int) -> float: var t := worth(); S.cargo = S.cargo.filter(func(c: Dictionary) -> bool: return not c.has("sell")); draw_cargo(); return t
+func pay_note(_n: int) -> float: var n: float = S.note; S.note = 0.0; main.hud.panel = ""; return -n
+func seed_field() -> void: main.farm.sow(); S.grow = 0.0
+func own_atv() -> void: S.own.append("atv"); main.add_vehicle("atv", 181, -103, 0)
+func goods(tab: String) -> Array:
+	var I: Dictionary = S.inv
+	match tab:
+		"Buy": return [buying("feed", "Feed sack", "feed", "Fills one trough", 18, I.feed, add_inv.bind("feed")), buying("hay", "Hay, eight bales", "bale", "Stacked in your barn", 72, "", stack.bind(8), {max = 4}), buying("seed", "Wheat seed", "wheat", "Growing, %d%% ripe" % roundi(S.grow * 100) if S.grow < .85 else "Seed and fertiliser, whole field", 2400, "", seed_field, {one = 1, flat = 1, off = "Already growing" if S.grow < .85 else ("Harvest first" if main.farm.done() < .03 else "")}), buying("ammo", "Shells, box of ten", "shells", "For the hunting rifle", 20, I.ammo, add_inv.bind("ammo", 10)), buying("rifle", "Hunting rifle", "rifle", "Bolt action with a scope", 650, "", func() -> void: S.rifle = 1; S.inv.ammo += 5, {one = 1, flat = 1, off = "Owned" if S.rifle else ""}), buying("deerTag", "Deer tag", "tag", "Good for one deer", 35, I.deerTag, add_inv.bind("deerTag"), {flat = 1}), buying("mooseTag", "Moose tag", "tag", "Good for one moose", 160, I.mooseTag, add_inv.bind("mooseTag"), {flat = 1})]
+		"Sell": return [{verb = "Sell", name = "Wheat", icon = "wheat", note = "Bushels in the bins", have = int(S.grain), unit = S.priceG, trend = trend("wheat"), max = int(S.grain), step = 100, off = "Bins are empty" if S.grain < 1 else "", act = sell_wheat}, selling("eggs", "Eggs", "eggs", "Each"), selling("milk", "Milk", "can", "Per can"), selling("goatmilk", "Goat milk", "can", "Per can"), selling("cheese", "Cheese", "cheese", "Per wheel. The café pays more"), selling("wool", "Wool", "wool", "Per fleece"), selling("game", "Game meat", "meat", "Per pound"), selling("muck", "Compost", "compost", "Per load"), selling("feed", "Surplus feed", "feed", "Per sack")]
+		"Livestock":
+			var c := heaviest(); var w := worth(); return [{verb = "Sell", name = "%s, your heaviest" % c.name if c else "Heaviest animal", icon = "cow", note = "%d lb at $%.2f a pound" % [roundi(c.w), S.priceC] if c else "Nothing over 700 lb", have = cows.size(), unit = c.w * S.priceC if c else 0.0, trend = trend("cattle"), max = 1, one = true, off = "None ready" if c.is_empty() else ("Keep at least four" if cows.size() < 5 else ""), act = sell_cow}, {verb = "Sell", name = "Animals on the pickup", icon = "pig", note = "Load hogs, sheep, goats or hens at home", have = S.cargo.filter(func(q: Dictionary) -> bool: return q.has("sell")).size(), unit = w, trend = 0, max = 1, one = true, off = "None loaded" if w == 0 else ("Park the pickup at the store" if not parked() else ""), act = sell_load}, beast("cow", "Dairy cow", 1600, "Two cans a milking. Needs the trailer"), beast("calf", "Calf", 950, "About 500 lb, grows on hay"), beast("hen", "Hen", 25, "About an egg a day"), beast("rooster", "Rooster", 40, "Hens hatch chicks"), beast("pig", "Weaner pig", 140, "Fatten on feed"), beast("sheep", "Ewe", 190, "A fleece every day and a half"), beast("goat", "Nanny goat", 170, "A can of goat milk a day"), beast("cat", "Barn cat", 60, "Keeps to the barn, mostly")]
+	var l := [{verb = "Pay", name = "Pay the bank note", icon = "note", note = "Due by the end of day %d" % S.due if S.note > 0 else "Paid in full", have = "", unit = S.note, trend = 0, max = 1, one = true, off = "Settled" if S.note <= 0 else ("%s short" % usd(S.note - S.money) if S.money < S.note else ""), act = pay_note}, buying("atv", "ATV", "atv", "Quick way to reach the timber. Waiting at the store", 5200, "", own_atv, {one = 1, flat = 1, off = "Owned" if S.own.has("atv") else ""})]
+	for i in BUILD.size(): var b: Array = BUILD[i]; l.append({verb = "Place", name = b[1], icon = b[0], note = b[3], have = S.built.filter(func(q: Array) -> bool: return q[0] == b[0]).size(), unit = float(b[2]), trend = 0, max = 1, one = true, off = "Not enough cash" if S.money < b[2] else "", act = start_build.bind(i)})
+	return l
+func orders() -> void:
+	S.orders = S.orders.filter(func(o: Dictionary) -> bool: return o.due >= S.day)
+	for k: String in ["cheese", "eggs", "milk"]: if S.orders.size() < 3 and not S.orders.any(func(o: Dictionary) -> bool: return o.k == k): var n: int = {"cheese": 1 + int(rf(0, 1 + S.rep * .4)), "eggs": 6 * (1 + rng.randi() % 2), "milk": 2 + rng.randi() % 2}[k]; S.orders.append({k = k, n = n, due = S.day + 3, pay = roundf(n * {"cheese": 165.0, "eggs": 2.6, "milk": 38.0}[k] * (1 + minf(.5, S.rep * .05)))})
+func crates() -> int: var t: Vector3 = main.truck.global_position; return S.cargo.filter(func(c: Dictionary) -> bool: return c.k == "crate").size() if Vector2(t.x - 197, t.z + 119).length() < 55 else 0
+func take_crates(n: int) -> void:
+	for i in n: for c: Dictionary in S.cargo: if c.k == "crate": S.cargo.erase(c); break
+	draw_cargo()
+func deliver(_n: int, o: Dictionary) -> float:
+	if o.k == "cheese": take_crates(o.n)
+	else: S.inv[o.k] -= o.n
+	S.orders.erase(o)
+	S.rep += 1
+	S.did.order = 1
+	return o.pay
+func sell_crates(_n: int, u: float) -> float: var n := crates(); take_crates(n); S.did.order = 1; return n * u
+func cafe() -> Array:
+	var l := []; for o: Dictionary in S.orders: var have: int = crates() if o.k == "cheese" else S.inv[o.k]; l.append({verb = "Deliver", name = "%d %s" % [o.n, {"cheese": "box of cheese" if o.n == 1 else "boxes of cheese", "eggs": "eggs", "milk": "cans of milk"}[o.k]], icon = {"cheese": "cheese", "eggs": "eggs", "milk": "can"}[o.k], note = "Due day %d. You have %d%s" % [o.due, have, " on the pickup" if o.k == "cheese" else ""], have = "", unit = float(o.pay), trend = 0, max = 1, one = true, off = "Not enough yet" if have < o.n else "", act = deliver.bind(o)})
+	var u: float = 125 * (1 + minf(.4, S.rep * .04)); var n := crates(); l.append({verb = "Sell", name = "Boxed cheese, no order", icon = "cheese", note = "%s a box. %d on the pickup" % [usd(u), n], have = "", unit = n * u, trend = 0, max = 1, one = true, off = "None" if n < 1 else "", act = sell_crates.bind(u)}); return l
+# ---- building
+func start_build(_n: int, i: int) -> float: stop_build(); ghosti = i; ghost = main.inst(BUILD[i][0]); ghost.material_override = main.M.ghost; ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(ghost); ghostry = roundf(main.cyaw / (PI / 2)) * PI / 2; main.hud.panel = ""; say("Walk to choose a spot. Turn rotates it"); return 0.0
+func stop_build() -> void: if ghost: ghost.queue_free(); ghost = null
+func aim_ghost() -> void:
+	var wide := BUILD[ghosti][0] as String in ["shelter", "grainbin", "windpump", "coop", "hoghut"]; var p: Vector3 = main.hero.global_position + Vector3(sin(main.cyaw), 0, cos(main.cyaw)) * (8.0 if wide else 4.5); p.x = snappedf(p.x, .5); p.z = snappedf(p.z, .5); p.y = h(p.x, p.z); ghost.transform = Transform3D(Basis(Vector3.UP, ghostry), p); var bb: AABB = main.mesh(BUILD[ghosti][0]).get_aabb(); var q := PhysicsShapeQueryParameters3D.new(); q.shape = main.box(Vector3(maxf(.2, bb.size.x - .3), 1.2, maxf(.2, bb.size.z - .3))); q.transform = Transform3D(Basis(Vector3.UP, ghostry), p + Vector3(0, 1.0, 0)); q.exclude = [main.hero.get_rid()]; ghostok = get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty() and not Farm.F.has_point(Vector2(p.x, p.z)); main.M.ghost.albedo_color = Color(.36, .80, .74, .55) if ghostok else Color(.95, .10, .10, .55)
+func place_ghost() -> void:
+	var b: Array = BUILD[ghosti]; if not ghostok: say("No room there"); return
+	if S.money < b[2]: say("%s costs %s" % [b[1], usd(b[2])]); return
+	pay(-b[2]); var p := ghost.position; S.built.append([b[0], p.x, p.z, ghostry]); construct(b[0], p.x, p.z, ghostry); snd("thud"); if b[0] != "fence": stop_build()
+	save_game()
+func construct(n: String, x: float, z: float, ry: float) -> void:
+	var t := Transform3D(Basis(Vector3.UP, ry), at3(x, z))
+	if n == "fence": var p: RigidBody3D = main.rbody("fence", main.box(Vector3(4.0, 1.35, .14)), Vector3(0, .72, 0), t, 60, true); p.add_to_group("fence"); return
+	var m: MeshInstance3D = main.inst(n); m.transform = t; add_child(m)
+	for q: Array in main.L.put:
+		if q[0] != n: continue
+		for b: Array in q[5]: main.fixed(main.box(Vector3(b[3], b[4], b[5]) * 2.0), t * Transform3D(Basis(), Vector3(b[0], b[1], b[2])))
+		break
+	if n == "light": main.lampm.append(m)
+	match n:
+		"bunk": bunks.append(t.origin)
+		"coop": S.coops = 1 + S.built.filter(func(b: Array) -> bool: return b[0] == "coop").size()
+		"hoghut": S.huts = 1 + S.built.filter(func(b: Array) -> bool: return b[0] == "hoghut").size()
+		"grainbin": S.bins = 3 + S.built.filter(func(b: Array) -> bool: return b[0] == "grainbin").size()
+		"light": lamp(t)
+func lamp(t: Transform3D) -> void:
+	var l := SpotLight3D.new(); l.transform = t * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 5.36, 1.2)); l.spot_range = 17; l.spot_angle = 62; l.spot_attenuation = .8; l.light_color = Color(1, .84, .58); l.light_energy = 0.0; l.light_volumetric_fog_energy = .6; l.visible = false; add_child(l); lampsn.append(l); main.glow(l, .9, 1.7); main.beam(l, 5.2, 3.6, .10)
+# ---- sky, night and storm
+func weather() -> void:
+	rain = GPUParticles3D.new(); rain.amount = 900 if main.phone else 2600; rain.lifetime = .7; rain.emitting = false; var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = Vector3(14, .5, 14); m.direction = Vector3(.18, -1, .08); m.spread = 1.5; m.initial_velocity_min = 17; m.initial_velocity_max = 22; m.gravity = Vector3(0, -9, 0); rain.process_material = m; var q := QuadMesh.new(); q.size = Vector2(.012, .55); var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.albedo_color = Color(.78, .84, .92, .36); s.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y; s.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA; s.distance_fade_min_distance = 1.5; s.distance_fade_max_distance = 5.0; q.material = s; rain.draw_pass_1 = q; rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; rain.visibility_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 40, 40)); main.add_child(rain)
+	for p: Array in main.L.put: if p[0] == "light": lamp(Transform3D(Basis(Vector3.UP, p[4]), Vector3(p[1], p[2], p[3])))
+func daylight() -> void: # sun path, sky brightness and colour from the clock and the storm
+	var st := clampf(S.storm / 8.0, 0, 1) * clampf((70 - S.storm) / 6.0 + .2, 0, 1); var k: float = (S.hour - 5.6) / 14.6; var el := sin(k * PI); var day := smoothstep(-.06, .22, el); var low := 1.0 - smoothstep(.05, .55, el); night = 1.0 - smoothstep(-.10, .12, el); var az := lerpf(1.9, -1.9, k); var d := Vector3(sin(az), maxf(.10, el * .95), cos(az)).normalized() if el > -.02 else Vector3(-.4, .75, .45).normalized()
+	var sun: DirectionalLight3D = main.sun; sun.look_at_from_position(d, Vector3.ZERO); sun.light_energy = lerpf(.26, lerpf(1.75, 1.25, low), day) * lerpf(1.0, lerpf(.55, .30, day), st) + flash * 2.0; sun.light_color = Color(.55, .68, 1.0).lerp(Color(1.0, .93, .80).lerp(Color(1.0, .66, .38), low * .85), day); var e: Environment = main.env; var tint := Color(.30, .42, .74).lerp(Color(1, 1, 1).lerp(Color(1.12, .80, .60), low * .75), day); var gain := lerpf(.085, .84, day) * lerpf(1.0, .50, st) + flash * .5
+	var m := e.sky.sky_material as ShaderMaterial; m.set_shader_parameter("gain", gain); m.set_shader_parameter("tint", tint.lerp(Color(.40, .46, .56).lerp(Color(.72, .78, .86), day), st)); m.set_shader_parameter("stars", night * (1 - st)); m.set_shader_parameter("grey", maxf(maxf(st * .92, night * .75), .22)); e.ambient_light_sky_contribution = day; e.ambient_light_color = Color(.36, .46, .66); m.set_shader_parameter("spin", az - atan2(-.55, .56)); e.ambient_light_energy = lerpf(.30, .78 + .35 * st + 1.0 * low, day); e.fog_light_color = (Color(.70, .78, .88).lerp(Color(.95, .72, .55), low * .6) .lerp(Color(.42, .56, .85), 1.0 - day) * lerpf(.05, .92, day)).lerp(Color(.42, .47, .54) * maxf(.24, day), st); e.fog_density = lerpf(.00042, .0042, st); for l: SpotLight3D in lampsn: l.visible = night > .25; l.light_energy = night * 16.0
+	main.M.window.emission_enabled = night > .2; main.M.window.emission = Color(1, .66, .30); main.M.window.emission_energy_multiplier = night * 2.4; for lm: MeshInstance3D in main.lampm: lm.set_instance_shader_parameter("on", night)
+	var mist := exp(-pow((S.hour - 6.9) / 1.3, 2.0)) + night * .22; mist = clampf(mist * (1 - st) + st * .35, 0, 1); e.fog_height = -1.5; e.fog_height_density = mist * .035; e.fog_sun_scatter = .12 + .30 * mist * day; e.volumetric_fog_density = .0004 + .008 * mist * lerpf(.35, 1.0, day); e.volumetric_fog_albedo = Color(.96, .95, .92); e.volumetric_fog_ambient_inject = .2 + .3 * mist
+	var hz: Color = e.fog_light_color * .82; main.M.range.set_shader_parameter("haze", Vector3(hz.r, hz.g, hz.b)); main.M.range.set_shader_parameter("veil", mist * day * (.55 if e.volumetric_fog_enabled else .2))
+	if main.creekfog: main.creekfog.material.set_shader_parameter("amount", mist * .16)
+	if main.mistm: main.mistm.set_shader_parameter("amount", mist * (.55 if day > .3 else .35)); main.mistm.set_shader_parameter("col", Vector3(.030, .036, .050).lerp(Vector3(.66, .71, .78), day)); main.mistm.set_shader_parameter("glow", Vector3(.036, .042, .060).lerp(Vector3(.98, .80, .62), day)); main.mistm.set_shader_parameter("sun", d)
+	main.M.creek.set_shader_parameter("rain", st); var me: Environment = e.duplicate(); me.tonemap_mode = Environment.TONE_MAPPER_LINEAR; me.glow_enabled = false; me.adjustment_enabled = false; me.ssao_enabled = false; me.ssil_enabled = false; me.volumetric_fog_enabled = false; main.mcam.environment = me
+func _physics_process(dt: float) -> void:
+	if not main.ready_ or not main.farm: return
+	fast = (main.run and main.stick.length() > .3 and main.mode != "drive") or (main.mode == "ride" and main.hv > 5.0); wade.walk(0, dt); if wade.position.distance_to(main.focus()) < 9: wade.rotation.y = lerp_angle(wade.rotation.y, atan2(main.focus().x - wade.position.x, main.focus().z - wade.position.z), dt * 3.0)
+	for c: Dictionary in cows: herd(c, dt)
+	for q: Dictionary in stock: roam(q, dt)
+	for c: Dictionary in coyotes.duplicate(): prowl(c, dt)
+	if not started: daylight_step(); return
+	S.hour += dt / HOUR; if S.hour >= 24: S.hour -= 24; new_day()
+	tick(dt); reload = maxf(0, reload - dt); recoil = lerpf(recoil, 0, dt * 7); var dark: bool = S.hour > 20.4 or S.hour < 4.5
+	if dark and not S.pack and S.chapter >= 11 and (S.chapter == 11 or rng.randf() < dt * .02): S.pack = 1; spawn_coyotes(4 if S.chapter == 11 else 2 + rng.randi() % 3)
+	if S.chapter == 11 and dark and coyotes.is_empty() and S.scared < 4: spawn_coyotes(4 - S.scared)
+	if S.storm > 0: S.storm = maxf(0, S.storm - dt); if rng.randf() < dt * .22 and S.storm > 5 and S.storm < 64: flash = 1.0; snd("thunder")
+	damp = move_toward(damp, 1.0 if S.storm > 4 else 0.0, dt * (.12 if S.storm > 4 else .010)); RenderingServer.global_shader_parameter_set("wet", damp)
+	flash = maxf(0, flash - dt * 3.5); rain.emitting = S.storm > 3 and S.storm < 68; rain.position = main.cam.global_position + Vector3(0, 8, 0); main.au.rain.volume_db = lerpf(main.au.rain.volume_db, -10.0 if rain.emitting else -70.0, dt * 2)
+	if line: linet -= dt; if linet < 0: next_line()
+	if held: held.global_transform = Transform3D(Basis(Vector3.UP, main.face + PI / 2 * (0 if held.has_meta("crate") else 1) * 0), main.hero.global_position + Vector3(sin(main.face) * .5, 1.2, cos(main.face) * .5))
+	if ghost: aim_ghost()
+	var act := action(); var pressed: bool = main.hud.pressing()
+	if act and act.sec > 0 and pressed and (holding == "" or holding == act.label):
+		holding = act.label; hold += dt / act.sec
+		if hold >= 1.0: hold = 0.0; holding = "" if act.has("again") else "done"; act.act.call()
+	else:
+		hold = 0.0
+		if not pressed: holding = ""
+	show_props(dt, act)
+	if finished() and S.chapter < STORY.size() - 1: chapter(S.chapter + 1)
+	savet -= dt; if savet < 0: savet = 20.0; save_game()
+	daylight_step()
+func daylight_step() -> void: if absf(S.hour - lit) > .04 or flash > 0 or S.storm > 0: lit = S.hour; daylight()
+func _process(dt: float) -> void:
+	gun.visible = rifle and not aim
+	gun.position = Vector3(.16, -.17, -.42 + recoil * .12)
+	gun.rotation.x = recoil * .08
+	if rifle and main.mode != "walk": rifle = false
+	calm += dt

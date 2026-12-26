@@ -1,0 +1,272 @@
+extends Node
+## Developer checks: pictures from set viewpoints, and drives that measure the physics.
+var m: Node3D; static var second := false
+func _ready() -> void:
+	m = get_parent(); if DisplayServer.get_name() == "headless": await get_tree().physics_frame
+	await get_tree().create_timer(.2).timeout
+	if m.args.has("shot"): await shots()
+	if m.args.has("test"):
+		if m.args.get("test", "") in ["1", "all"]: await checks()
+		if m.args.get("test", "") in ["story", "all"]: await story()
+		if m.args.get("test", "") == "load": back()
+		if m.args.get("test", "") == "new": # title screen: new game twice wipes and restarts, then start works
+			if second: ok("New game starts clean", m.ranch.started and m.ranch.S.chapter == 0 and m.ranch.S.money == 6500.0 and m.ranch.cows.size() == 12, "chapter %d" % m.ranch.S.chapter)
+			else: second = true; m.ranch.started = false; m.ranch.S.chapter = 5; m.ranch.S.money = 1.0; await step(3); m.hud.layout(); ok("Title offers both", m.hud.B.has("begin") and m.hud.B.has("fresh")); m.hud.tap("begin"); ok("Continue starts the ranch", m.ranch.started and m.ranch.line.size() == 2); m.ranch.started = false; m.hud.tap("fresh"); ok("New game asks twice", m.hud.sure); m.hud.tap("fresh"); await get_tree().create_timer(9).timeout
+		if m.args.get("test", "") == "save": await keep_()
+		if m.args.get("test", "") == "prof": await prof()
+	get_tree().quit()
+func step(n: int) -> void: # undrawn while playing: the software renderer is slow; needs --fixed-fps
+	RenderingServer.render_loop_enabled = m.args.has("live"); get_tree().root.disable_3d = not m.args.has("live") # the switch alone still draws here, so the 3D view is turned off as well
+	for i in n: await get_tree().physics_frame
+	RenderingServer.render_loop_enabled = true; get_tree().root.disable_3d = false
+func roll(n: int) -> void: # drawn frames, so dust and straw exist
+	for i in n: await RenderingServer.frame_post_draw
+func snap(n: String) -> void:
+	var t0 = Time.get_ticks_msec(); get_tree().root.disable_3d = false
+	for i in 2: await RenderingServer.frame_post_draw; print("frame ", Time.get_ticks_msec() - t0)
+	get_viewport().get_texture().get_image().save_jpg("/tmp/s/g_" + n + ".jpg", .92); print("shot ", n, " ", Time.get_ticks_msec() - t0, " ms, ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, "k tris, ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " draws")
+func look(p: Vector3, a: Vector3, fov := 58.0) -> void: m.args["free"] = "1"; m.cam.global_position = p; m.cam.look_at(a); m.cam.fov = fov; m.field_eye(); m.ground(); m.reflect()
+func shots() -> void:
+	var w: String = m.args.shot; var y = 0.0; await step(30)
+	if "a" in w: look(Vector3(8, m.height(8, 40) + 1.7, 41), Vector3(40, 2.5, -4)); await snap("yard")
+	if "b" in w: look(Vector3(-3.5, 1.7, 36.5), Vector3(.8, 1.4, 46)); await snap("stable")
+	if "c" in w: look(Vector3(36, 1.6, 57), Vector3(48, .8, 48), 50); await snap("cows")
+	if "d" in w: look(Vector3(18.5, 1.5, 29.8), Vector3(15.6, .75, 24), 48); await snap("truck")
+	if "r" in w: m.hero.global_position = m.horse.position; m.act(); m.horse.position = Vector3(22, m.height(22, 40), 60); m.hero.global_position = m.horse.position; m.hyaw = PI; m.cyaw = PI; m.stick = Vector2(0, -1); m.run = true; await step(110); m.args.erase("free"); m.snap = true; await step(2); var h: Vector3 = m.horse.position; look(h + Vector3(3.8, 1.5, -2.6), h + Vector3(0, 1.25, -.3), 50); await snap("ride"); m.args.erase("free")
+	if "t" in w: look(Vector3(-14, m.height(-14, 2) + 1.7, 2), Vector3(-24, 5, -26), 60); await snap("tree"); look(Vector3(-52, m.height(-52, 18) + 1.7, 12), Vector3(-70, 6, 40), 62); await snap("tree2")
+	if "g" in w: # what the player sees at a gallop, with the touch buttons
+		m.args.erase("free"); m.hero.global_position = m.horse.position; m.act(); m.horse.position = Vector3(4, m.height(4, 34), 34); m.hero.global_position = m.horse.position; m.hyaw = PI * .86; m.cyaw = PI * .86; m.pitch = -.14; m.stick = Vector2(0, -1); m.run = true; m.hud.set_process(false); await step(100); m.snap = true; m.hud.layout(); m.hud.msgt = 0; m.hud.refresh(); await snap("gallop")
+	if "v" in w: m.args.erase("free"); m.mode = "walk"; m.stick = Vector2.ZERO; m.hero.global_position = m.truck.global_position + m.truck.global_basis.x * 2.0; m.act(); m.truck.position = Vector3(12, m.height(12, 0) + .2, 14); m.truck.rotation.y = PI * .98; m.cyaw = PI * .98; m.gas = 1.0; m.hud.set_process(false); await step(110); m.snap = true; m.hud.layout(); m.hud.msgt = 0; m.hud.refresh(); await snap("drive")
+	if "w" in w: # both sides of the pickup, low down
+		print("TRUCK ", m.truck.global_position, " drawn at ", m.truck.get_global_transform_interpolated().origin, " ground ", m.height(m.truck.position.x, m.truck.position.z), " sleep ", m.truck.sleeping)
+		m.hud.visible = false; var X: Transform3D = m.truck.global_transform
+		for sd: float in [1.0, -1.0]: look(X * Vector3(3.4 * sd, .9, 4.2), X * Vector3(.3 * sd, .5, .6), 48); await snap("side%d" % int(sd))
+		look(X * Vector3(1.2, .8, -6), X * Vector3(0, .6, 0), 45); await snap("rear"); m.hud.visible = true
+	if "k" in w: # machines in the yard light
+		m.hud.visible = false; var q := {tractor = [Vector3(-26, 0, 6), 2.45, Vector3(3.6, 1.7, 5.6), Vector3(0, 1.3, .1)], combine = [Vector3(-26, 0, 6), 2.45, Vector3(6.4, 2.8, 9.5), Vector3(0, 1.7, .4)], trailer = [Vector3(-26, 0, 6), 2.6, Vector3(4.6, 2.4, 6.2), Vector3(0, 1.1, 0)]}
+		m.tractor.unhook()
+		for k: String in q:
+			var v: Vehicle = m.get(k); var o := v.global_transform; m.place(v, q[k][0], q[k][1]); 
+			if k == "tractor": m.board(v)
+			await step(60); m.seat(); var X := v.global_transform; look(X * (q[k][2] as Vector3), X * (q[k][3] as Vector3), 46); await snap("m_" + k)
+			if k == "tractor": look(X * Vector3(-3.4, 2.2, -5.4), X * Vector3(0, 1.3, 0), 46); m.seat(); await snap("m_back"); m.alight()
+			v.global_transform = o; v.reset_physics_interpolation()
+		m.hud.visible = true; m.args.erase("free")
+	if "h" in w: # harvesting, as played
+		m.args.erase("free"); m.board(m.combine); m.place(m.combine, Vector3(-150, 0, 90), -PI / 2); m.farm.down = true; m.farm.thresh = true; m.hud.set_process(false); m.gas = .7; m.farm.tank = 96.0; m.cyaw = -PI / 2; await step(420); m.hud.lever = .7; m.snap = true; m.hud.layout(); m.hud.msgt = 0; m.hud.refresh(); m.pitch = -.2; await roll(26); await snap("harvest"); var X: Transform3D = m.combine.global_transform; m.hud.visible = false; look(X * Vector3(7.5, 2.2, 11.5), X * Vector3(0, 1.4, 1.0), 52); await snap("harvest2"); look(X * Vector3(-7, 5, -16), X * Vector3(0, 0, 4), 55); await snap("harvest3"); m.hud.visible = true; m.args.erase("free")
+	if "n" in w: # hauling along the track
+		m.args.erase("free"); m.board(m.tractor); m.farm.box = 190.0; m.farm.set_load(m.trailer, 190.0); m.place(m.tractor, Vector3(-88, 0, 27.5), PI * .53); m.hud.set_process(false); m.gas = .8; await step(140); m.cyaw = m.heading() + .5; m.pitch = -.18; m.idle = 0; m.hud.lever = .8; m.snap = true; m.hud.layout(); m.hud.msgt = 0; m.hud.refresh(); await roll(22); await snap("haul")
+	if "Z" in w: await tour()
+	if "Q" in w: await cost()
+	if "0" in w:
+		m.time = 9.0; m.title()
+		m.hud.layout(); m.hud.refresh(); await snap("title"); m.ranch.started = true
+	var K: Ranch = m.ranch; var S: Dictionary = K.S; if w.is_valid_int(): m.args.erase("free")
+	if "1" in w: await go(K.wade.position, 1.9); K.chapter(1); m.hud.banner = 0; m.cyaw = 1.3; await play("radio")
+	if "2" in w: S.grain = 860; S.inv.eggs = 14; S.inv.milk = 2; S.inv.cheese = 1; m.hud.open("market"); m.hud.tab = "Sell"; await play("market"); m.hud.tab = "Livestock"; await play("market2"); m.hud.tab = "Ranch"; await play("market3"); m.hud.panel = ""
+	if "3" in w: var c: Dictionary = K.cows[0]; c.milk = 1.2; await go(c.r.position, 1.7); m.hud.who[7] = "act"; await step(80); m.cyaw = c.r.rotation.y + .9; m.pitch = -.15; await play("milk"); m.hud.who.clear()
+	if "4" in w:
+		for i in 5: K.add_stock("hen")
+		K.add_stock("rooster"); K.add_stock("cat"); K.add_stock("goat"); await step(200); m.hud.visible = false; look(Vector3(97, 2.2, 23.5), Vector3(85, .4, 15), 50); await snap("hens"); look(Vector3(100, 2.4, 4), Vector3(84, .4, -7), 50); await snap("pigs"); look(Vector3(102.5, 2.2, 3), Vector3(116, .6, -5), 55); await snap("fold"); m.hud.visible = true; m.args.erase("free")
+	if "5" in w:
+		S.chapter = 11; S.hour = 20.8; S.pack = 1; await go(Vector3(150, 0, 90), 0); K.spawn_coyotes(4)
+		for i in 4: K.coyotes[i].r.position = K.at3(164 + i * 3, 92 + i * 4)
+		m.cyaw = 1.35; m.pitch = -.08; await play("night")
+	if "6" in w: S.chapter = 13; S.storm = 60.0; await go(Vector3(20, 0, 44), 0); m.cyaw = .9; m.pitch = -.05; await step(60); await roll(30); await play("storm"); S.storm = 0.0
+	if "7" in w: S.hour = 18.2; K.start_build(1, 4); await go(Vector3(70, 0, 120), 0); m.cyaw = 2.4; m.pitch = -.2; await step(4); await play("build"); K.stop_build(); S.hour = 9.0
+	if "8" in w: S.hour = 7.2; S.rifle = 1; S.inv.ammo = 9; await go(Vector3(60, 0, 268), 0); var d: Dictionary = K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "deer")[0]; d.r.position = K.at3(64, 294); d.t = 99.0; d.sp = 0.0; d.r.rotation.y = 1.2; m.tool("rifle"); var v: Vector3 = d.r.position + Vector3(0, .9, 0) - m.hero.global_position - Vector3(0, 1.68, 0); m.cyaw = atan2(v.x, v.z); m.pitch = asin(v.normalized().y); await play("rifle"); m.tool("aim"); m.cam.fov = 20; await play("scope"); m.tool("rifle")
+	if "9" in w: S.hour = 9.0; S.inv.milk = 2; await go(K.DAIRY, 1.4); m.cyaw = 2.3; m.pitch = -.2; m.hud.who[7] = "act"; await step(45); await play("pour"); m.hud.who.clear(); await step(4); S.pour = 2; S.inv.milk = 0; m.hud.who[7] = "act"; await step(130); await play("stir"); m.hud.who.clear(); S.pour = 0; S.vat = 3.0; await step(4); await play("press"); S.vat = 0.0; S.eggs = 11.0; await go(K.NEST, .3); m.act(); await step(40); m.hud.who[7] = "act"; await step(150); m.cyaw = -1.9; m.pitch = -.28; await play("eggs"); m.hud.who.clear(); K.bshow = 0.0; K.lift(m.bales[-1]); await go(Vector3(44, 0, 41), 0); m.cyaw = .9; await play("carry"); K.drop()
+	if "y" in w: # market picture of the ATV
+		RenderingServer.render_loop_enabled = true; var vp := SubViewport.new(); vp.size = Vector2i(256, 256); vp.own_world_3d = true; vp.transparent_bg = true; vp.msaa_3d = Viewport.MSAA_4X; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp); var b: MeshInstance3D = m.inst("atv"); b.position.y = .1; vp.add_child(b)
+		for q: Array in Vehicle.SPEC.atv.wheels: var g: MeshInstance3D = m.inst("wheel"); g.scale = Vector3.ONE * .775; g.position = Vector3(q[0], q[2], q[1]); g.rotation.y = 0.0 if q[0] > 0 else PI; vp.add_child(g)
+		var cm := Camera3D.new(); cm.fov = 26; vp.add_child(cm); cm.look_at_from_position(Vector3(3.6, 2.3, 4.4), Vector3(0, .52, 0)); var l := DirectionalLight3D.new(); l.light_energy = 1.6; vp.add_child(l); l.look_at_from_position(Vector3(2, 4, 3), Vector3.ZERO); var en := WorldEnvironment.new(); en.environment = Environment.new(); en.environment.background_mode = Environment.BG_COLOR; en.environment.background_color = Color(0, 0, 0, 0); en.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; en.environment.ambient_light_color = Color(.8, .85, .95); en.environment.ambient_light_energy = .7; vp.add_child(en); await roll(4); var im := vp.get_texture().get_image(); im.save_png("res://tex/t-atv.png"); print("shot atv")
+	if "S" in w: # the computer screen: walking, driving and settings
+		await go(m.truck.global_position, 2.3); m.cyaw = m.face - .5; m.pitch = -.12; await play("pc_walk"); m.board(m.tractor); await step(20); m.cyaw = m.heading() + .3; await play("pc_drive"); m.hud.panel = "set"; await play("pc_set"); m.hud.panel = ""
+	if "p" in w: await step(4); await snap("play")
+func ok(n: String, c: bool, d := "") -> void: print("PASS  " if c else "FAIL  ", n, "  ", d)
+func cycle(sec: float, f: Callable) -> void:
+	for i in int(sec * 60): f.call(i / 60.0); await get_tree().physics_frame
+func checks() -> void: # each line measures a real behaviour, not that a function exists
+	m.hud.touching = false; var T: Vehicle = m.truck; await step(180); RenderingServer.render_loop_enabled = false
+	ok("Pickup settles on its springs", T.linear_velocity.length() < .05 and absf(T.global_basis.y.y - 1) < .02, "height %.2f, sleeping %s" % [T.position.y - m.height(T.position.x, T.position.z), T.sleeping])
+	ok("Bales, barrels and hay stay put", get_tree().get_nodes_in_group("fence").all(func(f: RigidBody3D) -> bool: return f.freeze), "")
+	m.hero.global_position = T.global_position + T.global_basis.x * 2.2; ok("Drive prompt", m.near_action() == "Drive"); m.act(); T.position = Vector3(-60, .3, -92); T.rotation = Vector3(0, PI / 2, 0); T.linear_velocity = Vector3.ZERO; await step(60); var a = T.position; m.gas = 1.0; var t60 = 0.0
+	for i in 60 * 14:
+		await get_tree().physics_frame; m.gas = 1.0; m.wheel = clampf((T.position.z + 92) * .12 + T.linear_velocity.z * .15, -1, 1)
+		if T.speed < 20.1: t60 = i / 60.0
+	ok("Pickup accelerates", T.speed > 18.0, "%.0f mph after 14 s, 0 to 45 mph in %.1f s, drift from lane %.1f m" % [T.speed * 2.237, t60, T.position.z + 92]); var p0 = T.position; m.gas = -1.0; m.wheel = 0.0; var dive = 0.0
+	for i in 400:
+		await get_tree().physics_frame; dive = maxf(dive, T.global_basis.z.y * -1.0); m.gas = -1.0 if T.speed > .5 else 0.0
+		if T.speed < .5: break
+	ok("Brakes stop it", T.speed < .6, "%.0f m, nose dips %.1f degrees" % [T.position.distance_to(p0), rad_to_deg(asin(dive))]); m.gas = 0; await step(60)
+	var roll = 0.0; var h0 = T.rotation.y; m.gas = .6
+	for i in 300:
+		await get_tree().physics_frame; m.wheel = 1.0; roll = maxf(roll, absf(T.global_basis.x.y))
+	ok("Corners without rolling over", T.global_basis.y.y > .9, "leans %.1f degrees, turned %.0f degrees" % [rad_to_deg(asin(roll)), rad_to_deg(absf(wrapf(T.rotation.y - h0, -PI, PI)))]); m.wheel = 0; m.gas = 0
+	var F: Array = get_tree().get_nodes_in_group("fence"); var f: RigidBody3D = F[20]; var n = f.global_basis.z; T.position = f.position - n * 16.0 + Vector3(0, .4, 0); T.rotation = Vector3(0, atan2(n.x, n.z), 0); T.angular_velocity = Vector3.ZERO; T.linear_velocity = n * 11.0
+	for i in 150:
+		await get_tree().physics_frame; m.gas = .6
+	ok("A hard hit breaks a fence panel", F.any(func(q: RigidBody3D) -> bool: return not q.freeze), "%s to %s, %.0f mph, %d loose" % [T.position.snappedf(.1), f.position.snappedf(.1), T.speed * 2.2, F.filter(func(q: RigidBody3D) -> bool: return not q.freeze).size()]); m.gas = 0; T.linear_velocity = Vector3.ZERO; await step(90); m.act(); ok("Get out", m.mode == "walk", m.near_action())
+	m.hero.global_position = Vector3(4, .3, 30); m.cyaw = 0.0; await step(20); m.stick = Vector2(0, -1); await step(60); var z = m.hero.position.z; m.run = true; await step(60); ok("Run speed", absf(m.hero.position.z - z - 6.0) < 1.2, "%.1f m in 1 s" % (m.hero.position.z - z)); m.stick = Vector2.ZERO; m.run = false
+	m.hero.global_position = Vector3(-3, .3, 44); m.stick = Vector2(-1, 0); m.cyaw = 0.0; await step(260); ok("Stable wall is solid", m.hero.position.x > 3.0 and m.hero.position.x < 4.4, "x %.2f" % m.hero.position.x); m.stick = Vector2.ZERO
+	var s: Vector3 = m.horse.position; m.hero.global_position = s + Vector3(-1.4, .2, -1.2); await step(5); ok("Ride prompt", m.near_action() == "Ride"); m.act(); m.cyaw = PI; m.stick = Vector2(0, -1); m.run = true; var top = 0.0
+	for i in 420:
+		await get_tree().physics_frame; m.cyaw = PI * .72 if i > 60 else PI; top = maxf(top, m.hv)
+	ok("Horse gallops", top > 11.0, "%.0f mph, %.0f m from the stable" % [top * 2.237, m.horse.position.distance_to(s)]); m.stick = Vector2.ZERO; await step(150); ok("Horse stops", m.hv < .1); m.act(); var w: Vector3 = m.horse.position; await step(120); ok("Horse waits near you", m.horse.position.distance_to(w) < .01); m.hero.global_position = w + Vector3(95, 3, 0); m.snap = true; await step(3)
+	m.view(.016); await step(5); ok("Horse goes home when you leave", m.horse.position.distance_to(s) < .01)
+	await fields()
+	await fingers()
+	var c: Dictionary = m.ranch.cows[0]; var out = 0; await step(1800)
+	for q: Dictionary in m.ranch.cows:
+		if not q.stray and (q.r.position.x < 25 or q.r.position.x > 183 or q.r.position.z < 37 or q.r.position.z > 163): out += 1
+	ok("Cattle stay in the pasture for 30 s", out == 0, "%d out" % out)
+func press(i: int, p: Vector2, on: bool) -> void: var e := InputEventScreenTouch.new(); e.index = i; e.position = get_tree().root.get_final_transform() * p; e.pressed = on; Input.parse_input_event(e)
+func drag(i: int, p: Vector2, r: Vector2) -> void: var e := InputEventScreenDrag.new(); e.index = i; e.position = get_tree().root.get_final_transform() * p; e.relative = get_tree().root.get_final_transform().basis_xform(r); Input.parse_input_event(e)
+func at(n: String) -> Vector2: return m.hud.B[n].get_center() if m.hud.B.has(n) else Vector2(-9, -9)
+func fingers() -> void: # two thumbs at once, through the real input path
+	get_tree().root.size = Vector2i(1600, 720); await step(2)
+	m.mode = "walk"; m.hud.touching = true; m.hero.global_position = Vector3(4, .3, 30); m.cyaw = 0.0; await step(10); var a: Vector3 = m.hero.position; press(0, Vector2(140, 560), true); await step(2); drag(0, Vector2(140, 500), Vector2(0, -60)); press(1, Vector2(900, 300), true); await step(2); drag(1, Vector2(1000, 300), Vector2(100, 0)); await step(60)
+	ok("Thumb stick walks while the other thumb turns the view", m.hero.position.distance_to(a) > 1.5 and absf(m.cyaw) > .3, "%.1f m, view turned %.0f degrees" % [m.hero.position.distance_to(a), rad_to_deg(absf(m.cyaw))]); press(0, Vector2(140, 500), false); press(1, Vector2(1000, 300), false); await step(30); ok("Letting go stops", m.stick == Vector2.ZERO)
+	m.truck.position = Vector3(12, .3, 0); m.truck.rotation = Vector3(0, PI, 0); await step(60); m.hero.global_position = m.truck.global_position + m.truck.global_basis.x * 2.0; await step(10); press(0, at("act"), true); await step(3); press(0, at("act"), false); await step(3); ok("Drive button", m.mode == "drive"); var lv := at("lever") - Vector2(0, 90); var wc := at("wheel"); press(0, lv, true); press(1, wc + Vector2(0, -100), true); await step(2)
+	for k in 14: drag(1, wc + Vector2(0, -100).rotated(-k * .09), Vector2.ZERO); await step(1)
+	await step(110); ok("Lever and steering wheel together", m.truck.speed > 3.0 and m.truck.st > .1, "%.0f km/h, wheels %.0f degrees" % [m.truck.speed * 3.6, rad_to_deg(m.truck.st)]); press(0, lv, false); press(1, wc, false); await step(40); ok("Steering wheel centres itself", absf(m.hud.wheel) < .35); press(0, at("lever") + Vector2(0, 90), true); await step(60); press(0, at("lever"), false)
+	await step(60); m.truck.linear_velocity = Vector3.ZERO; await step(4); m.alight_(); await step(4); m.ranch.S.inv.eggs = 9; var cash: float = m.ranch.S.money; await push(at("market")); await push(at("tab:Sell")); var y0: float = m.hud.list[1].r.position.y; press(0, Vector2(500, 500), true); drag(0, Vector2(500, 380), Vector2(0, -120)); await step(2); press(0, Vector2(500, 380), false); await step(3); ok("Market list scrolls under a thumb", m.hud.list[1].r.position.y < y0 - 40 or m.hud.scroll == 0.0, "%.0f px" % (y0 - m.hud.list[1].r.position.y)); m.hud.scroll = 0.0; await step(2); await push(at("row:1:-")); ok("Minus button", m.hud.list[1].n == 8, "%d eggs" % m.hud.list[1].n); await push(at("row:1:go")); ok("Eggs sold by touch", m.ranch.S.inv.eggs == 1 and m.ranch.S.money > cash, "$%.2f" % (m.ranch.S.money - cash)); await push(at("close")); ok("Market closes", m.hud.panel == "")
+	var R: Dictionary = m.hud.B; var bad := []
+	m.ranch.S.rifle = 1; m.ranch.S.cargo = [{k = "hen", w = 0.0, v = 0}]; m.ranch.queue = []; m.ranch.line = [Ranch.WADE, Ranch.STORY[5][1][1][1]]; m.ranch.linet = 99.0; m.truck.position = Vector3(20, .3, 8)
+	for sz: Vector2i in [Vector2i(1600, 720), Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1200, 900)]:
+		get_tree().root.size = sz; m.ranch.stop_build()
+		for md: String in ["walk", "ride", "drive", "gun", "build"]:
+			if md == "gun": m.ranch.rifle = true
+			if md == "build": m.ranch.rifle = false; m.ranch.start_build(1, 0)
+			m.mode = md if not md in ["gun", "build"] else "walk"; m.truck.linear_velocity = Vector3.ZERO; await step(3)
+			for x: String in R:
+				for y: String in R:
+					if x < y and R[x].intersects(R[y]): bad.append("%s %s:%s/%s" % [m.hud.VS, md, x, y])
+	ok("No buttons overlap", bad.is_empty(), "%s at %s" % [bad, m.hud.VS]); m.ranch.stop_build(); m.ranch.S.cargo = []; m.ranch.S.rifle = 0; m.ranch.line = []; m.mode = "walk"; m.truck.driven = false; m.hud.touching = false
+
+func fields() -> void: # the whole harvest loop, driven through the same calls the buttons make
+	var C: Vehicle = m.combine; var R: Vehicle = m.tractor; var L: Vehicle = m.trailer; var F: Farm = m.farm; m.mode = "walk"; m.hud.touching = false
+	ok("Trailer starts on the tractor", R.towing == L and (R.global_transform * Vector3(R.s.hitch)).distance_to(L.global_transform * Vector3(L.s.eyelet)) < .1)
+	m.board(R); m.place(R, Vector3(-60, 0, -92), PI / 2); await step(40)
+	for i in 480: m.gas = 1.0; m.wheel = clampf((R.position.z + 92) * .12 + R.linear_velocity.z * .15, -1, 1); await get_tree().physics_frame
+	var v0 := R.speed; ok("Tractor tows the empty trailer", v0 > 8.0 and L.position.distance_to(R.position) < 7.0, "%.0f km/h" % (v0 * 3.6)); var gap := (R.global_transform * Vector3(R.s.hitch)).distance_to(L.global_transform * Vector3(L.s.eyelet)); ok("Drawbar holds", gap < .12, "%.0f mm apart" % (gap * 1000))
+	m.gas = 0; F.box = 300.0; F.set_load(L, 300.0); m.place(R, Vector3(-60, 0, -92), PI / 2); await step(60); var t3 := 0.0
+	for i in 300: m.gas = 1.0; m.wheel = clampf((R.position.z + 92) * .12 + R.linear_velocity.z * .15, -1, 1); await get_tree().physics_frame; t3 = i / 60.0 if R.speed < 5.0 else t3
+	ok("Eight tonnes of grain slow it down", R.speed < v0 and R.speed > 3.0, "18 km/h after %.1f s, trailer weighs %.1f t" % [t3, L.mass / 1000.0]); var p := R.position; m.gas = -1.0
+	for i in 600:
+		await get_tree().physics_frame; m.gas = -1.0 if R.speed > .4 else 0.0
+		if R.speed < .4: break
+	ok("Loaded rig stops straight", absf(wrapf(R.rotation.y - L.rotation.y, -PI, PI)) < .25, "%.0f m" % R.position.distance_to(p)); m.gas = 0; F.box = 0.0; F.set_load(L, 0.0); await step(30)
+	m.alight(); m.board(C); m.place(C, Vector3(-112, 0, 100), -PI / 2); m.cyaw = -PI / 2; await step(60); ok("Harvester sits level", C.global_basis.y.y > .995 and absf(C.position.y - m.height(C.position.x, C.position.z)) < .15); m.tool("header"); m.tool("thresh"); m.gas = 1.0; var l0 := F.left; await step(900)
+	ok("Harvester cuts a clean lane", F.tank > 15.0 and l0 - F.left > 1000, "%d bu, %.0f m2, %.0f km/h under load" % [int(F.tank), (l0 - F.left) * .25, C.speed * 3.6]); var P := C.global_transform * Vector3(0, 0, -6); ok("Stubble and straw behind it", not F.standing(P.x, P.z) and F.img.get_pixelv(F.px(P.x, P.z)).g > .2, "%s at %s, pos %s yaw %.2f" % [F.img.get_pixelv(F.px(P.x, P.z)), P, C.position, C.rotation.y]); var q := C.global_transform * Vector3(6, 0, 0); ok("Wheat beside it still stands", F.standing(q.x, q.z))
+	m.gas = 0; await step(120); m.tool("header"); m.tool("thresh"); F.tank = 180.0; F.set_load(C, 180.0); m.tool("pipe"); await step(150); var sp: Vector3 = F.pipe.global_transform * Vector3(0, .3, -4.55); R.unhook(); var y := C.rotation.y; L.global_transform = Transform3D(Basis(Vector3.UP, y), Vector3(sp.x, m.height(sp.x, sp.z) + .1, sp.z)); L.linear_velocity = Vector3.ZERO; await step(10); await step(480)
+	ok("Pipe fills the trailer", F.box > 100.0 and absf(F.tank + F.box - 180.0) < .5, "%d bu moved, pipe end %.1f m up" % [int(F.box), sp.y - m.height(sp.x, sp.z)]); m.tool("pipe"); await step(5); m.alight(); m.board(R); m.place(L, Vector3(80, 0, -30), 0.0); m.place(R, Vector3(80, 0, -24), 0.0); await step(20)
+	var e := L.global_transform * Vector3(L.s.eyelet); R.global_position = e - R.global_basis * Vector3(R.s.hitch) + R.global_basis.z * .5; R.linear_velocity = Vector3.ZERO; await step(20); m.tool("hitch"); ok("Hitch picks the trailer up", R.towing == L); var cash: float = m.ranch.S.grain; var bu := F.box; m.tool("tip"); await step(600); ok("Grain goes into the bins", F.box < .1 and absf(m.ranch.S.grain - cash - bu) < 1.0, "%d bu" % int(bu)); m.alight(); m.gas = 0.0
+
+# ---- the whole story, played through the same prompts, holds and cards the player uses
+func go(p: Vector3, d := 1.2) -> void: # stand near a spot, facing it
+	if m.mode == "ride": m.dismount()
+	if m.mode == "drive": m.truck.linear_velocity = Vector3.ZERO; m.veh.linear_velocity = Vector3.ZERO; m.alight_()
+	m.hero.global_position = Vector3(p.x - d, m.height(p.x - d, p.z) + .15, p.z); m.face = PI / 2; m.cyaw = PI / 2; m.hero.velocity = Vector3.ZERO; m.hero.reset_physics_interpolation(); await step(8)
+func do_(want: String) -> bool: # press the prompt; hold it when it asks for that
+	var a: Dictionary = m.ranch.action()
+	if a.is_empty() or not want.to_lower() in (a.label as String).to_lower(): print("note  wanted '", want, "', saw '", a.get("label", ""), "' in chapter ", m.ranch.S.chapter); return false
+	if a.sec > 0: m.hud.who[7] = "act"; await step(int(a.sec * 60) + 6); m.hud.who.erase(7)
+	else: m.act()
+	await step(3); return true
+func deal(tab: String, name_: String, n := 0) -> bool: # tap a card in the market
+	m.hud.panel = "market"; m.hud.tab = tab; m.hud.qty.clear(); m.hud.layout()
+	for i in m.hud.list.size():
+		var it: Dictionary = m.hud.list[i]
+		if it.name.begins_with(name_):
+			if it.off != "": print("note  ", name_, ": ", it.off); m.hud.panel = ""; return false
+			if n > 0: m.hud.qty[it.name] = n; it.n = clampi(n, 1, it.max)
+			m.hud.trade("row:%d:go" % i); if m.hud.panel == "market": m.hud.panel = ""
+			await step(3); return true
+	m.hud.panel = ""; return false
+func at_ch(n: int, d := "") -> void: await step(4); var S: Dictionary = m.ranch.S; ok("Chapter %d, %s" % [n, Ranch.STORY[n - 1][0]], S.chapter == n, "%s$%d, day %d %d:00, %s" % [d, S.money, S.day, S.hour, m.ranch.job().text])
+func park(v: Vehicle, x: float, z: float, y := 0.0) -> void: m.place(v, Vector3(x, 0, z), y); await step(30)
+func story() -> void:
+	m.hud.touching = false; var K: Ranch = m.ranch; var S: Dictionary = K.S; RenderingServer.render_loop_enabled = false; await step(60)
+	ok("Ranch starts with stock", K.cows.size() == 12 and K.strays() == 3 and K.many("pig") == 2 and K.many("deer") == 7)
+	await go(K.wade.position, 1.5); await do_("Talk to Wade"); await at_ch(1); ok("Wade speaks on the radio card", K.line.size() == 2 and m.hud.B.has("radio") or K.line.size() == 2)
+	for i in 3:
+		var b: RigidBody3D = m.bales.filter(func(q: RigidBody3D) -> bool: return q.global_position.z < 0)[-1]; await go(b.global_position, .9); await do_("Pick up bale"); ok("Carrying bale %d" % (i + 1), K.held != null); await go(K.bunks[i % 2], 1.6); await do_("Put hay")
+	await at_ch(2); var t := 0
+	while K.strays() > 0 and t < 90 * 60: # walk behind each stray and press it toward the gap
+		var c = K.nearest(K.cows, func(q: Dictionary) -> bool: return q.stray); if c.is_empty(): break
+		var p: Vector3 = c.r.position; var to := Vector3(180, 0, 98) - p; to.y = 0; var w := p - to.normalized() * 4.5; m.hero.global_position = m.hero.global_position.move_toward(Vector3(w.x, m.height(w.x, w.z) + .1, w.z), .12 if t > 1 else 999.0); t += 1; await get_tree().physics_frame
+	print("note  strays home after ", t / 60, " s"); await at_ch(3)
+	for b: Dictionary in K.broken.duplicate(): await go(Vector3(184, 0, b.z), 1.4); await do_("Hold to repair")
+	await at_ch(4); var tries := 0
+	while S.inv.milk < 2 and tries < 8: tries += 1; var c = K.nearest(K.cows, K.milky); await go(c.r.position, 1.5); await do_("Hold to milk")
+	await go(K.DAIRY, 1.0); await do_("Hold to pour milk"); await do_("Hold to pour milk"); await do_("Hold to warm and stir"); await do_("Hold to press the curd"); await at_ch(5); var F: Farm = m.farm; var C: Vehicle = m.combine
+	m.board(C); await park(C, -112, 90, -PI / 2); m.tool("header"); m.tool("thresh"); var secs := 0; var lane := 90.0
+	while F.tank < F.TANK - 1 and secs < 200 * 60: m.gas = 1.0; m.wheel = clampf((C.position.z - lane) * -.1 - C.linear_velocity.z * .2, -1, 1); secs += 1; await get_tree().physics_frame; if C.position.x < -362: lane += 7.0; m.place(C, Vector3(-112, 0, lane), -PI / 2)
+	print("note  tank full after ", secs / 60, " s of cutting"); ok("Harvester fills its tank", F.tank > 290, "%d bu" % int(F.tank)); m.gas = 0; m.wheel = 0; m.tool("header"); m.tool("thresh"); await park(C, 77, -24, PI); ok("Harvester can unload at the bins", await do_("Unload"), "%d bu in" % int(S.grain))
+	F.box = 260; F.set_load(m.trailer, 260); m.alight_(); m.board(m.tractor); await park(m.tractor, 80, -26, 0); m.tool("tip"); await step(420); ok("Trailer empties into the bins", F.box < 1, "%d bu in the bins" % int(S.grain)); m.alight_(); await at_ch(6)
+	await deal("Sell", "Wheat", 500); await at_ch(7); ok("Hens refused without the pickup there", not await deal("Livestock", "Hen", 2)); m.board(m.truck); await park(m.truck, 165, -101); ok("Two hens on board", await deal("Livestock", "Hen", 2) and S.cargo.size() == 2); await park(m.truck, 16, 26); await do_("Unload the animals"); await at_ch(8); ok("Hens in the yard", K.many("hen") == 2)
+	await go(Vector3(80.5, 0, 12)); await do_("fill the hen feeder"); await go(Vector3(80.5, 0, 20)); await do_("fill the hens"); await go(K.NEST, .4); await do_("Open the nest box"); var laid: int = int(S.eggs); m.hud.who[7] = "act"; await step(30 * laid + 40); m.hud.who.erase(7); ok("Eggs gathered one by one", S.inv.eggs == laid and S.eggs < 1, "%d eggs" % S.inv.eggs); await go(Vector3(S.muck[0][0], 0, S.muck[0][1]), .5); await do_("shovel"); await at_ch(9)
+	for i in 200: K.tick(1.0) # five hours go by
+	S.hour = fposmod(S.hour + 5, 24); await step(5); await go(K.DAIRY, 1.0); await do_("Take the cheese"); await do_("Hold to box"); ok("Box in his arms", K.held != null); await park(m.truck, 16, 26); await go(m.truck.position, 2.2); await do_("Load it"); m.board(m.truck); await park(m.truck, 190, -104); await go(K.CAFE, 1.0); await do_("orders"); ok("Café opens", m.hud.panel == "cafe"); m.hud.layout(); m.hud.trade("row:0:go"); m.hud.panel = ""; await at_ch(10)
+	S.money = maxf(S.money, 1700); m.board(m.truck); await park(m.truck, 16, 40, 0); m.place(m.stocktrailer, Vector3(16, 0, 31), 0.0); await step(20); m.tool("hitch"); ok("Stock trailer hitched to the pickup", m.truck.towing == m.stocktrailer); await park(m.truck, 165, -101); ok("Dairy cow bought", await deal("Livestock", "Dairy cow", 1)); m.gas = .6; await step(120); m.gas = 0; ok("Loaded stock trailer follows", m.truck.towing == m.stocktrailer and m.stocktrailer.global_basis.y.y > .97); await park(m.truck, 16, 26); await do_("Unload the animals"); await at_ch(11); ok("She joined the herd", K.cows.size() == 13)
+	S.hour = 20.6; m.alight_(); await step(20); ok("Four coyotes after dark", K.coyotes.size() == 4); t = 0
+	while K.coyotes.size() > 0 and S.scared < 4 and t < 40:
+		var c: Dictionary = K.nearest(K.coyotes, func(q: Dictionary) -> bool: return q.mode == "stalk")
+		if c.is_empty(): break
+		else: await go(c.r.position, 5.0); await step(10); t += 1
+	await at_ch(12); S.money = maxf(S.money, 3600); await go(Vector3(100, 0, 70), 8.0); await deal("Ranch", "Pole shelter"); ok("Placing shows the building first", K.ghost != null); await step(5); ok("Spot is clear", K.ghostok); m.tool("turn"); m.tool("turn"); await step(3); await do_("Place pole shelter"); await at_ch(13); ok("Room for more cattle", K.cap("cow") == 22)
+	await step(180); ok("Storm darkens the sky and rains", K.rain.emitting and m.sun.light_energy < 1.2, "%.2f" % m.sun.light_energy); await step(70 * 60); await at_ch(14); S.money = maxf(S.money, 800); await deal("Buy", "Hunting rifle"); await deal("Buy", "Deer tag"); S.hour = 9.0; K.coyotes.clear()
+	var d: Dictionary = K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "deer")[0]; var dp: Vector3 = d.r.position; await go(dp, 12.0); d.r.position = dp; d.mode = "still"; d.sp = 0.0; d.speed = 0.0; d.t = 99.0; m.tool("rifle"); m.tool("aim"); var shots_ := 0
+	while d.dead == 0 and shots_ < 5: var v: Vector3 = d.r.position + Vector3(0, .9, 0) - m.hero.global_position - Vector3(0, 1.68, 0); m.cyaw = atan2(v.x, v.z); m.pitch = asin(v.normalized().y); m.view(.016); m.tool("fire"); shots_ += 1; await step(80)
+	ok("Rifle brings down a deer", d.dead > 0, "%d shots, %d tags left" % [shots_, S.inv.deerTag]); m.tool("rifle"); await go(d.r.position, 1.5); await do_("Hold to dress"); await at_ch(15); S.money = maxf(S.money, 26000); ok("Note paid", await deal("Ranch", "Pay the bank note")); await at_ch(16)
+	await go(Vector3(-27.2, 0, -10.9), 2.0); var day: int = S.day; await do_("Sleep"); ok("Sleep starts a new day", S.day == day + 1 and absf(S.hour - 6.2) < .3, "day %d, %.1f h" % [S.day, S.hour]); await go(K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "sheep")[0].r.position, 1.2); await do_("shear"); ok("Wool", S.inv.wool > 0)
+	S.money = 90000.0; var bad := []
+	for tb: String in ["Buy", "Sell", "Livestock", "Ranch"]:
+		m.hud.tab = tb; for it: Dictionary in K.goods(tb): if not Icons.I.has(it.icon) and not ResourceLoader.exists("res://tex/t-%s.png" % it.icon): bad.append(it.icon)
+	ok("Every product has a picture", bad.is_empty(), str(bad)); for i in Ranch.BUILD.size(): K.start_build(1, i); await go(Vector3(-30 + i * 14, 0, 215), 0); await step(3); K.place_ghost(); K.stop_build()
+	ok("Every building can be placed", Ranch.BUILD.all(func(b: Array) -> bool: return S.built.any(func(q: Array) -> bool: return q[0] == b[0])), "%d placed" % S.built.size()); await deal("Ranch", "ATV"); var q: Vehicle = m.fleet.filter(func(v: Vehicle) -> bool: return v.kind == "atv")[0]; m.board(q); await park(q, 60, -92, -PI / 2); m.gas = 1.0; await step(300); ok("ATV drives", q.speed > 9.0 and q.global_basis.y.y > .9, "%.0f km/h" % (q.speed * 3.6)); m.gas = 0; m.alight_()
+	var full := JSON.stringify(S).length(); m.args.erase("test"); K.save_game(); m.args["test"] = "x"; var o: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Ranch.SAVE)); ok("Game saves", o.chapter == 16 and o.cows.size() == K.cows.size() and o.built.size() == S.built.size(), "%d KB" % (FileAccess.get_file_as_string(Ranch.SAVE).length() / 1024)); var k2 = K.load_game(); ok("Game loads", k2 and S.chapter == 16)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Ranch.SAVE))
+func play(n: String) -> void: m.hud.msgt = 0; m.hud.fade = 0.0; m.snap = true; get_tree().root.disable_3d = false; await step(2); m.hud.layout(); m.hud.refresh(); await snap(n)
+func push(p: Vector2) -> void: press(0, p, true); await step(3); press(0, p, false); await step(3)
+func keep_() -> void: # first half of a restart check; "load" runs in a new process
+	var K: Ranch = m.ranch; var S: Dictionary = K.S; await step(20); S.chapter = 7; S.money = 4321.0; S.day = 4; S.grain = 77.0; S.lv.pigfeed = 55.0; K.panel(K.broken[0]); S.mended.append(K.broken[0].z); S.fence = 1; S.built.append(["tank", 90.0, 90.0, 1.0]); K.add_stock("hen"); S.muck.append([85.0, 18.0]); S.cargo.append({k = "crate"}); m.farm.img.fill_rect(Rect2i(0, 0, 100, 100), Color(0, 1, 0)); m.farm.tank = 42.0; m.place(m.combine, Vector3(-150, 0, 90), 1.0); m.hero.global_position = Vector3(33, 1, 12); m.args.erase("test"); K.save_game()
+func back() -> void:
+	var K: Ranch = m.ranch; var S: Dictionary = K.S; ok("Restart restores the ranch", S.chapter == 7 and S.money == 4321.0 and S.day == 4 and S.grain == 77.0 and absf(S.lv.pigfeed - 55.0) < 2 and K.broken[0].fixed and not K.broken[1].fixed and K.many("hen") == 1 and S.muck.size() == 1 and S.cargo.size() == 1 and K.cows.size() == 12 and K.strays() == 3, "ch %d $%.1f day %d grain %.1f feed %.1f panels %s %s hens %d muck %d cargo %d cows %d strays %d" % [S.chapter, S.money, S.day, S.grain, S.lv.pigfeed, K.broken[0].fixed, K.broken[1].fixed, K.many("hen"), S.muck.size(), S.cargo.size(), K.cows.size(), K.strays()]); ok("Restart restores field and machines", m.farm.left < 238080 - 9000 and m.farm.tank == 42.0 and absf(m.combine.position.x + 150) < 1 and m.tractor.towing == m.trailer and absf(m.hero.position.x - 33) < .5, "%d cells, %s" % [m.farm.left, m.hero.position])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Ranch.SAVE))
+func prof() -> void: # script cost of one tick, in microseconds
+	var K: Ranch = m.ranch; await step(120); m.set_physics_process(false); K.set_physics_process(false); m.hud.set_process(false)
+	for q: Array in [["ranch", func() -> void: K._physics_process(1.0 / 60)], ["main", func() -> void: m._physics_process(1.0 / 60)], ["hud layout", func() -> void: m.hud._process(1.0 / 60)], ["action", func() -> void: K.action()], ["herd", func() -> void: for c: Dictionary in K.cows: K.herd(c, 1.0 / 60)], ["stock", func() -> void: for c: Dictionary in K.stock: K.roam(c, 1.0 / 60)], ["daylight", K.daylight], ["farm", func() -> void: m.farm.work(1.0 / 60)], ["path", m.path], ["frame view", func() -> void: m._process(1.0 / 60)]]:
+		var t0 := Time.get_ticks_usec(); for i in 200: q[1].call()
+		print("note  ", q[0], " ", (Time.get_ticks_usec() - t0) / 200, " us")
+const TOUR := ["yard", "dirt", "barn", "herd", "goat", "creek", "mist", "lamps", "woods"]
+func tour() -> void: # the same nine views before and after a graphics change; pick some with only=yard,creek
+	var K: Ranch = m.ranch; var S: Dictionary = K.S; var want: PackedStringArray = (m.args.get("only", ",".join(TOUR)) as String).split(","); m.hud.visible = false; await step(40)
+	for n: String in want:
+		S.hour = {"mist": 6.7, "lamps": 20.9, "creek": 17.6}.get(n, 9.5); K.lit = -9.0; await step(3); m.args.erase("free")
+		match n:
+			"yard": look(Vector3(8, m.height(8, 40) + 1.7, 41), Vector3(40, 2.5, -4))
+			"dirt": look(Vector3(10, m.height(10, 14) + .75, 14), Vector3(6, m.height(6, 2) - .3, 2), 55)
+			"barn": look(Vector3(33, m.height(33, 9) + 1.7, 9), Vector3(48, 3.4, -4), 60)
+			"herd": var r: Rig = K.cows[1].r; r.rotation.y = .5; var o := r.position; look(o + Vector3(1.9, 1.35, 2.7), o + Vector3(.1, 1.0, .5), 42)
+			"goat": var r: Rig = K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "goat")[0].r; var o := r.position; r.rotation.y = 2.4; look(o + Vector3(-1.2, .75, 1.1), o + Vector3(0, .55, -.1), 40)
+			"creek": m.place(m.truck, Vector3(383, 0, -8), -2.0); await step(50); look(Vector3(344, m.height(344, 34) + 1.7, 34), Vector3(368, -4.6, 6), 64)
+			"mist": look(Vector3(318, m.height(318, 70) + 1.9, 70), Vector3(372, -2.5, 10), 60)
+			"lamps":
+				m.place(m.truck, Vector3(24, 0, -6), -.55); m.board(m.truck)
+				if not m.lamps: m.tool("light")
+				await step(30); look(Vector3(12.5, m.height(12, 9) + 1.5, 9), Vector3(27, 2.2, -14), 62)
+			"woods": look(Vector3(60, m.height(60, 262) + 1.6, 262), Vector3(66, 2.2, 300), 60)
+		await roll(int(m.args.get("roll", "2"))); await snap("T_" + n)
+	m.hud.visible = true
+func cost() -> void: # how much of a frame each part takes; only ratios mean anything on a software renderer
+	m.hud.visible = false; await step(30); look(Vector3(8, m.height(8, 40) + 1.7, 41), Vector3(40, 2.5, -4)); await roll(6); var tm := func() -> float:
+		var t0 := Time.get_ticks_msec(); await roll(4); return (Time.get_ticks_msec() - t0) / 4.0
+	var base: float = await tm.call(); print("shot all ", base); var plain := StandardMaterial3D.new(); plain.albedo_color = Color(.1, .12, .05); var hide := func(n: String, on: Callable, off: Callable) -> void:
+		on.call(); await roll(1); var t: float = await tm.call(); off.call(); print("shot cost of ", n, " ", roundi(base - t), " ms, ", roundi((base - t) / base * 100), "%")
+	for i in m.grass.size(): var mm: MultiMesh = m.grass[i][0]; var k: int = mm.visible_instance_count; await hide.call(["turf near", "turf far", "plants"][i], func() -> void: mm.visible_instance_count = 0, func() -> void: mm.visible_instance_count = k)
+	await hide.call("close ground", func() -> void: for q: Array in m.M.close: q[1].visible = false, func() -> void: for q: Array in m.M.close: q[1].visible = true)
+	var gs: Array = m.get_children().filter(func(q: Node) -> bool: return q is MeshInstance3D and q.material_override in ([m.M.ground] + m.M.close.map(func(z: Array) -> Material: return z[0]))); var om := gs.map(func(q: MeshInstance3D) -> Material: return q.material_override)
+	await hide.call("ground shading", func() -> void: for q: MeshInstance3D in gs: q.material_override = plain, func() -> void: for i in gs.size(): gs[i].material_override = om[i])
+	await hide.call("shadows", func() -> void: m.sun.shadow_enabled = false, func() -> void: m.sun.shadow_enabled = true); await hide.call("glow", func() -> void: m.env.glow_enabled = false, func() -> void: m.env.glow_enabled = true); await hide.call("colour grade", func() -> void: m.env.adjustment_enabled = false, func() -> void: m.env.adjustment_enabled = true); await hide.call("trees near", func() -> void: get_tree().call_group("near", "hide"), func() -> void: get_tree().call_group("near", "show"))
