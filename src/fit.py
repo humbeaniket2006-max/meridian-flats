@@ -137,7 +137,7 @@ def cow():
             if k==0: return a
             red=red*(1-tag)*(1-ud)
             if k==3: return a*(1-red)+(l*.60+9)*A([1,.98,1.0])*red
-            if k==1: w=(1-red)*(1-pink)*(1-tag)*(1-ud); return a*(1-red-w)+(l*.62+13)*A([1.02,.98,.97])*red+(l*.17+17)*A([1.05,1,.97])*w
+            if k==1: w=(1-red)*(1-pink)*(1-tag)*(1-ud); return a*(1-red-w)+(l*.85+26)*A([1.04,.98,.95])*red+(l*.20+30)*A([1.05,.99,.95])*w
             return a*(1-red-white*.38)+(l+26)*A([1.95,1.28,.80])*red+white*.38*l*A([1.0,.78,.55])
         return fn
     beast('cow',m,dict(fx=.17,fz=.31,fh=.03,bx=.15,bz=-.70,ud=-.45,top=1.5,neck=(0,1.15,.45),head=(0,1.33,.98),tail=(0,1.40,-.90)),.86,.44,1.05,dict(L=(.22,.28,.31,-.72,(.11,.50,-.83),(.13,-.77)),R=(-.15,.32,.34,-.66,(-.12,.50,-.65),(-.14,-.48))),
@@ -155,8 +155,8 @@ def hand():
     zone=(y<1.40)&(y>.78); L2=np.interp(y,[.80,.97,1.02,1.1,1.3,1.45],[.20,.205,.205,.215,.218,.222]); hr,hl=y<.965,y<.985
     aR=part(m,np.where(hr,(-x>.225)&(z>.03)&(y>.85),-x>lim+.025),np.where(hr,(-x<.165)|(z<0)|(y<.832),-x<lim-.04),zone); aL=part(m,np.where(hl,((x>.235)&(z>.02))|((x>.170)&(z>.112)&(y<.93)),x>L2+.025),np.where(hl,(x<.140)|(z<-.0),x<L2-.04),zone); low=np.where(y<1.36)[0]; side=np.where(zone,aL*1-aR*1,side)
     f=m['f']; gone=(y>.765)&(y<.985)&(((x>.125)&(z>.022)&(y<.932))|(x>.208)|((x>.185)&(z>.04))) # the left hand is sunk in the thigh, so it goes, and the right one is mirrored in
-    cut=((side[f].min(1)!=side[f].max(1))&(y[f].max(1)<1.40))|gone[f].any(1); r=f[(side[f]==-1).all(1)&(y[f].max(1)<1.065)]; f=f[~cut]; m['f']=f; lab=sp.csgraph.connected_components(graph(m),False)[1]; f=f[np.bincount(lab[f[:,0]],minlength=lab.max()+1)[lab[f[:,0]]]>400]; m['f']=f; cap(m); relax(m,(side==0)*(np.abs(x)>.09)*ss(.70,.76,y)*ss(.945,.925,y),25); p=m['p']
-    u,i=np.unique(r,return_inverse=True); q=p[u]*A([-1,1,1]); g=np.interp(q[:,1],[1.005,1.05],[1.04,.90]); top=q[q[:,1]>1.03].mean(0); have=p[(side==1)&(y>1.03)&(y<1.065)].mean(0); print('  hand moved',(have-top).round(3)); q=(q-top)*np.c_[g,np.ones(len(q)),g]+top+(have-top)*A([1,0,1]); e=add(m,q,i.reshape(-1,3)[:,::-1]); side=np.r_[side,np.ones(len(u),int)]; p=m['p']; x,y,z=p.T; n=len(p)
+    cut=((side[f].min(1)!=side[f].max(1))&(y[f].max(1)<1.40))|gone[f].any(1); r=f[(side[f]==-1).all(1)&(y[f].max(1)<1.065)]; f=f[~cut]; m['f']=f; lab=sp.csgraph.connected_components(graph(m),False)[1]; f=f[np.bincount(lab[f[:,0]],minlength=lab.max()+1)[lab[f[:,0]]]>400]; m['f']=f; cap(m); relax(m,(side==0)*(np.abs(x)>.09)*ss(.70,.76,y)*ss(.945,.925,y),25); relax(m,(side==0)*ss(.06,.11,x)*ss(.40,.70,y)*ss(.945,.92,y),70); p=m['p']
+    u,i=np.unique(r,return_inverse=True); q=p[u]*A([-1,1,1]); g=np.interp(q[:,1],[.985,1.035],[1.03,.86]); top=q[q[:,1]>1.03].mean(0); have=p[(side==1)&(y>1.03)&(y<1.065)].mean(0); print('  hand moved',(have-top).round(3)); q=(q-top)*np.c_[g,np.ones(len(q)),g]+top+(have-top)*A([1,0,1]); e=add(m,q,i.reshape(-1,3)[:,::-1]); side=np.r_[side,np.ones(len(u),int)]; p=m['p']; x,y,z=p.T; n=len(p)
     B=['body','head','fuL','flL','buL','blL','fuR','flR','buR','blR']; w=np.zeros((n,10)); w[:,1]=np.maximum(ss(1.565,1.63,y)*ss(.15,.11,np.hypot(x,z+.02)),ss(1.67,1.70,y)); T=[I0]*10; J=dict(body=(0,1.0,0),head=(0,1.59,-.03))
     for s,sh,el,wr in ((1,(.212,1.505,-.085),(.262,1.21,-.055),(.245,.965,.055)),(-1,(-.215,1.505,-.085),(-.285,1.21,-.055),(-.268,.965,.055))):
         n='L' if s>0 else 'R'; sh,el,wr=A(sh),A(el),A(wr); arm=np.where(y<1.36,(side==s)*1.,ss(-.035,.035,s*x-np.interp(y,[1.36,1.45,1.52,1.58],[.214,.205,.180,.165]))*ss(1.60,1.54,y)); k=ss(.06,-.06,(p-el)@unit(sh-el)); i=B.index('fu'+n); w[:,i]=arm*(1-k); w[:,i+1]=arm*k
@@ -164,8 +164,11 @@ def hand():
         leg=ss(.975,.82,y)*(side==0)*np.where(y<.82,(s*x>0)*1.,ss(-.03,.03,s*x)); k=ss(.60,.46,y); i=B.index('bu'+n); w[:,i]=leg*(1-k); w[:,i+1]=leg*k; H=A((s*.10,.95,-.01)); K=A((.20,.52,.02)) if s>0 else A((-.14,.52,.01)); F=A((.225,.12,-.05)) if s>0 else A((-.19,.12,-.075))
         T[i]=about(align(K-H,(s*.045,-1,.03)),H); K2=T[i][0]@K+T[i][1]; T[i+1]=about(rot((0,1,0),-20 if s>0 else 4)@align(F-K,(s*.03,-1,-.10)),K,K2); J['bu'+n]=H; J['bl'+n]=K2
     w[:,0]=np.clip(1-w[:,1:].sum(1),0,1); w=smooth(m,w,14); m['p0']=np.zeros((len(p),1)); q=pose(p,w,T); lo=np.sort(q[np.unique(m['f']),1])[8]; m['pose']=lambda q,w,p0: pose(q,w,T)-A([0,lo,0]); par=dict(body=None,head='body',fuL='body',flL='fuL',buL='body',blL='buL',fuR='body',flR='fuR',buR='body',blR='buR')
+    arms=cKDTree(m['p'][side!=0]); legs=cKDTree(m['p'][side==0]) # which texels are hand, and which are denim the hand's colour spilled on
+    def clean(a,X):
+        x,y,z=X.T; l=lum(a)[:,None]; low=(y<.945)&(y>.40); on=np.zeros(len(X),bool); da=arms.query(X[low])[0]; on[low]=(da<legs.query(X[low])[0])&(da<.011); warm=a[:,0]>a[:,2]+4; d=(low&~on&(y<.918)&((warm)|(lum(a)<26)&(np.abs(x)>.14)&(y>.82)))[:,None]; a=np.where(d,np.clip(l,42,110)*A([.62,.98,1.42]),a); k=(on&(y<.925)&~warm)[:,None]; return np.where(k,np.clip(l,60,150)*A([1.42,.96,.78]),a)
     def wade(a,X): # an older neighbour: oxblood jacket, dark felt hat, grey whiskers
-        x,y,z=X.T; l=lum(a)[:,None]; r=np.hypot(x,z); face=(z>.02)&(np.abs(x)<.075)&(y<1.765); hat=((y>1.785)|((y>1.70)&(r>.125)&~face)|((y>1.66)&(sat(a)<62)&(lum(a)>135)&~face))[:,None]*1.; warm=ss(8,22,a[:,0]-a[:,2]); coat=((y>.905)&(y<1.63)&~((np.abs(x)<.060)&(y>1.55)))*warm; coat=np.where((y<1.02)&(np.abs(x)>.2)&(z>.0)&(y<.940),0,coat)[:,None]; a=a*(1-coat)+l/118*A([122,38,30])*coat; return a*(1-hat)+l/190*A([84,62,46])*hat
-    save('hand',m,[(b,par[b],A(J[b])-(A([0,lo,0]) if b!='body' else 0)) for b in B],w,{0:wade,1:lambda a,X: a},18000,2048)
+        a=clean(a,X); x,y,z=X.T; l=lum(a)[:,None]; r=np.hypot(x,z); face=(z>.02)&(np.abs(x)<.075)&(y<1.765); hat=((y>1.785)|((y>1.70)&(r>.125)&~face)|((y>1.66)&(sat(a)<62)&(lum(a)>135)&~face))[:,None]*1.; warm=ss(8,22,a[:,0]-a[:,2]); coat=((y>.905)&(y<1.63)&~((np.abs(x)<.060)&(y>1.55)))*warm; coat=np.where((y<1.02)&(np.abs(x)>.2)&(z>.0)&(y<.940),0,coat)[:,None]; a=a*(1-coat)+l/118*A([122,38,30])*coat; return a*(1-hat)+l/190*A([84,62,46])*hat
+    save('hand',m,[(b,par[b],A(J[b])-(A([0,lo,0]) if b!='body' else 0)) for b in B],w,{0:wade,1:clean},18000,2048)
 if __name__=='__main__':
     for n in sys.argv[1:] or ['hand','cow','horse']: globals()[n]()
