@@ -9,7 +9,7 @@ For whoever continues this project, person or AI assistant. Written 26 December 
 
 > Continue my game Meridian Flats. Read HANDOFF.md first, then clone https://github.com/humbeaniket2006-max/meridian-flats and carry on from "Next steps". PC is the main version. Keep code compact, tell me what you did not check, and do not start paid GPU jobs without asking.
 
-3. For Colab or browser work, install Claude in Chrome in that account too. The notebook "Meridian Flats 3D Models - TripoSG" stays in the owner's Google Drive.
+3. For Colab or browser work, install Claude in Chrome in that account too. The complete model notebook is `src/tools/colab-models.ipynb` in this repo.
 
 ## What the game is
 
@@ -83,7 +83,7 @@ To rebuild the people, cow and horse: `python3 src/fit.py && python3 src/glb.py 
 
 ## Making more models in Colab
 
-A copy without outputs is in `src/tools/colab-models.ipynb`. Cells, in order: 1 pictures (SDXL), 2 view them, 3 shapes (TripoSG), 4 pack shapes, 5 paint six sides (MV-Adapter), 6 closer head pass, 7 pack all views, 8 and 9 more animals (see Next steps). On the free T4:
+**Use `src/tools/colab-models.ipynb` from this repo** (in Colab: File, Upload notebook, then pick a T4 GPU). The copy in Google Drive is missing the later cells. Cells, in order: 1 pictures (SDXL), 2 view them, 3 shapes (TripoSG), 4 pack shapes, 5 paint six sides (MV-Adapter), 6 closer head pass, 7 pack all views, 8 and 9 more animals (see Next steps). On the free T4:
 
 - Shapes and painting do not fit in memory together. Restart the session between cells 3 and 5.
 - Colab hides outputs once a notebook gets big. Clear old outputs, then run cell 7, save, and download the notebook. `src/tools/unpack.py <notebook>` extracts the files.

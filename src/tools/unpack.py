@@ -2,7 +2,7 @@ import json,sys,base64,zlib,io,numpy as np
 from PIL import Image
 O='src/tripo/'; d=json.load(open(sys.argv[1]))
 for c in d['cells']:
-    if not ''.join(c['source']).startswith(('# 4.','# 5.','# 6.','# 7.')): continue
+    if not ''.join(c['source']).startswith(('# 4.','# 5.','# 6.','# 7.','# 9.')): continue
     for o in c.get('outputs',[]):
         p=o.get('data',{}).get('image/png')
         if not p: 
