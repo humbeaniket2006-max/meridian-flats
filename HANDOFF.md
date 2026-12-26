@@ -26,21 +26,20 @@ An original 3D open-world US ranch simulator, inspired by the ranch-sim genre. I
 | --- | --- |
 | Open ranch, story, market, milking, cheese, eggs, hunting, vehicles, harvest, building, saves | Working |
 | Pig, sheep, goats, hens, rooster | Sculpted in code, done in 0.5 |
-| Barn inside: stalls, loft, lamps, daylit windows | Done after 0.5 |
-| Rancher, Wade, cow (4 coats), horse | New TripoSG models, painted and in the game. Done after 0.5 |
-| Windows and Mac apps the owner has | 0.5. They do **not** include the barn inside or the new models |
+| Barn inside: stalls, loft, lamps, daylit windows | Done in 0.6 |
+| Rancher, Wade, cow (4 coats), horse | New TripoSG models, painted and in the game. Done in 0.6 |
+| Windows and Mac apps the owner has | 0.6, with everything above |
 
-Never checked on real hardware: frame rate, sound, mouse feel, and how the automatic graphics level behaves. The owner has not reported trying 0.4 or 0.5 yet.
+Never checked on real hardware: frame rate, sound, mouse feel, and how the automatic graphics level behaves. The owner has not reported trying any PC build yet.
 
-Test results for this exact version are at the end of this file.
+Tests on this version, 26 December 2026: story 48 of 48, controls 38 of 38, open ranch 14 of 14, load 2 of 2, new game 4 of 4. On the packaged Windows game: story 48 of 48.
 
 ## Next steps
 
-1. Run all the tests below, then look at the game with `./shot.sh`.
+1. Ask the owner to play 0.6 on the Intel Mac with Chrome closed and send a screenshot of Settings. If "drawing at" drops to 50% and it is still slow, add a lighter level below Low.
 2. Known faults in the new models: the rancher's left cuff has a visible seam, the jacket hem is a little torn on the left, and the hat and cheeks have a few blotches in close-up.
-3. Set the version to 0.6 in `export_presets.cfg` and build with `./export.sh Windows macOS`.
-4. Ask the owner to play it on the Intel Mac with Chrome closed and send a screenshot of Settings. If "drawing at" drops to 50% and it is still slow, add a lighter level below Low.
-5. Later ideas: attach built apps to a GitHub release, building with planks by hand, a round baler, and closer animal faces.
+3. After a change, run all the tests below, look at it with `./shot.sh`, raise the version in `export_presets.cfg`, and build with `./export.sh Windows macOS`.
+4. Later ideas: attach built apps to a GitHub release, building with planks by hand, a round baler, and closer animal faces.
 
 ## Run, test, picture, build
 
