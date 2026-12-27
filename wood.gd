@@ -7,7 +7,8 @@ const F0 := .32 # how far the first floor stands above the ground
 const LONG := 1.7 # logs and planks: as long as fits flat in the pickup
 const ITEM := {log = {m = 50.0, size = Vector3(.34, .34, LONG), name = "log"}, planks = {m = 20.0, size = Vector3(.44, .15, LONG), name = "planks"}, # o: how far the model's origin lies below the middle
 	feed = {m = 23.0, size = Vector3(.40, .22, .66), name = "feed sack", mesh = "sack", o = 0.0}, milk = {m = 26.0, size = Vector3(.36, .67, .36), name = "can of milk", mesh = "can", o = .335}, goatmilk = {m = 26.0, size = Vector3(.36, .67, .36), name = "can of goat milk", mesh = "can", o = .335},
-	eggs = {m = 3.0, size = Vector3(.40, .24, .30), name = "eggs", mesh = "basket", o = .12}, crate = {m = 14.0, size = Vector3(.5, .3, .36), name = "box of cheese", mesh = "crate", o = 0.0}}
+	eggs = {m = 3.0, size = Vector3(.40, .24, .30), name = "eggs", mesh = "basket", o = .12}, crate = {m = 14.0, size = Vector3(.5, .3, .36), name = "box of cheese", mesh = "crate", o = 0.0},
+	fuel = {m = 18.0, size = Vector3(.34, .46, .20), name = "fuel can"}}
 const PIECE := {
 	base = {name = "Foundation", n = 6}, wall = {name = "Wall", n = 5, edge = 1}, door = {name = "Doorway", n = 4, edge = 1}, window = {name = "Window wall", n = 4, edge = 1},
 	floor = {name = "Upper floor", n = 6}, stairs = {name = "Stairs", n = 5}, roof = {name = "Roof slope", n = 6}, gable = {name = "Gable end", n = 3, edge = 1}, rail = {name = "Railing", n = 2, edge = 1}}
@@ -41,21 +42,24 @@ func look(k: String, n: int) -> Mesh:
 	if ITEM[k].has("mesh"): return main.mesh(ITEM[k].mesh)
 	var id := k + str(n)
 	if meshes.has(id): return meshes[id]
-	if k == "log": var c := CylinderMesh.new(); c.top_radius = .155; c.bottom_radius = .175; c.height = LONG; c.radial_segments = 12; c.rings = 1; c.cap_top = false; c.cap_bottom = false; meshes[id] = c
+	if k == "fuel": meshes[id] = boxes([[Vector3(.32, .33, .17), Vector3(0, -.06, 0)], [Vector3(.27, .05, .14), Vector3(0, .125, 0)], [Vector3(.17, .03, .035), Vector3(-.03, .205, 0)], [Vector3(.03, .07, .035), Vector3(-.10, .17, 0)], [Vector3(.03, .07, .035), Vector3(.04, .17, 0)], [Vector3(.24, .035, .18), Vector3(0, -.06, 0), Basis(Vector3.BACK, .75)], [Vector3(.24, .035, .18), Vector3(0, -.06, 0), Basis(Vector3.BACK, -.75)]], Color(.34, .018, .010))
+	elif k == "log": var c := CylinderMesh.new(); c.top_radius = .155; c.bottom_radius = .175; c.height = LONG; c.radial_segments = 12; c.rings = 1; c.cap_top = false; c.cap_bottom = false; meshes[id] = c
 	else: meshes[id] = boxes(range(n).map(func(i: int) -> Array: return [Vector3(.205, .042, LONG), Vector3(-.108 + (i % 2) * .216, -.052 + (i / 2) * .050, .015 * ((i * 7) % 3 - 1))]))
 	return meshes[id]
 func item(k: String, x: Transform3D, n := 6) -> RigidBody3D:
-	var b := RigidBody3D.new(); var c := CollisionShape3D.new(); c.shape = main.box(ITEM[k].size); b.add_child(c); var m := part(b, look(k, n), null if ITEM[k].has("mesh") else (main.M.bark if k == "log" else main.M.timber), Vector3(0, -ITEM[k].get("o", 0.0), 0))
+	var b := RigidBody3D.new(); var c := CollisionShape3D.new(); c.shape = main.box(ITEM[k].size); b.add_child(c); var m := part(b, look(k, n), null if ITEM[k].has("mesh") else (main.M.bark if k == "log" else (main.M.paint if k == "fuel" else main.M.timber)), Vector3(0, -ITEM[k].get("o", 0.0), 0))
 	if k == "goatmilk": var c2 := CylinderMesh.new(); c2.top_radius = .176; c2.bottom_radius = .176; c2.height = .05; c2.radial_segments = 24; c2.cap_top = false; c2.cap_bottom = false; c2.rings = 0; part(m, c2, main.std(Color(.16, .30, .44), .6), Vector3(0, .30, 0)) # a blue band tells it from cow's milk
 	if k == "log":
 		m.rotation.x = PI / 2
 		for d: float in [-1.0, 1.0]: var e := CylinderMesh.new(); e.top_radius = .172; e.bottom_radius = .172; e.height = .012; e.radial_segments = 12; e.rings = 0; part(m, e, main.M.endgrain, Vector3(0, d * (LONG / 2 - .002), 0)).scale = Vector3(1, 1, 1) * (1.0 if d < 0 else .90)
 	b.mass = ITEM[k].m; b.angular_damp = 3.0 if k == "log" else 1.2; b.collision_mask = 3; b.linear_damp = .05; b.set_meta("kind", k); b.set_meta("n", n); b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; b.transform = x; var pm := PhysicsMaterial.new(); pm.friction = .85; b.physics_material_override = pm; add_child(b); props.append(b)
-	if k == "eggs": count(b, n)
+	if k == "fuel": part(m, boxes([[Vector3(.045, .10, .045), Vector3(.12, .175, 0), Basis(Vector3.BACK, -.35)]], Color(.08, .08, .08)), main.M.paint)
+	if k in ["eggs", "fuel"]: count(b, mini(n, Fuel.CAN) if k == "fuel" else n)
 	return b
 func count(b: RigidBody3D, n: int) -> void: # planks left in a bundle, eggs in a basket
 	b.set_meta("n", n)
-	if n <= 0: gone(b)
+	if b.get_meta("kind") == "fuel": b.mass = 4.0 + n * 2.8 # an empty can is still a can
+	elif n <= 0: gone(b)
 	elif b.get_meta("kind") == "eggs": lay(b.get_child(1), n)
 	else: (b.get_child(1) as MeshInstance3D).mesh = look("planks", n); b.mass = 4.0 + n * 2.7
 func lay(bk: Node3D, n: int) -> void: # eggs in a basket; eighteen fill it to the rim
@@ -74,7 +78,7 @@ func reach() -> RigidBody3D: # the loose thing in front of you
 		var o := b.global_transform.affine_inverse() * (p + Vector3(0, .7, 0) + f * .6); var s: Vector3 = ITEM[b.get_meta("kind")].size * .5; var d := o.distance_to(o.clamp(-s, s))
 		if d < bd: bd = d; best = b
 	return best
-func label(b: RigidBody3D) -> String: var k: String = b.get_meta("kind"); var n: int = b.get_meta("n"); return "Pick up %d plank%s" % [n, "" if n == 1 else "s"] if k == "planks" else ("Pick up the basket, %d egg%s" % [n, "" if n == 1 else "s"] if k == "eggs" else "Pick up the %s" % ITEM[k].name)
+func label(b: RigidBody3D) -> String: var k: String = b.get_meta("kind"); var n: int = b.get_meta("n"); return "Pick up %d plank%s" % [n, "" if n == 1 else "s"] if k == "planks" else ("Pick up the basket, %d egg%s" % [n, "" if n == 1 else "s"] if k == "eggs" else "Pick up the fuel can, %d of 5 gallons" % n if k == "fuel" else "Pick up the %s" % ITEM[k].name)
 # what there is of each, and where: "ranch", "town", or anywhere
 func in_town(b: Node3D) -> bool: return Vector2(b.global_position.x - 180, b.global_position.z + 116).length() < 60
 func lot(k: String, where := "") -> Array: return props.filter(func(b: RigidBody3D) -> bool: return b.get_meta("kind") == k and (where == "" or in_town(b) == (where == "town")))
@@ -402,6 +406,7 @@ func action() -> Dictionary:
 	var b := R.held; mark({})
 	if b and b.has_meta("kind"):
 		if b.get_meta("kind") == "log" and R.near(SAW, 2.9): return R.a("Hold to saw the log", saw_log, 2.6)
+		if b.get_meta("kind") == "fuel": var u := R.fuel.can(b); if u: return u
 		var q := near_piece(func(o: Dictionary) -> bool: return o.n < PIECE[o.k].n) if b.get_meta("kind") == "planks" else {}
 		var w_ := near_work() if b.get_meta("kind") == "planks" else {}
 		if w_ and w_.inside and w_.a[0] in ["coop", "hoghut", "bunk"]: return R.a("Step outside the frame to nail", R.none)
