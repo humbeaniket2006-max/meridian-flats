@@ -10,7 +10,9 @@ const BUILD := [["fence", "Fence panel", 15, "Four metres of board rail"], ["bun
 const SKINS := {cow = 4, calf = 4, pig = 2, piglet = 2, goat = 2, hen = 2} # painted coats each kind has; the rest have one
 const NAMES := ["Daisy", "Clover", "Juniper", "Maple", "Hazel", "Biscuit", "Prairie", "Willa", "Pepper", "Georgia", "Nell", "Sage", "Birdie", "Opal", "Ruby", "Tansy", "Marnie", "Fern"]
 const BASE := {eggs = 1.5, milk = 24.0, goatmilk = 31.0, cheese = 95.0, wool = 46.0, game = 4.5, muck = 7.0, feed = 12.0}
-const WADE := "Wade Tolliver, foreman"; const JUNE := "June Arroyo, co-op elevator"; const RUTH := "Ruth Pell, Harlan County Bank"
+const WADE := "Wade Tolliver, foreman"; const WALT := "Walt Becker, next ranch over"; const JUNE := "June Arroyo, co-op elevator"; const RUTH := "Ruth Pell, Harlan County Bank"
+const TOWN := [["keeper", Vector3(168.2, .16, -123.4), 0.0], ["neighbour", Vector3(193.2, .30, -112.9), .5]] # who, where, and which way they face
+const GOSSIP := ["You're the one on Meridian Flats. My cattle have been watching your cattle for years. Never bought them a drink.", "Saw wolf tracks up past the timber. Three of them. They want nothing to do with you, same as me before coffee.", "There's a black bear in those trees. Talk while you walk and he'll be gone before you see him.", "Grow a calf out past eleven hundred pounds before you sell it. Everybody's in a hurry but the cow.", "Two hogs and a full trough is how you end up with nine hogs.", "June pays better for wheat the week nobody else brings any. Funny how that works."]
 const WISDOM := ["Hay before dark, water before hay, coffee before either.", "Wind's out of the west. It usually is. It's the days it isn't that worry me.", "You can see your dog run away for three days out here. That's why I don't have a dog.", "Fat cattle and dry wheat. Everything else is conversation."]
 const STORY := [
 	["First light", []],
@@ -32,7 +34,7 @@ const STORY := [
 	["Yours", [[RUTH, "Paid in full. I'll send the deed out with the mail, and I'll tell Valley Development Group they can stop calling."], [WADE, "Well. You own the ground, the grass and every problem on it. Same time tomorrow, boss?"]]]]
 var pin := {}
 var S := {cut = [], frames = [], free = 0, job = 0, front = 0.0, money = 6500.0, day = 1, hour = 8.0, chapter = 0, step = 0, grain = 0.0, bins = 3, priceG = 6.2, priceC = 2.35, hay = 0.0, note = 25000.0, due = 10, built = [], fence = 0, scared = 0, sold = 0.0, storm = 0.0, inv = {milk = 0, cheese = 0, eggs = 0, feed = 2, muck = 0, game = 0, wool = 0, goatmilk = 0, ammo = 0, deerTag = 0, mooseTag = 0}, rifle = 0, lv = {cowwater = 70.0, pigfeed = 0.0, pigwater = 40.0, henfeed = 0.0, henwater = 40.0, foldwater = 60.0}, eggs = 0.0, vat = 0.0, pour = 0, muck = [], cargo = [], own = [], coops = 1, huts = 1, wild = 0.0, did = {}, grow = 1.0, calf = 40.0, hatch = 40.0, litter = 72.0, rep = 0, orders = [], mul = {}, was = {}, pack = 0, named = -1, mended = []}
-var main: Node3D; var W: Wood; var cows: Array = []; var stock: Array = []; var coyotes: Array = []; var wade: Rig; var broken: Array = []; var bunks: Array = [Vector3(48, 0, 46), Vector3(54, 0, 46)]; var held: RigidBody3D = null; var hold := 0.0; var holding := ""; var queue: Array = []; var line: Array = []; var linet := 0.0; var fills := {}; var mucks: MultiMesh; var eggs: Array = []; var riders: Array = []; var ghost: Node3D; var ghosti := -1; var ghostry := 0.0; var ghostok := false; var rifle := false; var aim := false; var gun: Node3D; var reload := 0.0; var recoil := 0.0; var milking: Dictionary = {}; var fast := false; var started := false; var rng := RandomNumberGenerator.new(); var rain: GPUParticles3D; var flash := 0.0; var night := 0.0; var nest: MeshInstance3D; var nestopen := false; var slide := 0.0; var basket: MeshInstance3D; var basketed := 0; var bshow := 0.0; var fly := []; var flyer: MeshInstance3D; var inbasket: Array = []; var set_ := {}; var pail: MeshInstance3D; var pailmilk: MeshInstance3D; var jets: Array = []; var aimed: Variant = null; var outline: ShaderMaterial; var damp := 0.0; var lampsn: Array = []; var savet := 20.0; var lit := -9.0; var calm := 0.0; var trees: PackedVector2Array
+var main: Node3D; var W: Wood; var cows: Array = []; var stock: Array = []; var coyotes: Array = []; var wade: Rig; var townsfolk: Array = []; var gossip := -1; var broken: Array = []; var bunks: Array = [Vector3(48, 0, 46), Vector3(54, 0, 46)]; var held: RigidBody3D = null; var hold := 0.0; var holding := ""; var queue: Array = []; var line: Array = []; var linet := 0.0; var fills := {}; var mucks: MultiMesh; var eggs: Array = []; var riders: Array = []; var ghost: Node3D; var ghosti := -1; var ghostry := 0.0; var ghostok := false; var rifle := false; var aim := false; var gun: Node3D; var reload := 0.0; var recoil := 0.0; var milking: Dictionary = {}; var fast := false; var started := false; var rng := RandomNumberGenerator.new(); var rain: GPUParticles3D; var flash := 0.0; var night := 0.0; var nest: MeshInstance3D; var nestopen := false; var slide := 0.0; var basket: MeshInstance3D; var basketed := 0; var bshow := 0.0; var fly := []; var flyer: MeshInstance3D; var inbasket: Array = []; var set_ := {}; var pail: MeshInstance3D; var pailmilk: MeshInstance3D; var jets: Array = []; var aimed: Variant = null; var outline: ShaderMaterial; var damp := 0.0; var lampsn: Array = []; var savet := 20.0; var lit := -9.0; var calm := 0.0; var trees: PackedVector2Array
 func rf(a: float, b: float) -> float: return rng.randf_range(a, b)
 func h(x: float, z: float) -> float: return main.height(x, z)
 func at3(x: float, z: float) -> Vector3: return Vector3(x, h(x, z), z)
@@ -43,6 +45,7 @@ func _ready() -> void:
 	for n: String in ["oak", "cotton", "elm", "fir", "fir2"]: for a: Array in main.L.inst[n]: if a[2] > 200: trees.append(Vector2(a[0], a[2]))
 	for z: float in [94.0, 98.0, 102.0]: var g: MeshInstance3D = main.inst("broken"); g.transform = Transform3D(Basis(Vector3.UP, PI / 2), at3(184, z)); add_child(g); broken.append({z = z, g = g, fixed = false})
 	wade = Rig.new(load("res://models/hand.glb"), main.M.hand0); wade.position = at3(16, 5); wade.rotation.y = -1.9; add_child(wade); main.fixed(main.box(Vector3(.5, 1.8, .5)), Transform3D(Basis(), wade.position + Vector3(0, .9, 0))); main.blob(wade, 1.0, 1.0, .5)
+	for q: Array in TOWN: var r := Rig.new(load("res://models/" + q[0] + ".glb"), main.M[q[0] + "0"]); r.position = at3(q[1].x, q[1].z) + Vector3(0, q[1].y, 0); r.rotation.y = q[2]; r.set_meta("yaw", q[2]); add_child(r); townsfolk.append(r); main.fixed(main.box(Vector3(.5, 1.8, .5)), Transform3D(Basis(), r.position + Vector3(0, .9, 0))); main.blob(r, 1.0, 1.0, .5)
 	for id: String in POINT:
 		var q: Array = POINT[id]; var mi := MeshInstance3D.new(); var cow: bool = q[0] == "cow"
 		if cow: var c := CylinderMesh.new(); c.top_radius = 1.44; c.bottom_radius = 1.44; c.height = .02; mi.mesh = c
@@ -315,6 +318,7 @@ func action() -> Dictionary:
 func chore() -> Dictionary:
 	var I: Dictionary = S.inv; var dead := nearest(stock, func(q: Dictionary) -> bool: return q.dead > 0); if dead and near(dead.r.position, 3): return a("Hold to dress the %s" % KIND[dead.kind].name, dress.bind(dead), 2.0)
 	if rifle: return {}
+	if near(townsfolk[1].position, 2.4): return a("Talk to Walt", func() -> void: gossip = (gossip + 1) % GOSSIP.size(); radio([[WALT, GOSSIP[gossip]]]))
 	if near(CAFE, 3): return a("Bluestem Café orders", main.hud.open.bind("cafe"))
 	if near(COUNTER, 2.8): return a("Talk to the storekeeper", main.hud.open.bind("shop"))
 	if near(DAIRY, 4.5):
@@ -344,6 +348,10 @@ func chore() -> Dictionary:
 		if near(main.truck.global_position, 30): return a("Load %s%s to sell" % [KIND[s.kind].name, ", %d lb" % roundi(s.w) if s.kind == "pig" else ""], load_animal.bind(s))
 	return {}
 func ahead(p: Vector3) -> float: var q: Vector3 = p - main.hero.global_position; return (q.x * sin(main.face) + q.z * cos(main.face)) / maxf(.1, Vector2(q.x, q.z).length())
+func people(dt: float) -> void: # the storekeeper and the neighbour breathe, and turn a little towards you
+	for r: Rig in townsfolk:
+		var d := r.position.distance_to(main.focus()); if d > 40: continue
+		var yaw: float = r.get_meta("yaw"); var to: float = wrapf(atan2(main.focus().x - r.position.x, main.focus().z - r.position.z) - yaw, -PI, PI); r.walk(0, dt); r.rotation.y = lerp_angle(r.rotation.y, yaw + (clampf(to, -.7, .7) if d < 6 else 0.0), dt * 2.0)
 func talk() -> void:
 	if S.free: S.step = maxi(1, S.step); main.hud.open("book"); return
 	if S.chapter == 0: S.step = 1
@@ -730,7 +738,8 @@ func daylight() -> void: # sun path, sky brightness and colour from the clock an
 	main.M.creek.set_shader_parameter("rain", st); var me: Environment = e.duplicate(); me.tonemap_mode = Environment.TONE_MAPPER_LINEAR; me.glow_enabled = false; me.adjustment_enabled = false; me.ssao_enabled = false; me.ssil_enabled = false; me.volumetric_fog_enabled = false; main.mcam.environment = me
 func _physics_process(dt: float) -> void:
 	if not main.ready_ or not main.farm: return
-	fast = (main.run and main.stick.length() > .3 and main.mode != "drive") or (main.mode == "ride" and main.hv > 5.0); wade.walk(0, dt); if wade.position.distance_to(main.focus()) < 9: wade.rotation.y = lerp_angle(wade.rotation.y, atan2(main.focus().x - wade.position.x, main.focus().z - wade.position.z), dt * 3.0)
+	fast = (main.run and main.stick.length() > .3 and main.mode != "drive") or (main.mode == "ride" and main.hv > 5.0); wade.walk(0, dt); people(dt)
+	if wade.position.distance_to(main.focus()) < 9: wade.rotation.y = lerp_angle(wade.rotation.y, atan2(main.focus().x - wade.position.x, main.focus().z - wade.position.z), dt * 3.0)
 	for c: Dictionary in cows: herd(c, dt)
 	for q: Dictionary in stock: roam(q, dt)
 	for c: Dictionary in coyotes.duplicate(): prowl(c, dt)
