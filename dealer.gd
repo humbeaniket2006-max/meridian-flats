@@ -11,7 +11,7 @@ func _ready() -> void:
 	var s := Node3D.new(); s.position = R.at3(147.2, -101.2); s.rotation.y = .30; add_child(s); W.part(s, W.boxes([[Vector3(.12, 3.3, .12), Vector3(-1.45, 1.4, 0)], [Vector3(.12, 3.3, .12), Vector3(1.45, 1.4, 0)], [Vector3(3.3, 1.0, .07), Vector3(0, 2.5, .04)]], Color(.50, .44, .34)), M.timber)
 	for q: Array in [["DRY GULCH MACHINES", 2.68, .30, 1], ["used, honest, painted to order", 2.28, .19, 1], ["DRY GULCH MACHINES", 2.50, .30, -1]]: lettering(s, q[0], Vector3(0, q[1], .085 * q[3]), q[2], q[3] < 0)
 	for x: float in [-1.45, 1.45]: main.fixed(main.box(Vector3(.2, 3, .2)), s.transform * Transform3D(Basis(), Vector3(x, 1.4, 0)))
-func lettering(p: Node3D, t: String, at: Vector3, sz: float, back := false) -> void: var l := Label3D.new(); l.text = t; l.font = load("res://fonts/b7.woff2"); l.font_size = 96; l.pixel_size = sz / 96.0; l.modulate = Color(.10, .10, .09); l.outline_size = 0; l.shaded = true; l.position = at; if back: l.rotation.y = PI; p.add_child(l)
+func lettering(p: Node3D, t: String, at: Vector3, sz: float, back := false) -> void: var l := Label3D.new(); l.text = t; l.font = load("res://fonts/b7.woff2"); l.font_size = 96; l.pixel_size = sz / 96.0; l.modulate = Color(.13, .10, .07); l.outline_modulate = Color(.13, .10, .07); l.outline_size = 6; l.shaded = false; l.no_depth_test = false; l.position = at + Vector3(0, 0, -.03 if back else .03); l.rotation.y = PI if back else 0.0; p.add_child(l)
 # ---- the two machines for sale stand on the lot until they are yours
 func stage() -> void:
 	for k: String in SALE:
@@ -34,6 +34,8 @@ func equip(v: Vehicle) -> void: # the box truck's door, its paint, and its shado
 func at_door(v: Vehicle) -> bool: var o: Vector3 = v.to_local(main.hero.global_position); return main.mode == "walk" and absf(v.speed) < .5 and absf(o.x) < 2.2 and o.z < -3.2 and o.z > -7.0
 func step(dt: float) -> void:
 	stage(); radio.step(dt)
+	if Engine.get_physics_frames() % 40 == 0: # colours set in the frame a machine appears can land on another one, so they are set again
+		for v: Vehicle in main.fleet: if v.kind in ["truck", "boxtruck"]: coat(v)
 	for v: Vehicle in main.fleet: if v.has_meta("door"):
 		var u: float = move_toward(v.get_meta("up"), 1.0 if at_door(v) else 0.0, dt * 1.6); if u == v.get_meta("up"): continue
 		v.set_meta("up", u); v.get_meta("door").scale.y = lerpf(1.0, .06, smoothstep(0, 1, u)); v.get_meta("shut").disabled = u > .3

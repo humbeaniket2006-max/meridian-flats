@@ -520,11 +520,11 @@ func dealer_() -> void: # the lot, the box truck and its loads, paint, the radio
 	S.hour = 21.0; ok("Shut at night", "Closed until 7 am" in K.action().get("label", ""), K.action().get("label", "")); S.hour = 10.0; S.money = 6000.0; m.hud.open("dealer"); m.hud.layout(); m.hud.trade("row:1:go"); m.hud.panel = ""; await step(5); ok("The ATV leaves the lot too", S.own.has("atv") and D.show_.is_empty())
 func dealer_shots() -> void:
 	var K: Ranch = m.ranch; m.hud.visible = false; m.args.free = "1"; K.S.hour = 10.0; K.lit = -9.0; m.hero.global_position = K.at3(147.4, -106); await step(20); var g := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, m.height(x, z) + y, z)
-	for q: Array in [["lot", g.call(158, 2.2, -94), g.call(150.5, 1.3, -106), 58], ["rear", g.call(155.5, 2.0, -118.5), g.call(150.6, 1.4, -108), 58], ["red", g.call(156.0, 1.6, -98), g.call(151, 1.4, -106), 55]]:
+	for q: Array in [["sign", g.call(149.5, 1.8, -94.5), g.call(147.6, 2.1, -101.2), 45], ["lot", g.call(158, 2.2, -94), g.call(150.5, 1.3, -106), 58], ["rear", g.call(155.5, 2.0, -118.5), g.call(150.6, 1.4, -108), 58], ["red", g.call(156.0, 1.6, -98), g.call(151, 1.4, -106), 55]]:
 		if m.args.has("only") and not q[0] in (m.args.only as String).split(","): continue
 		if q[0] == "rear": K.dealer.own("boxtruck"); m.hero.global_position = K.at3(149.9, -112.6); for k: String in ["feed", "feed", "milk", "milk", "planks", "crate"]: K.W.hand(k, 6); K.W.load_it()
 		if q[0] == "red": if not K.S.own.has("boxtruck"): K.dealer.own("boxtruck")
-		if q[0] == "red": K.S.paint = {boxtruck = 1, truck = 2}; m.place(m.truck, Vector3(155.4, 0, -106), .2); K.dealer.coat(m.truck); for v: Vehicle in m.fleet: if v.kind == "boxtruck": K.dealer.coat(v)
+		if q[0] == "red": K.S.paint = {boxtruck = 1, truck = 2}; m.place(m.truck, Vector3(160.5, 0, -104), .2); K.dealer.coat(m.truck); for v: Vehicle in m.fleet: if v.kind == "boxtruck": K.dealer.coat(v)
 		await step(60); look(q[1], q[2], q[3]); await step(3); look(q[1], q[2], q[3]); await snap("d_" + q[0])
 func speed_() -> void:
 	m.ranch.started = true; var q := Speed.new(m); q.fast = .12; m.add_child(q); q.run(); await q.tree_exited; var t: String = DisplayServer.clipboard_get() if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD) else ""; print(t); ok("Speed test finishes with six rows", Speed.out.size() == 6 and not Speed.on and not m.args.has("free")); await step(5); m.hud.layout(); ok("Results stay up until closed", m.hud.panel == "speed" and m.hud.B.has("close"))

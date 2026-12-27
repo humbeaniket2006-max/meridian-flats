@@ -4,6 +4,8 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 
 ![Meridian Flats: the barn, cattle by the windpump, sunset, inside the barn, the yard and the pickup](docs/pictures.jpg)
 
+![New in 0.8.1: cultivator, seed drill, sunflowers, corn, the box truck and the lit store](docs/new-in-0.8.1.jpg)
+
 ![New in 0.8.0: moose, bear and wolf, the rebuilt pickup, Walt, calves, the storekeeper and piglets](docs/new-in-0.8.jpg)
 
 | Path | What it is |
