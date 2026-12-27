@@ -4,11 +4,11 @@ render_mode diffuse_burley, specular_schlick_ggx;
 #include "noise.gdshaderinc"
 global uniform float wet;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, hint_default_white; uniform sampler2D nrm : hint_normal, filter_linear_mipmap_anisotropic; uniform sampler2D rgh : filter_linear_mipmap, hint_default_black;
-uniform vec3 tint = vec3(1.0); uniform float size = 1.0; uniform float bump = 0.0; uniform float rough = 0.6; uniform float rk = 0.0; uniform float metal = 0.0; uniform float shine = 0.0; uniform float dirt = 0.5; uniform float moss = 0.0; uniform float fibre = 0.0; uniform float rim = 0.12; uniform float cut = 0.0; uniform float only = 0.0; uniform float dust = 0.0; uniform float still = 1.0; uniform float vc = 1.0; uniform float chip = 0.0; uniform float rust = 0.0;
+uniform vec3 tint = vec3(1.0); uniform float size = 1.0; uniform float bump = 0.0; uniform float rough = 0.6; uniform float rk = 0.0; uniform float metal = 0.0; uniform float shine = 0.0; uniform float dirt = 0.5; uniform float moss = 0.0; uniform float fibre = 0.0; uniform float rim = 0.12; uniform float cut = 0.0; uniform float only = 0.0; uniform float dust = 0.0; uniform float still = 1.0; uniform float vc = 1.0; uniform float chip = 0.0; uniform float rust = 0.0; instance uniform vec4 coat = vec4(0.0); // coat: new colour over the factory blue, w switches it on
 varying vec3 mp; varying vec3 mn; varying float seed;
 void vertex() { mp = VERTEX; mn = NORMAL; vec3 o = MODEL_MATRIX[3].xyz; seed = still * h1(floor(o.xz * 4.0)); if (cut > 0.0 && distance(o, CAMERA_POSITION_WORLD) < cut || only > 0.0 && distance(o, CAMERA_POSITION_WORLD) > only) VERTEX = vec3(0.0); }
 void fragment() {
-	vec2 uv = UV * size; vec3 c = mix(vec3(1.0), COLOR.rgb, vc), a = texture(tex, uv).rgb * c * tint; float ao = mix(1.0, COLOR.a, vc), up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, side = 1.0 - abs(up), d = length(VERTEX), near = 1.0 - smoothstep(12.0, 45.0, d), g = 0.0, mid = 0.5;
+	vec2 uv = UV * size; vec3 c = mix(vec3(1.0), COLOR.rgb, vc); if (coat.w > 0.5) c = mix(c, coat.rgb * dot(c, vec3(0.30, 0.55, 0.15)) / 0.0783, smoothstep(1.3, 2.2, c.b / max(c.r, 0.0005)) * smoothstep(0.004, 0.012, c.b)); vec3 a = texture(tex, uv).rgb * c * tint; float ao = mix(1.0, COLOR.a, vc), up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, side = 1.0 - abs(up), d = length(VERTEX), near = 1.0 - smoothstep(12.0, 45.0, d), g = 0.0, mid = 0.5;
 	if (d < 140.0) {
 		vec2 s = (abs(mn.y) > 0.7 ? mp.xz : vec2(mp.x + mp.z, mp.y)) + seed * 37.0; float big = vn(s * 0.7), fine = vn(s * 23.0); mid = vn(s * 3.1);
 		float streak = smoothstep(0.5, 0.95, vn(vec2(s.x * 7.0, s.y * 0.4))) * side * (0.35 + 0.65 * big), splash = exp(-max(mp.y, 0.0) * 2.2) * (0.35 + 0.8 * mid) * side;
