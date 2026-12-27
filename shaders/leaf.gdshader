@@ -1,10 +1,10 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx, alpha_to_coverage;
-uniform sampler2D tex : source_color, filter_linear_mipmap; uniform sampler2D nrm : filter_linear_mipmap; uniform vec3 tint : source_color = vec3(1.0); uniform float edge = 0.42; uniform float cut = 0.0; uniform float sway = 1.0; uniform float back = 0.55;
+uniform sampler2D tex : source_color, filter_linear_mipmap; uniform sampler2D nrm : filter_linear_mipmap; uniform vec3 tint : source_color = vec3(1.0); uniform float edge = 0.42; uniform float cut = 0.0; uniform float only = 0.0; uniform float sway = 1.0; uniform float back = 0.55;
 varying vec3 vc; varying float hue;
 void vertex() {
 	vc = COLOR.rgb; vec3 o = MODEL_MATRIX[3].xyz; hue = fract(sin(dot(o.xz, vec2(12.9, 78.2))) * 43758.5); float t = TIME; vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float g = sin(t * 0.9 + o.x * 0.05 + o.z * 0.04) * 0.5 + 0.5; vec3 k = vec3(sin(t * 1.3 + o.x) + 1.0, 0.0, cos(t * 1.1 + o.z)) * COLOR.g * 0.16 * (0.4 + g); k += vec3(sin(t * 5.3 + w.x * 1.9 + w.z), sin(t * 4.7 + w.z * 2.1) * 0.6, cos(t * 5.9 + w.x + w.y * 1.7)) * COLOR.b * COLOR.b * 0.045 * (0.5 + g); VERTEX += k * sway; if (cut > 0.0 && distance(o, CAMERA_POSITION_WORLD) < cut) VERTEX = vec3(0.0);
+	float g = sin(t * 0.9 + o.x * 0.05 + o.z * 0.04) * 0.5 + 0.5; vec3 k = vec3(sin(t * 1.3 + o.x) + 1.0, 0.0, cos(t * 1.1 + o.z)) * COLOR.g * 0.16 * (0.4 + g); k += vec3(sin(t * 5.3 + w.x * 1.9 + w.z), sin(t * 4.7 + w.z * 2.1) * 0.6, cos(t * 5.9 + w.x + w.y * 1.7)) * COLOR.b * COLOR.b * 0.045 * (0.5 + g); VERTEX += k * sway; if (cut > 0.0 && distance(o, CAMERA_POSITION_WORLD) < cut || only > 0.0 && distance(o, CAMERA_POSITION_WORLD) > only) VERTEX = vec3(0.0);
 }
 void fragment() {
 	vec4 a = texture(tex, UV); vec2 s = vec2(textureSize(tex, 0)) * UV; float lod = max(0.0, 0.5 * log2(max(dot(dFdx(s), dFdx(s)), dot(dFdy(s), dFdy(s))))); a.a *= 1.0 + lod * 0.22; ALPHA = min(a.a, 1.0); ALPHA_SCISSOR_THRESHOLD = edge; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = s;

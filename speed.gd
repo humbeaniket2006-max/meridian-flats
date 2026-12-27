@@ -23,6 +23,6 @@ func run() -> void:
 	for b: RigidBody3D in bodies: b.queue_free()
 	DisplayServer.window_set_vsync_mode(vs); Engine.max_fps = fps; main.args.erase("free"); main.snap = true; main.late = 0; main.easy = 0; on = false; note = ""; DisplayServer.clipboard_set(report(r0)); print(report(r0)); queue_free()
 func report(res := 1.0) -> String:
-	var w := main.get_window() as Window; var l := ["Meridian Flats speed test, version %s" % main.VERSION, "%s, %s" % [OS.get_name(), RenderingServer.get_video_adapter_name()], "%s renderer, %s graphics, %dx%d, drawing at %d%%" % ["Fast" if main.lite else "Full", ["Low", "Medium", "High"][main.tier], w.size.x, w.size.y, roundi(res * 100)]]
+	var w := main.get_window() as Window; var l := ["Meridian Flats speed test, version %s" % main.VERSION, "%s, %s" % [OS.get_name(), RenderingServer.get_video_adapter_name()], "%s renderer, %s graphics, %dx%d, drawing at %d%%" % ["Fast" if main.lite else "Full", main.LEVELS[main.tier], w.size.x, w.size.y, roundi(res * 100)]]
 	for r: Array in out: l.append("%s: %d fps, low %d, graphics %.1f ms, physics %.1f ms" % r)
 	return "\n".join(l)

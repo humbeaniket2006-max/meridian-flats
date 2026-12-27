@@ -49,7 +49,7 @@ func layout() -> void:
 	if panel == "set":
 		B["close"] = Rect2(s.x / 2 + 236, s.y / 2 - 176, 54, 50); for i in 3: B["tier%d" % i] = Rect2(s.x / 2 - 260 + i * 176, s.y / 2 - 74, 164, 56)
 		if not touching:
-			var o := Vector2(s.x / 2 - 260, s.y / 2 - 40); for i in 4: B["tier%d" % i] = Rect2(o.x + i * 132, o.y - 74, 122, 50)
+			var o := Vector2(s.x / 2 - 260, s.y / 2 - 40); for i in 6: B["tier%d" % i] = Rect2(o.x + i * 87, o.y - 74, 81, 50)
 			for i in 2: B["rend%d" % i] = Rect2(o.x + i * 264, o.y + 22, 252, 50); B["win%d" % i] = Rect2(o.x + i * 264, o.y + 118, 252, 50); B["sens%d" % i] = Rect2(o.x + 330 + i * 98, o.y + 190, 86, 46)
 			B["close"] = Rect2(s.x / 2 + 236, s.y / 2 - 232, 54, 50); B["quit"] = Rect2(o.x, o.y + 190, 212, 46); B["speed"] = Rect2(o.x, o.y + 250, 516, 46); return
 		B["steer0"] = Rect2(s.x / 2 - 260, s.y / 2 + 46, 252, 56); B["steer1"] = Rect2(s.x / 2 + 4, s.y / 2 + 46, 252, 56); return
@@ -86,7 +86,10 @@ func tap(n: String) -> void:
 	if n.begins_with("plan:"): var w: Wood = main.ranch.W; w.tool = 2; w.pick = n.substr(5); main.ranch.rifle = false; panel = ""; say("%s. Aim with the mouse, Q turns it" % Wood.PIECE[w.pick].name); return
 	if n.begins_with("site:"): main.ranch.start_build(1, int(n.substr(5))); panel = ""; return
 	if n.begins_with("go:"): panel = ""; main.travel(n.substr(3)); return
-	if n.begins_with("tier"): var q := int(n.substr(4)); main.auto = q == 3; main.keep("auto", main.auto); main.tier = q if q < 3 else main.tier; main.apply(); frames.clear(); return
+	if n.begins_with("tier"):
+		var q := int(n.substr(4)); main.auto = q == 5; main.keep("auto", main.auto); main.tier = q if q < 5 else main.tier
+		if main.lite and q in [3, 4]: say("Ultra and Cinematic need the Full renderer below")
+		main.apply(); frames.clear(); return
 	if n.begins_with("rend"): var k := "fast" if n == "rend0" else "full"; if (k == "fast") != main.lite: main.renderer(k)
 	if n.begins_with("rend"): return
 	if n.begins_with("win"): full = n == "win1"; get_window().mode = Window.MODE_FULLSCREEN if full else Window.MODE_WINDOWED; main.keep("full", full); return
@@ -240,7 +243,7 @@ func draw_all(h: Array) -> void:
 	var g: Dictionary = main.goal(); var line: String = g.text; if line != "": var w := f6.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 62; plate(Rect2(c - w / 2, 70, w, 38)); Icons.draw(self, "wheat", Vector2(c - w / 2 + 24, 89), 22, GOLD, 2.0); txt(line, Vector2(c + 14, 89), 20, INK)
 	if msgt > 0: var a := minf(msgt, 1.0); var mw := f6.get_string_size(msg, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40; plate(Rect2(c - mw / 2, 116, mw, 38), false, Color(.30, .20, .06, .86 * a)); txt(msg, Vector2(c, 135), 20, Color(1, .9, .68, a))
 	if touching: for n: String in ["book", "market", "map", "swap", "camera", "set"]: if B.has(n): tile(n, B[n], n in h, false)
-	if stat != "": txt(["Low", "Medium", "High"][main.tier] + "  " + stat, Vector2(VS.x - 26, 98 if touching else 30), 16, Color(INK, .9), null, 1)
+	if stat != "": txt(main.LEVELS[main.tier] + "  " + stat, Vector2(VS.x - 26, 98 if touching else 30), 16, Color(INK, .9), null, 1)
 	var y := 116.0; var hauling: bool = main.mode == "drive" and (main.veh == main.combine or main.veh.towing == main.trailer)
 	if hauling and main.veh == main.combine: plate(Rect2(VS.x - 312, y, 288, 60)); txt("Grain tank  %d%%  (%d of %d bu)" % [roundi(f.tank / f.TANK * 100), int(f.tank), int(f.TANK)], Vector2(VS.x - 168, y + 19), 18); bar(Rect2(VS.x - 298, y + 36, 260, 14), f.tank / f.TANK, ORANGE); y += 68
 	if hauling and (f.box > 0 or main.veh != main.combine): plate(Rect2(VS.x - 312, y, 288, 60)); txt("Trailer  %d%%  (%d of %d bu)" % [roundi(f.box / f.BOX * 100), int(f.box), int(f.BOX)], Vector2(VS.x - 168, y + 19), 18); bar(Rect2(VS.x - 298, y + 36, 260, 14), f.box / f.BOX, GREEN)
@@ -354,7 +357,8 @@ func draw_drive(h: Array) -> void:
 		if B.has(n): var r: Rect2 = B[n]; plate(r, false, SLATE.lightened(.2) if n in h else SLATE); var c := r.get_center(); var s := -1.0 if n == "left" else 1.0; draw_colored_polygon(PackedVector2Array([c + Vector2(s * 26, 0), c + Vector2(-s * 17, -26), c + Vector2(-s * 17, 26)]), INK)
 func draw_set_pc() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VS), Color(0, 0, 0, .5)); var c := Vector2(VS.x / 2 - 260, VS.y / 2 - 40); plate(Rect2(c.x - 36, c.y - 206, 592, 526), false, Color(.12, .15, .17, .97)); txt("Settings", Vector2(c.x, c.y - 166), 28, INK, f7, -1); Icons.draw(self, "close", B.close.get_center(), 24, INK, 2.6); txt("Graphics", Vector2(c.x, c.y - 96), 18, DIM, null, -1); txt("%sdrawing at %d%%" % [stat + ", " if stat != "" else "", roundi(main.res * 100)], Vector2(c.x + 516, c.y - 96), 18, GOLD, null, 1)
-	for i in 4: plate(B["tier%d" % i], main.auto if i == 3 else (main.tier == i and not main.auto)); txt(["Low", "Medium", "High", "Auto: " + ["Low", "Medium", "High"][main.tier] if main.auto else "Auto"][i], B["tier%d" % i].get_center(), 19)
+	for i in 6: plate(B["tier%d" % i], main.auto if i == 5 else (main.tier == i and not main.auto)); txt((main.LEVELS + ["Auto"])[i], B["tier%d" % i].get_center(), 17, Color(INK, .45) if main.lite and i in [3, 4] else INK)
+	if main.auto: txt("Auto chose %s" % main.LEVELS[main.tier], Vector2(c.x + 86, c.y - 96), 16, DIM, null, -1)
 	txt("Renderer. Changing it reopens the game", Vector2(c.x, c.y + 2), 18, DIM, null, -1); for i in 2: plate(B["rend%d" % i], main.lite == (i == 0)); txt(["Fast (Intel)", "Full (M1 and up)"][i], B["rend%d" % i].get_center(), 21); plate(B["win%d" % i], full == (i == 1)); txt(["Window", "Fullscreen"][i], B["win%d" % i].get_center(), 21); plate(B["sens%d" % i]); txt(["-", "+"][i], B["sens%d" % i].get_center(), 28, INK, f7)
 	txt("Display", Vector2(c.x, c.y + 98), 18, DIM, null, -1); plate(B.quit); txt("Save and quit", B.quit.get_center(), 21); txt("Mouse %d%%" % roundi(sens * 100), Vector2(c.x + 318, c.y + 213), 17, DIM, null, 1)
 	if B.has("speed"): plate(B.speed); txt("Run the speed test, under a minute", B.speed.get_center(), 21)

@@ -16,7 +16,7 @@ func t(n: String) -> Texture2D: return load("res://tex/" + n)
 var lite := false
 func first_start() -> bool: # built-in Intel or AMD graphics get the fast renderer; Apple and separate cards keep the full one
 	var cf := ConfigFile.new(); cf.load("user://set.cfg"); if OS.has_feature("mobile") or cf.has_section_key("g", "renderer"): return false
-	var n := RenderingServer.get_video_adapter_name().to_lower(); var weak := RenderingServer.get_video_adapter_type() in [RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU] and not "apple" in n and not "arc" in n; keep("renderer", "fast" if weak else "full"); keep("tier", 0 if weak or OS.get_memory_info().physical < 6000000000 else 1); return weak and not lite and renderer("fast")
+	var n := RenderingServer.get_video_adapter_name().to_lower(); var weak := RenderingServer.get_video_adapter_type() in [RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU] and not "apple" in n and not "arc" in n; keep("renderer", "fast" if weak else "full"); keep("tier", 0 if weak or OS.get_memory_info().physical < 6000000000 else (2 if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU else 1)); return weak and not lite and renderer("fast")
 func renderer(k: String) -> bool: # the choice is read when the program starts, so the game reopens itself
 	keep("renderer", k); var o := FileAccess.open("user://override.cfg", FileAccess.WRITE); if not o: return false
 	o.store_string("[rendering]\n\nrenderer/rendering_method=\"%s\"\n" % ("mobile" if k == "fast" else "forward_plus")); o.close(); if ranch and ranch.started: ranch.save_game()
@@ -55,7 +55,7 @@ func hard(o: Dictionary) -> ShaderMaterial: # one shader for every solid surface
 	return sh("worn", o)
 func mats() -> void:
 	M.wood = hard({map = "wood", size = 1 / 1.6, rough = .80, dirt = .55, moss = .45, fibre = 1.0, chip = 1.0}); M.siding = hard({map = "siding", size = 1 / 1.5, rough = .62, dirt = .5}); M.roof = hard({map = "roof", size = 1 / 2.4, rough = .80, dirt = .3, moss = .8}); M.corr = hard({map = "corr", size = 1 / 1.2, rough = .42, metal = .55, dirt = .7}); M.hay = hard({map = "hay", size = 1 / 1.1, rough = .95, dirt = .0}); M.rust = hard({map = "rust", size = 1 / 2.6, rough = .60, metal = .35, dirt = .6}); M.rock = hard({map = "boulder", size = 1 / 2.2, rough = .88, dirt = .15, moss = .9})
-	M.metal = hard({rough = .42, metal = .6, dirt = .4, still = 0.0}); M.paint = hard({rough = .48, dirt = .35, still = 0.0}); M.plaster = hard({rough = .92, dirt = .5}); M.brick = hard({rough = .92, dirt = .6}); M.cloth = hard({rough = .93, dirt = .1}); M.car = hard({rough = .36, metal = .12, shine = .8, dirt = .42, still = 0.0, rim = .2}); M.tyre = hard({rough = .9, dirt = .75, still = 0.0})
+	M.metal = hard({rough = .42, metal = .6, dirt = .4, still = 0.0}); M.paint = hard({rough = .48, dirt = .35, still = 0.0}); M.plaster = hard({rough = .92, dirt = .5}); M.brick = hard({rough = .92, dirt = .6}); M.cloth = hard({rough = .93, dirt = .1}); M.car = hard({rough = .34, metal = .12, shine = .9, dirt = .30, dust = .85, still = 0.0, rim = .2}); M.tyre = hard({rough = .9, dirt = .75, still = 0.0})
 	M.glass = std(Color(.55, .62, .64, .42), .04, .5); M.glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; M.glass.cull_mode = BaseMaterial3D.CULL_DISABLED; M.glass.rim_enabled = true; M.glass.rim = .6; M.window = std(Color(.5, .55, .6), .24, .2); M.pane = std(Color(.42, .42, .38), .0, .7); M.pane.emission_enabled = true; M.pane.emission = Color(.80, .84, .80); M.lamp = sh("lamp", {}); M.screw = std(Color.WHITE, .4, .5); M.screw.cull_mode = BaseMaterial3D.CULL_DISABLED; M.grain = StandardMaterial3D.new(); M.grain.albedo_texture = t("straw.jpg"); M.grain.albedo_color = Color(1.0, .80, .48); M.grain.uv1_scale = Vector3(5, 5, 5); M.grain.roughness = 1.0; M.water = StandardMaterial3D.new(); M.water.albedo_color = Color(.10, .17, .19); M.water.roughness = .05; M.water.metallic_specular = .7; M.ghost = StandardMaterial3D.new(); M.ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; M.ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; M.ghost.albedo_color = Color(.4, .9, .5, .5)
 	M.bark = hard({map = "bark", rough = .92, dirt = .0, moss = .9, vc = 0.0}); M.bark.set_shader_parameter("bump", 1.6); var cut := 62.0 if phone else 130.0; M.barkf = M.bark.duplicate(); M.barkf.set_shader_parameter("cut", cut)
 	M.leaf = sh("leaf", {tex = t("leaf.png"), nrm = t("leaf_n.png"), tint = Color(.86, .90, .74)}); M.needle = sh("leaf", {tex = t("needle.png"), nrm = t("needle_n.png"), tint = Color(1.05, 1.12, 1.0), back = .55, sway = .5}); for k: String in ["leaf", "needle"]: M[k + "f"] = M[k].duplicate(); M[k + "f"].set_shader_parameter("cut", cut)
@@ -71,7 +71,7 @@ func mesh(n: String) -> Mesh:
 	return meshes[n]
 func inst(n: String) -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = mesh(n); return m
 func sky() -> void:
-	var s := Sky.new(); s.sky_material = sh("sky", {pano = t("sky.hdr"), gain = 0.92}); s.radiance_size = Sky.RADIANCE_SIZE_128 if phone else Sky.RADIANCE_SIZE_256; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	var s := Sky.new(); s.sky_material = sh("sky", {pano = t("sky.hdr"), dusk = t("dusk.hdr"), gain = 0.92}); s.radiance_size = Sky.RADIANCE_SIZE_128 if phone else Sky.RADIANCE_SIZE_256; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env = Environment.new(); env.background_mode = Environment.BG_SKY; env.sky = s; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_sky_contribution = 1.0; env.ambient_light_energy = 0.75; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX if not phone else Environment.TONE_MAPPER_ACES; env.tonemap_exposure = 1.0; env.tonemap_white = 8.0; env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_density = 0.00042; env.fog_light_color = Color(.70, .78, .88); env.fog_light_energy = .85; env.fog_sun_scatter = .12; env.fog_aerial_perspective = .45; env.fog_sky_affect = 0.0
 	env.glow_enabled = true; env.glow_intensity = .35; env.glow_bloom = .02; env.glow_hdr_threshold = 1.1; env.adjustment_enabled = true; env.adjustment_contrast = 1.10; env.adjustment_saturation = .84; var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, .28, .72, 1.0]); gr.colors = PackedColorArray([Color(.0, .004, .010), Color(.262, .284, .280), Color(.735, .722, .700), Color(1, .992, .97)]); var g1 := GradientTexture1D.new(); g1.gradient = gr; env.adjustment_color_correction = g1
@@ -104,7 +104,7 @@ func land_data() -> Resource: # two seconds of work on a PC and more on a phone,
 	if args.has("bake"): print("bake ", ResourceSaver.save(o, f, ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 	return o
 func land() -> void:
-	M.ground = sh("terrain", {grass_a = t("grass.jpg"), grass_n = t("grass_n.jpg"), moss_a = t("moss.png"), moss_n = t("moss_n.png"), dirt_a = t("dirt.jpg"), dirt_n = t("dirt_n.jpg"), relief = t("relief.png"), mask = t("dirtmask.png"), ruts = t("ruts.png"), home = HOME})
+	M.ground = sh("terrain", {grass_a = t("grass.jpg"), grass_n = t("grass_n.jpg"), moss_a = t("moss.png"), moss_n = t("moss_n.png"), dirt_a = t("dirt.jpg"), dirt_n = t("dirt_n.jpg"), mud_a = t("mud.jpg"), mud_n = t("mud_n.jpg"), relief = t("relief.png"), mask = t("dirtmask.png"), ruts = t("ruts.png"), home = HOME})
 	var bk := land_data(); var cs: Array = bk.get_meta("c")
 	for j in 16: for i in 16:
 		for l in 2:
@@ -135,13 +135,21 @@ func fixed(s: Shape3D, x: Transform3D) -> StaticBody3D: var b := StaticBody3D.ne
 func box(v: Vector3) -> BoxShape3D: var s := BoxShape3D.new(); s.size = v; return s
 func rbody(n: String, s: Shape3D, off: Vector3, x: Transform3D, m: float, frozen := false) -> RigidBody3D:
 	var b := RigidBody3D.new(); var c := CollisionShape3D.new(); c.shape = s; c.position = off; b.add_child(c); b.add_child(inst(n)); b.mass = m; b.freeze = frozen; b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; b.transform = x; b.angular_damp = .8; add_child(b); return b
-const VERSION := "0.7.1"
+const VERSION := "0.7.2"
 func bale(p: Vector3) -> void: var b := rbody("bale", box(Vector3(.95, .42, .5)), Vector3.ZERO, Transform3D(Basis(), p), 22); bales.append(b)
 var spinning: Node3D; var earth: StaticBody3D
 func crowd(g: Mesh, xs: Array, end := 0.0, shadow := true) -> MultiMesh: # many copies, one draw call
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = g; mm.instance_count = xs.size(); for i in xs.size(): mm.set_instance_transform(i, xs[i])
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.visibility_range_end = end; if not shadow: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi); return mm
+func shafts(x: Transform3D) -> void: # one bundle of light for each barn window; see shaders/shaft.gdshader
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for s: float in [-1.0, 1.0]:
+		for z: float in [-6.0, -2.0, 2.0, 6.0]:
+			var P := []; for k: float in [-.5, -.17, .17, .5]: P.append([Vector3(s * 5.8, 1.96, z + k), Vector3(s * 5.8, 2.84, z + k)])
+			for k: float in [2.0, 2.4, 2.8]: P.append([Vector3(s * 5.8, k, z - .58), Vector3(s * 5.8, k, z + .58)])
+			for q: Array in P: for v: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]: st.set_uv(Vector2(v[0], v[1])); st.set_normal(Vector3(s, 0, 0)); st.add_vertex(q[v[0]])
+	var m := MeshInstance3D.new(); m.mesh = st.commit(); m.material_override = M.shaft; m.transform = x; m.custom_aabb = AABB(Vector3(-9, -1, -12), Vector3(18, 6, 24)); m.visibility_range_end = 60.0; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
 func barn_inside(x: Transform3D) -> void: # drawn only when near; the stall dividers and the low walls are solid
 	var m := inst("barnin"); m.transform = x; m.visibility_range_end = 75.0; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
 	for s: float in [-1.0, 1.0]:
@@ -155,7 +163,7 @@ func build() -> void:
 		var x := Transform3D(Basis(Vector3.UP, q[4]), Vector3(q[1], q[2], q[3])); var m := inst(q[0]); m.transform = x; add_child(m)
 		if q[0] == "light": lampm.append(m)
 		for b: Array in q[5]: fixed(box(Vector3(b[3], b[4], b[5]) * 2.0), x * Transform3D(Basis(), Vector3(b[0], b[1], b[2])))
-		if q[0] == "barn": barn_inside(x)
+		if q[0] == "barn": M.shaft = sh("shaft", {}); barn_inside(x); shafts(x)
 		if q[0] == "windpump":
 			var hd := Node3D.new(); hd.position = Vector3(q[1], q[2] + 11.1, q[3]); hd.rotation.y = 2.4; add_child(hd); spinning = inst("rotor"); spinning.position.z = .35; hd.add_child(spinning); hd.add_child(inst("vane"))
 	var fc := {} # panels are solid and break loose when the pickup hits them hard; until then each block of land draws its panels in one go
@@ -173,15 +181,34 @@ func build() -> void:
 	for i in 3: rbody("barrel", box(Vector3(.52, .9, .52)), Vector3(0, .45, 0), Transform3D(Basis(), Vector3(16.5 + i * .75, height(17, 36) + .01, 37.5 + (i % 2) * .5)), 18).sleeping = true
 	var gp := Vector3(-8.2, height(-8, 40), 41.0); var post := fixed(box(Vector3(.16, 1.6, .16)), Transform3D(Basis(), gp + Vector3(0, .8, 0))); var pm := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(.16, 1.6, .16); pm.mesh = pb; pm.material_override = M.wood; post.add_child(pm)
 	var gate := rbody("gate", box(Vector3(3.4, 1.2, .1)), Vector3(0, .75, 0), Transform3D(Basis(), gp + Vector3(-1.95, 0, 0)), 45); gate.angular_damp = 1.2; var hj := HingeJoint3D.new(); hj.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), gp + Vector3(-.12, .7, 0)); add_child(hj); hj.node_a = hj.get_path_to(post); hj.node_b = hj.get_path_to(gate)
+const CARD := {fir = [0, 3, 18.0, .52], pine = [3, 3, 18.5, .52], fir2 = [6, 2, 9.5, .66]} # first picture, how many, height, width for that height
+func tree_card(n: String) -> Mesh: # a flat photograph of a tree, for the distance
+	if not meshes.has("card_" + n):
+		var q: Array = CARD[n]; var w: float = q[2] * q[3] * .5; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for v: Array in [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]: st.set_color(Color(q[0] / 8.0, 0, 0)); st.set_uv(Vector2(v[0] * .5 + .5, 1 - v[1])); st.set_uv2(Vector2(q[1], q[2])); st.set_normal(Vector3.UP); st.add_vertex(Vector3(w * v[0], q[2] * v[1], 0))
+		st.set_material(M.pines); meshes["card_" + n] = st.commit(); meshes["card_" + n].custom_aabb = AABB(Vector3(-w, 0, -w), Vector3(w * 2, q[2], w * 2))
+	return meshes["card_" + n]
+func forest() -> void: # the wild edge of the map: real trees close by, photographs beyond, solid trunks where you can walk
+	var f := FileAccess.get_file_as_bytes("res://data/forest.bin").to_float32_array(); var cells := {}; var reach: float = M.pines.get_shader_parameter("cut"); var full := {}
+	for n: String in CARD:
+		var g: ArrayMesh = mesh(n).duplicate(); full[n] = g
+		for i in g.get_surface_count(): var m: ShaderMaterial = g.surface_get_material(i).duplicate(); m.set_shader_parameter("only", reach); g.surface_set_material(i, m)
+	for i in range(0, f.size(), 6):
+		var out := maxf(absf(f[i]), absf(f[i + 2])) > 505; var z := 340.0 if out else 96.0; var k := [["fir", "fir2", "pine"][int(f[i + 4])], floori(f[i] / z), floori(f[i + 2] / z), out]; if not cells.has(k): cells[k] = []
+		cells[k].append(Transform3D(Basis(Vector3.UP, f[i + 5]).scaled(Vector3.ONE * f[i + 3]), Vector3(f[i], f[i + 1], f[i + 2])))
+	for k: Array in cells:
+		crowd(tree_card(k[0]), cells[k], 0.0, false); if k[3]: continue
+		crowd(full[k[0]], cells[k], reach + 46.0, tier > 0 or not phone); var b := StaticBody3D.new(); add_child(b); var c := CylinderShape3D.new(); c.radius = .24; c.height = 5; for x: Transform3D in cells[k]: var o := b.create_shape_owner(b); b.shape_owner_add_shape(o, c); b.shape_owner_set_transform(o, Transform3D(Basis(), x.origin + Vector3(0, 2.4, 0)))
 func plants() -> void:
+	M.blade = M.hay; M.pines = sh("pines", {tex = t("pines.png"), nrm = t("pines_n.png"), cut = 48.0 if phone else 95.0}); forest()
 	for n: String in ["oak", "cotton", "elm", "fir", "fir2"]:
 		var far := {}
 		for a: Array in L.inst[n]:
-			var x := Transform3D(Basis(Vector3.UP, a[3]).scaled(Vector3.ONE * a[4]), Vector3(a[0], height(a[0], a[2]) - .05, a[2])); var m := inst(n); m.transform = x; m.visibility_range_end = 62.0 if phone else 130.0; m.lod_bias = 4.0; add_child(m); m.add_to_group("near"); var c := CylinderShape3D.new(); c.radius = .28 * a[4]; c.height = 5
-			var k := Vector2i(floori(a[0] / 160.0), floori(a[2] / 160.0)); if not far.has(k): far[k] = []
+			var x := Transform3D(Basis(Vector3.UP, a[3]).scaled(Vector3.ONE * a[4]), Vector3(a[0], height(a[0], a[2]) - .05, a[2])); var kind := "pine" if n == "fir" and woods.size() % 3 == 0 else n; var m := inst(kind); m.transform = x; m.visibility_range_end = M.pines.get_shader_parameter("cut") if CARD.has(n) else (62.0 if phone else 130.0); m.lod_bias = 4.0; add_child(m); m.add_to_group("near"); var c := CylinderShape3D.new(); c.radius = .28 * a[4]; c.height = 5
+			var k := [floori(a[0] / 160.0), floori(a[2] / 160.0), kind]; if not far.has(k): far[k] = []
 			var w := {n = n, i = woods.size(), x = x, near = m, k = k, mi = far[k].size()}; woods.append(w); far[k].append(x)
 			if absf(a[0]) < 260 and absf(a[2]) < 300: w.body = fixed(c, Transform3D(Basis(), x.origin + Vector3(0, 2.4, 0)))
-		for k: Vector2i in far: var mm := crowd(mesh(n + "f"), far[k], 0.0, false); for w: Dictionary in woods: if w.n == n and w.k == k: w.mm = mm
+		for k: Array in far: var mm := crowd(tree_card(k[2]) if CARD.has(n) else mesh(n + "f"), far[k], 0.0, false); for w: Dictionary in woods: if w.n == n and w.k == k: w.mm = mm
 	for n: String in ["rock1", "rock2", "bush"]:
 		var cells := {}
 		for a: Array in L.inst[n]:
@@ -190,24 +217,31 @@ func plants() -> void:
 			cells[k].append(Transform3D(Basis(Vector3.UP, a[3]).scaled(Vector3.ONE * a[4]), Vector3(a[0], a[1], a[2])))
 		for k: Vector2i in cells:
 			crowd(mesh(n), cells[k], 320.0)
-	if phone: field(12.0, 7500, 0.0, .66, .29, 2); field(44.0, 11000, 11.0, 1.40, .36, 2)
-	else: field(18.0, 26000, 0.0, .64, .30, 3); field(80.0, 60000, 17.0, 1.35, .38, 2)
-	flowers(24.0 if phone else 48.0, 1500 if phone else 6500)
-func field(R: float, count: int, inner: float, wide: float, tall: float, planes: int) -> void: # turf: crossed cards of fine blades, cut out of one long strip
+	if phone: field(12.0, 7500, 0.0, .78, .44, 2); field(46.0, 12000, 11.0, 1.50, .50, 2)
+	else: field(20.0, 26000, 0.0, .80, .44, 3); field(95.0, 72000, 19.0, 1.50, .52, 2); field(13.0, 1500, 0.0, 1.0, .46, 0)
+	pebbles(); flowers(24.0 if phone else 48.0, 1500 if phone else 6500)
+func field(R: float, count: int, inner: float, wide: float, tall: float, planes: int) -> void: # turf: crossed cards cut out of one long strip of photographed grass; with no planes, the scanned blades themselves
 	var v := PackedVector3Array(); var uv := PackedVector2Array(); var ix := PackedInt32Array(); var r := RandomNumberGenerator.new(); r.seed = 7
 	for q in planes:
 		var a := q * PI / planes + .2; var d := Vector3(cos(a), 0, sin(a)) * wide * .5; var o := Vector3(-sin(a), 0, cos(a)); var k := v.size(); v.append_array([-d - o * .03, d - o * .03, -d + Vector3.UP + o * .10, d + Vector3.UP + o * .10]); uv.append_array([Vector2(q * .37, .99), Vector2(q * .37 + .23, .99), Vector2(q * .37, .02), Vector2(q * .37 + .23, .02)]); ix.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
-	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); var pads := []; pads.resize(8); pads.fill(Vector4(9999, 0, 0, 0)); pads[0] = Vector4(0, 46, 4.4, 3.2); pads[1] = Vector4(-34, -14, 5, 6); pads[2] = Vector4(62, 72, 1.6, 1.6)
-	var g := sh("grass", {tex = t("turf.png"), heights = htex, mask = t("dirtmask.png"), ruts = t("ruts.png"), home = HOME, R = R, inner = inner, tall = tall, pads = pads}); m.surface_set_material(0, g); var xs := []
+	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new()
+	if planes: m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
+	var pads := []; pads.resize(8); pads.fill(Vector4(9999, 0, 0, 0)); pads[0] = Vector4(0, 46, 4.4, 3.2); pads[1] = Vector4(-34, -14, 5, 6); pads[2] = Vector4(62, 72, 1.6, 1.6)
+	if planes == 0: m = mesh("blades").duplicate()
+	var g := sh("grass", {tex = t("turf.png" if planes else "blades.png"), real = 0.0 if planes else m.get_aabb().end.y, heights = htex, mask = t("dirtmask.png"), ruts = t("ruts.png"), home = HOME, R = R, inner = inner, tall = tall, pads = pads}); m.surface_set_material(0, g); var xs := []
 	for i in count: xs.append(Transform3D(Basis(), Vector3(r.randf() * 2 * R, r.randf(), r.randf() * 2 * R)))
-	var mm := crowd(m, xs, 0.0, false); mm.custom_aabb = AABB(Vector3(-600, -40, -600), Vector3(1200, 80, 1200)); get_child(-1).layers = 2; grass.append([mm, g, count])
+	var mm := crowd(m, xs, 0.0, false); mm.custom_aabb = AABB(Vector3(-600, -40, -600), Vector3(1200, 80, 1200)); get_child(-1).layers = 2; grass.append([mm, g, count, planes == 0])
+func pebbles() -> void:
+	var b := SphereMesh.new(); b.radius = 1.0; b.height = 2.0; b.radial_segments = 6; b.rings = 3; var g := sh("pebble", {heights = htex, mask = t("dirtmask.png"), tex = t("boulder.jpg"), R = 13.0}); b.material = g; var r := RandomNumberGenerator.new(); r.seed = 11; var xs := []; var n := 1800 if phone else 4200
+	for i in n: xs.append(Transform3D(Basis(), Vector3(r.randf() * 26.0, 0, r.randf() * 26.0)))
+	var mm := crowd(b, xs, 0.0, false); mm.custom_aabb = AABB(Vector3(-600, -40, -600), Vector3(1200, 80, 1200)); get_child(-1).layers = 2; grass.append([mm, g, n, false])
 func flowers(R: float, count: int) -> void: # alpha-cut cards: tall grass, daisies, weeds, and reeds in the creek
 	var v := PackedVector3Array(); var uv := PackedVector2Array(); var ix := PackedInt32Array(); var r := RandomNumberGenerator.new(); r.seed = 3
 	for q in 2:
 		var a := q * PI * .55; var d := Vector3(cos(a), 0, sin(a)) * .62; var k := v.size(); v.append_array([-d, d, -d + Vector3.UP, d + Vector3.UP]); uv.append_array([Vector2(0, .985), Vector2(1, .985), Vector2(0, .01), Vector2(1, .01)]); ix.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
 	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); var g := sh("plants", {tex = t("plants.png"), heights = htex, mask = t("dirtmask.png"), ruts = t("ruts.png"), home = HOME, R = R, pads = grass[0][1].get_shader_parameter("pads")}); m.surface_set_material(0, g); var xs := []
 	for i in count: xs.append(Transform3D(Basis(), Vector3(r.randf() * 2 * R, r.randf(), r.randf() * 2 * R)))
-	var mm := crowd(m, xs, 0.0, false); mm.custom_aabb = AABB(Vector3(-600, -40, -600), Vector3(1200, 80, 1200)); get_child(-1).layers = 2; grass.append([mm, g, count])
+	var mm := crowd(m, xs, 0.0, false); mm.custom_aabb = AABB(Vector3(-600, -40, -600), Vector3(1200, 80, 1200)); get_child(-1).layers = 2; grass.append([mm, g, count, false])
 # ---- people, animals, pickup
 func actors() -> void:
 	cam = Camera3D.new(); cam.fov = 62; cam.near = .08; cam.far = 2600; add_child(cam); cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -525,27 +559,32 @@ func chevrons() -> void: # glowing arrows on the ground along the route
 func field_eye() -> void:
 	var f := cam.global_position; M.ground.set_shader_parameter("eye", f); for q: Array in M.close: q[0].set_shader_parameter("eye", f)
 	if farm: farm.eye(f, -cam.global_basis.z)
-	for g: Array in grass: g[1].set_shader_parameter("eye", f - cam.global_basis.z * (g[1].get_shader_parameter("R") * .45)); g[1].set_shader_parameter("push", horse.position if mode == "ride" else hero.global_position)
-var cap := 1.0; var res := 1.0; var top := 1.0; var auto := true; var late := 0; var easy := 0; var best := 2
+	for g: Array in grass:
+		g[1].set_shader_parameter("eye", f - cam.global_basis.z * (g[1].get_shader_parameter("R") * .45)); g[1].set_shader_parameter("hole", f - cam.global_basis.z * (grass[0][1].get_shader_parameter("R") * .45)) # the outer grass starts where the inner patch ends
+		g[1].set_shader_parameter("push", horse.position if mode == "ride" else hero.global_position)
+var cap := 1.0; var res := 1.0; var top := 1.0; var auto := true; var late := 0; var easy := 0; var best := 3 # the game climbs to Ultra by itself; Cinematic is chosen by hand
+const LEVELS := ["Low", "Medium", "High", "Ultra", "Cinematic"]
 func pace(ms: float) -> void: # called once a second. First it changes how many pixels are drawn, then the graphics level, to fit whatever computer this is
 	var w := get_window(); var gpu := RenderingServer.viewport_get_measured_render_time_gpu(w.get_viewport_rid()); var slow := ms > 24.0; late = late + 1 if slow else 0; easy = easy + 1 if not slow and gpu > .1 and gpu < 9.0 else 0
 	if slow and res > .5: top = maxf(.5, res - .03); res = maxf(.5, res - (.12 if ms > 34.0 else .06)); easy = 0
 	elif easy > 3 and res < minf(cap, top): res = minf(minf(cap, top), res + .04)
-	if auto and late >= 5 and res <= .51 and tier > 0: best = tier - 1; tier -= 1; late = 0; easy = 0; apply(); hud.say("Graphics set to %s for a smoother game" % ["Low", "Medium", "High"][tier])
-	elif auto and easy > 25 and res >= cap - .01 and tier < best: tier += 1; easy = 0; apply(); hud.say("This computer has room to spare. Graphics set to %s" % ["Low", "Medium", "High"][tier])
+	if auto and late >= 5 and res <= .51 and tier > 0: best = tier - 1; tier -= 1; late = 0; easy = 0; apply(); hud.say("Graphics set to %s for a smoother game" % LEVELS[tier])
+	elif auto and easy > 25 and res >= cap - .01 and tier < mini(best, 2 if phone else 3): tier += 1; easy = 0; apply(); hud.say("This computer has room to spare. Graphics set to %s" % LEVELS[tier])
 	if absf(w.scaling_3d_scale - res) > .005: w.scaling_3d_scale = res
 func apply() -> void:
-	var v := get_viewport(); var w := get_window(); cap = [0.72, .85, 1.0][tier] if phone else [.75, 1.0, 1.0][tier]; res = cap; top = cap; RenderingServer.viewport_set_measure_render_time(w.get_viewport_rid(), true); w.scaling_3d_scale = res; w.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL if OS.get_name() == "macOS" and "apple" in RenderingServer.get_video_adapter_name().to_lower() else (Viewport.SCALING_3D_MODE_BILINEAR if phone else Viewport.SCALING_3D_MODE_FSR); w.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][tier] if phone else [Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][tier]; w.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if phone and tier == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
-	for g in grass: g[0].visible_instance_count = int(g[2] * [.4, .75, 1.0][tier])
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if phone and tier < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = [45.0, 70.0, 110.0][tier] if phone else [90.0, 150.0, 220.0][tier]
+	tier = clampi(tier, 0, 2 if phone else 4)
+	var v := get_viewport(); var w := get_window(); cap = [0.72, .85, 1.0][tier] if phone else [.70, .85, 1.0, 1.0, 1.0][tier]; res = cap; top = cap; RenderingServer.viewport_set_measure_render_time(w.get_viewport_rid(), true); w.scaling_3d_scale = res; w.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL if OS.get_name() == "macOS" and "apple" in RenderingServer.get_video_adapter_name().to_lower() else (Viewport.SCALING_3D_MODE_BILINEAR if phone else Viewport.SCALING_3D_MODE_FSR); w.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][tier] if phone else [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_8X][tier]; w.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if phone and tier == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	for g in grass: g[0].visible_instance_count = int(g[2] * ([0.0, 0.0, .45, 1.0, 1.0][tier] if g[3] else ([.45, .75, 1.0][tier] if phone else [.35, .55, .75, 1.0, 1.0][tier])))
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if phone and tier < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = [45.0, 70.0, 110.0][tier] if phone else [80.0, 120.0, 180.0, 260.0, 380.0][tier]
+	env.adjustment_contrast = 1.10 if phone else 1.24; env.adjustment_saturation = .98 if phone else 1.16
 	env.glow_enabled = not phone or tier > 0; env.glow_intensity = .55; env.glow_bloom = .03; env.glow_hdr_threshold = 1.0; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][tier] if phone else [RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][tier]); sun.light_angular_distance = 0.0 if phone and tier < 2 else .8; sun.shadow_blur = 1.5 if phone and tier < 2 else 1.0; RenderingServer.sub_surface_scattering_set_quality(RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM if tier == 2 else RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_LOW)
-	var vs := get_viewport().get_visible_rect().size; var mh: int = [256, 256, 400][tier] if phone else [384, 540, 720][tier]; if mirror: mirror.size = Vector2i(int(mh * vs.x / maxf(vs.y, 1.0)), mh)
-	env.ssao_enabled = not phone and tier > 0; env.ssao_radius = 1.4; env.ssao_intensity = 2.4; env.ssil_enabled = not phone and tier == 2; env.ssil_intensity = .8; env.ssr_enabled = not phone and tier == 2; env.ssr_max_steps = 48; env.volumetric_fog_enabled = not phone and tier > 0; env.volumetric_fog_albedo = Color(.95, .93, .88); env.volumetric_fog_anisotropy = .65; env.volumetric_fog_length = 200; env.volumetric_fog_temporal_reprojection_enabled = not args.has("shot"); env.volumetric_fog_detail_spread = 1.6; env.volumetric_fog_ambient_inject = .25; env.volumetric_fog_sky_affect = 0.0
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][tier] if phone else [RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][tier]); sun.light_angular_distance = 0.0 if phone and tier < 2 else .8; sun.shadow_blur = 1.5 if phone and tier < 2 else 1.0; RenderingServer.sub_surface_scattering_set_quality(RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM if tier >= 2 else RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_LOW)
+	var vs := get_viewport().get_visible_rect().size; var mh: int = [256, 256, 400][tier] if phone else [384, 512, 640, 720, 1080][tier]; if mirror: mirror.size = Vector2i(int(mh * vs.x / maxf(vs.y, 1.0)), mh)
+	env.ssao_enabled = not phone and tier > 0; env.ssao_radius = 1.4; env.ssao_intensity = 2.4; env.ssil_enabled = not phone and tier >= 3; env.ssil_intensity = .8; env.ssr_enabled = not phone and tier >= 3; env.ssr_max_steps = 48; env.volumetric_fog_enabled = not phone and tier > 0; env.volumetric_fog_albedo = Color(.95, .93, .88); env.volumetric_fog_anisotropy = .65; env.volumetric_fog_length = 200; env.volumetric_fog_temporal_reprojection_enabled = not args.has("shot"); env.volumetric_fog_detail_spread = 1.6; env.volumetric_fog_ambient_inject = .25; env.volumetric_fog_sky_affect = 0.0
 	if v: v.positional_shadow_atlas_size = 0 if phone else 2048
-	RenderingServer.directional_shadow_atlas_set_size(2048 if phone else [2048, 4096, 8192][tier], true)
+	RenderingServer.directional_shadow_atlas_set_size(2048 if phone else [2048, 4096, 4096, 8192, 16384][tier], true)
 	if M.has("close"): var fine := tier > 0 or not phone; M.close[0][1].visible = fine; M.close[1][0].set_shader_parameter("sink", M.close[0][0].get_shader_parameter("patch") if fine else 0.0)
 	if farm:
 		for g: Array in farm.fields:
-			if g[0]: g[0].visible_instance_count = int(g[2] * [.75, .9, 1.0][tier])
+			if g[0]: g[0].visible_instance_count = int(g[2] * [.75, .9, 1.0, 1.0, 1.0][tier])
 	keep("tier", tier)

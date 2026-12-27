@@ -32,6 +32,7 @@ func snap(n: String) -> void:
 func look(p: Vector3, a: Vector3, fov := 58.0) -> void: m.args["free"] = "1"; m.cam.global_position = p; m.cam.look_at(a); m.cam.fov = fov; m.field_eye(); m.ground(); m.reflect()
 func shots() -> void:
 	var w: String = m.args.shot; var y = 0.0; await step(30)
+	if "V" in w: await views()
 	if "W" in w: await wood_shots()
 	if "G" in w: await goods_shots()
 	if "a" in w: look(Vector3(8, m.height(8, 40) + 1.7, 41), Vector3(40, 2.5, -4)); await snap("yard")
@@ -443,3 +444,11 @@ func goods_views(K: Ranch, W: Wood) -> void:
 	for k: String in ["milk", "milk", "feed", "feed", "crate", "goatmilk", "eggs"]: W.hand(k, 11); W.load_it()
 	await step(20); var X: Transform3D = m.truck.global_transform; m.hero.global_position = X * Vector3(1.4, .1, -1.8); W.hand("feed"); m.hud.visible = false; look(X * Vector3(2.4, 2.5, -4.2), X * Vector3(0, .8, -1.4), 50); await snap("bed"); m.args.erase("free"); m.hud.visible = true
 	await stand(X * Vector3(1.4, 0, -1.6) * Vector3(1, 0, 1), -PI / 2); m.pitch = -.3; W.placing = true; W.aim_place(K.held); W.carry(K.held); await play("placing"); W.placing = false; W.gone(K.held)
+func views() -> void: # fixed viewpoints for comparing looks before and after; only=<name> takes one
+	var K: Ranch = m.ranch; var pickv: String = m.args.get("only", ""); m.hud.visible = false; K.S.hour = float(m.args.get("hour", "9.5")); K.lit = -9.0; m.place(m.truck, Vector3(9, 0, 6), .7); await step(40)
+	var g := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, m.height(x, z) + y, z)
+	for q: Array in [["yard", g.call(8, 1.7, 41), g.call(40, 2.5, -4), 58], ["meadow", g.call(34, 1.5, 62), g.call(90, 3.0, 130), 58], ["barn", g.call(33, 1.7, 14), g.call(50, 4.0, -8), 62], ["pickup", g.call(14.2, 1.5, 2.6), g.call(9, .9, 6), 50], ["woods", g.call(70, 1.8, 262), g.call(95, 4.0, 330), 60], ["house", g.call(-14, 1.7, 14), g.call(-30, 3.5, -16), 60], ["herd", g.call(52, 1.4, 48), g.call(44, 1.0, 58), 55], ["ground", g.call(20, 1.6, 52), g.call(24, 0, 57), 60], ["gap", g.call(70, 1.8, 262), g.call(130, 3.0, 330), 40], ["sunset", g.call(18, 1.9, 58), g.call(-90, 6, 30), 62], ["inside", g.call(50, 1.7, 1.2), g.call(50, 2.2, -14), 72], ["door", g.call(47, 1.6, 9), g.call(50, 2.2, -6), 62], ["edge", g.call(9.5, 1.3, 24), g.call(16, .2, 30), 60]]:
+		if pickv != "" and not q[0] in pickv.split(","): continue
+		if q[0] == "herd": m.hero.global_position = g.call(50, .1, 50.5); await step(2)
+		if m.args.has("hide"): for n: Node in m.get_children(): if n is MultiMeshInstance3D and (m.args.hide == "mm" or m.args.hide == "mist" and n.multimesh.mesh.surface_get_material(0) == m.mistm): n.visible = false
+		look(q[1], q[2], q[3]); await step(3); look(q[1], q[2], q[3]); await snap("v_" + q[0] + m.args.get("tag", ""))
