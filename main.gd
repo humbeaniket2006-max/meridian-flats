@@ -259,6 +259,7 @@ func add_vehicle(k: String, x: float, z: float, y: float) -> Vehicle:
 	if not v.s.has("eyelet"):
 		for sd: float in [-1.0, 1.0]: v.dust.append(puff(v, Vector3(sd * absf(v.s.wheels[2][0]), .1, v.s.wheels[2][1] - .3), 1.7 if k in ["tractor", "combine"] else 1.0))
 	if k == "atv": blob(v, 1.7, 2.8, .6)
+	elif k == "boxtruck": blob(v, 3.4, 8.2, .62)
 	return v
 func restore(f: Dictionary, me: Array) -> void:
 	tractor.unhook()
@@ -290,7 +291,7 @@ func steps(ph: float, per: int, n: String, db: float) -> void: # one sound each 
 func hear(dt: float) -> void:
 	if mode == "ride" and hv > .3: steps(horse.ph + .8, 4 if hv < 7.0 else 3, "hoof", -13.0 + hv * .5)
 	elif mode == "walk" and hero.velocity.length() > .6: steps(man.ph + 1.0, 2, "boot", -20.0 + hero.velocity.length())
-	var e: AudioStreamPlayer = au.engine; var on: bool = mode == "drive" and not veh.dry(); var low: float = {"truck": 1.0, "tractor": .74, "combine": .66, "atv": 1.35}[veh.kind]; e.pitch_scale = lerpf(e.pitch_scale, low * (.60 + veh.rpm * .78 + absf(gas) * .10 + (.25 if farm.thresh and veh == combine else 0.0)), dt * 5.0); e.volume_db = lerpf(e.volume_db, (-12.0 + absf(veh.throttle) * 5.0) if on else -70.0, dt * (6.0 if on else 3.0))
+	var e: AudioStreamPlayer = au.engine; var on: bool = mode == "drive" and not veh.dry(); var low: float = {"truck": 1.0, "tractor": .74, "combine": .66, "atv": 1.35, "boxtruck": .82}[veh.kind]; e.pitch_scale = lerpf(e.pitch_scale, low * (.60 + veh.rpm * .78 + absf(gas) * .10 + (.25 if farm.thresh and veh == combine else 0.0)), dt * 5.0); e.volume_db = lerpf(e.volume_db, (-12.0 + absf(veh.throttle) * 5.0) if on else -70.0, dt * (6.0 if on else 3.0))
 	au.grain.volume_db = lerpf(au.grain.volume_db, -9.0 if farm.pouring or farm.tipping else (-16.0 if farm.cutting > .3 else -70.0), dt * 6.0)
 func puff(p: Node3D, o: Vector3, k := 1.0) -> GPUParticles3D:
 	var g := GPUParticles3D.new(); g.amount = 40; g.lifetime = 1.8; g.local_coords = false; g.position = o; g.emitting = true; g.amount_ratio = 0.0; var m := ParticleProcessMaterial.new(); m.direction = Vector3(0, 1, 0); m.spread = 50; m.initial_velocity_min = .4; m.initial_velocity_max = 1.4; m.gravity = Vector3(.5, .15, .3); m.damping_min = .6; m.damping_max = 1.2; m.scale_min = .7 * k; m.scale_max = 1.5 * k; m.angle_min = 0; m.angle_max = 360
@@ -314,12 +315,14 @@ func board(v: Vehicle) -> void:
 	if ranch.held: ranch.drop()
 	ranch.stop_build(); ranch.rifle = false
 	mode = "drive"; veh = v; v.driven = true; v.sleeping = false; cruise = 0; hero.get_child(0).disabled = true; snap = true; cyaw = heading(); hero.global_position = v.global_position
-	hud.say({"truck": "Pickup", "tractor": "Tractor. Hitch drops or picks up the trailer", "combine": "Harvester. Header down, thresher on, drive into the wheat", "atv": "ATV"}[v.kind])
+	hud.say({"truck": "Pickup", "tractor": "Tractor. Hitch drops or picks up the trailer", "combine": "Harvester. Header down, thresher on, drive into the wheat", "atv": "ATV", "boxtruck": "Box truck. Load it from the back"}[v.kind])
 func alight() -> void:
-	mode = "walk"; veh.driven = false; veh.throttle = 0; veh.steer = 0; veh.hand = false; cruise = 0; man.visible = true; man.top_level = false; hero.get_child(0).disabled = false; var B := veh.global_basis; hero.global_position = step_out(B); hero.global_position.y = height(hero.position.x, hero.position.z) + .15; face = atan2(B.z.x, B.z.z); hero.velocity = Vector3.ZERO
+	mode = "walk"; veh.driven = false; veh.throttle = 0; veh.steer = 0; veh.hand = false; cruise = 0; man.visible = true; man.top_level = false; var B := veh.global_basis; hero.global_position = step_out(B); hero.global_position.y = height(hero.position.x, hero.position.z) + .15; face = atan2(B.z.x, B.z.z); hero.velocity = Vector3.ZERO
+	for i in 2: await get_tree().physics_frame # solid only once he stands outside: a body that appears inside the machine throws it
+	if mode == "walk": hero.get_child(0).disabled = false
 func step_out(B: Basis) -> Vector3: # the driver's side, or the first side with nothing in the way
 	var q := PhysicsShapeQueryParameters3D.new(); q.shape = box(Vector3(.6, 1.2, .6)); q.exclude = [hero.get_rid(), earth.get_rid()]; var w: float = absf(veh.s.wheels[0][0]) + .95
-	for o: Vector3 in [B.x * w, -B.x * w, -B.z * 3.8, B.z * 3.8]:
+	for o: Vector3 in [B.x * w, -B.x * w, -B.z * (5.2 if veh.kind == "boxtruck" else 3.8), B.z * 3.8]:
 		var p := veh.global_position + o; q.transform = Transform3D(Basis(), Vector3(p.x, height(p.x, p.z) + 1.0, p.z)); if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty(): return p
 	return veh.global_position + B.x * w
 func heading() -> float:
@@ -362,7 +365,7 @@ func _physics_process(dt: float) -> void:
 		if Vector2(horse.position.x - STALL.x, horse.position.z - STALL.z).length() > .1 and (off > 90.0 or (off > 32.0 and not cam.is_position_in_frustum(horse.position + Vector3.UP))): home()
 	for v: Vehicle in fleet:
 		if v.dust.size() == 0: continue
-		var q := clampf(absf(v.speed) / (12.0 if v.kind == "truck" else 5.0), 0, 1) * (v.surf[2] * .8 + .03) * float(v.ground > 1) + v.slip * .5
+		var q := clampf(absf(v.speed) / (12.0 if v.kind in CABS else 5.0), 0, 1) * (v.surf[2] * .8 + .03) * float(v.ground > 1) + v.slip * .5
 		for g: GPUParticles3D in v.dust: g.amount_ratio = clampf(q, 0, 1); g.emitting = q > .04
 	var hd: GPUParticles3D = horse.get_meta("dust"); hd.emitting = mode == "ride" and hv > 4.0 and dirt(horse.position.x, horse.position.z) > .3
 	hear(dt)
@@ -378,6 +381,7 @@ func _process(dt: float) -> void:
 	if not ready_ or args.has("free"): return
 	if not ranch.started: title(); reflect(); return
 	seat(); view(dt); ground(); chevrons(); reflect(); lit(dt)
+const CABS := ["truck", "boxtruck"] # closed cabs: the driver is not drawn
 var shoulder := 0.0 # 1 while setting something down: closer, and to one side so his back is out of the way
 func view(dt: float) -> void:
 	idle += dt; var foc: Vector3; var dist := 3.6; var up := 1.55; var X := veh.get_global_transform_interpolated(); var inside = view_ == 1 or ranch.rifle; var keep_: Array[RID] = [hero.get_rid()]
@@ -396,7 +400,7 @@ func view(dt: float) -> void:
 	if inside: # eyes of the driver, rider or walker
 		var eyep := X * Vector3(veh.s.eye) if mode == "drive" else foc + Vector3(0, 1.68 if mode == "walk" else 2.32 + absf(sin(horse.ph + .4)) * clampf(hv / 12.0, 0, 1) * .08, 0) + Vector3(sin(cyaw), 0, cos(cyaw)) * .12
 		cam.global_position = eyep; cam.look_at(eyep + d, X.basis.y if mode == "drive" else Vector3.UP); cam.fov = lerpf(cam.fov, 20.0 if ranch.aim else 70.0 + wide * .5, dt * 9.0); man.visible = false; field_eye(); return
-	man.visible = ranch.started and not (mode == "drive" and veh.kind == "truck"); foc.y += up
+	man.visible = ranch.started and not (mode == "drive" and veh.kind in CABS); foc.y += up
 	var q := PhysicsRayQueryParameters3D.create(foc, foc - d * (dist + .3), 1, keep_); var h := get_world_3d().direct_space_state.intersect_ray(q); var want := minf(dist, foc.distance_to(h.position) - .3) if h else dist; camd = want if snap or want < camd else lerpf(camd, want, dt * 4.0); snap = false
 	var side := Vector3(-cos(cyaw), 0, sin(cyaw)) * (lerpf(.35, .85, shoulder) if mode == "walk" else 0.0); var pos := foc - d * maxf(camd, .7) + side; pos.y = maxf(pos.y, height(pos.x, pos.z) + .3); cam.global_position = pos; cam.look_at(foc + side + d * 3.0); cam.fov = lerpf(cam.fov, 62.0 + wide, dt * 3.0); field_eye()
 func title() -> void: # slow pass over the yard behind the title
@@ -407,7 +411,7 @@ func begin() -> void:
 	if ranch.S.free: hud.say("Your ranch, your pace. %s" % ("The book lists the day" if hud.touching else "J opens the ranch book")); return
 	if ranch.S.chapter > 0: var c: int = ranch.S.chapter; ranch.queue = Ranch.STORY[c][1].duplicate(); ranch.next_line(); hud.banner = 4.0
 func seat() -> void: # the driver sits in the cab, so he follows the machine as drawn, not as simulated
-	if mode != "drive" or veh.kind == "truck": man.top_level = false; return
+	if mode != "drive" or veh.kind in CABS: man.top_level = false; return
 	man.top_level = true; man.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var o: Vector3 = {"tractor": Vector3(0, .70, -.60), "atv": Vector3(0, .02, -.35)}.get(veh.kind, Vector3(0, 1.74, 1.46)); man.global_transform = veh.get_global_transform_interpolated() * Transform3D(Basis(), o); man.walk(0, get_process_delta_time(), "ride" if veh.kind == "atv" else "sit")
 const PLACES := {"Yard": Vector3(14, 0, 30), "Stable": Vector3(0, 0, 38), "House": Vector3(-24, 0, -8), "Grain bins": Vector3(80, 0, -27), "Wheat field": Vector3(-104, 0, 38), "Pasture": Vector3(36, 0, 30), "Town store": Vector3(165, 0, -101), "Timber": Vector3(44, 0, 236)}
 func place_name() -> String:
@@ -458,6 +462,7 @@ func tool(n: String) -> void:
 		"pipe": farm.out = not farm.out; hud.say("Pipe out. Park the trailer under it" if farm.out else "Pipe folding in")
 		"light": lamps = not lamps; lights()
 		"horn": ranch.noise()
+		"music": ranch.dealer.radio.turn()
 		"cruise": cruise = 0.0 if cruise > 0 else maxf(veh.speed, 1.2); hud.say("Cruise %d km/h" % roundi(cruise * 3.6) if cruise > 0 else "Cruise off")
 		"tip":
 			if veh.towing != trailer or not at_bins(): hud.say("Drive the grain trailer to the bins to unload")
@@ -465,7 +470,7 @@ func tool(n: String) -> void:
 		"hitch": couple()
 func couple() -> void:
 	if veh.towing: veh.unhook(); hud.say("Trailer dropped"); return
-	if veh.kind in ["combine", "atv"]: hud.say("No drawbar on this one"); return
+	if veh.kind in ["combine", "atv", "boxtruck"]: hud.say("No drawbar on this one"); return
 	var best: Vehicle = null; var bd := 1e9; var at: Vector3 = veh.global_transform * Vector3(veh.s.hitch)
 	for t: Vehicle in [trailer, stocktrailer]:
 		var d := at.distance_to(t.global_transform * Vector3(t.s.eyelet))
@@ -482,7 +487,7 @@ func lit(dt: float) -> void: # red glow behind the machine, and the hand torch
 		tail = OmniLight3D.new(); tail.light_color = Color(1, .10, .06); tail.omni_range = 4.6; tail.omni_attenuation = 1.3; add_child(tail); torch = SpotLight3D.new(); torch.spot_range = 34; torch.spot_angle = 24; torch.spot_angle_attenuation = .55; torch.spot_attenuation = .75; torch.light_color = Color(1, .95, .86); torch.light_energy = 0.0; torch.light_volumetric_fog_energy = .3; add_child(torch)
 		for l: Light3D in [tail, torch]: l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var back := mode == "drive" and not veh.s.has("eyelet"); var braking: bool = back and (veh.throttle * veh.speed < -.3 or veh.hand); var e := (2.6 if braking else (.8 if lamps else 0.0)) if back else 0.0; tail.light_energy = lerpf(tail.light_energy, e, minf(1, dt * 12)); tail.visible = tail.light_energy > .02
-	if back: var X := veh.get_global_transform_interpolated(); tail.global_position = X * Vector3(0, .75, {"truck": -3.3, "tractor": -2.4, "combine": -5.2}.get(veh.kind, -1.6))
+	if back: var X := veh.get_global_transform_interpolated(); tail.global_position = X * Vector3(0, .75, {"truck": -3.3, "tractor": -2.4, "combine": -5.2, "boxtruck": -4.0}.get(veh.kind, -1.6))
 	if ranch.night > .55 and not dusk: dusk = true; torchon = true
 	elif ranch.night < .2: dusk = false
 	var on := torchon and mode != "drive"; torch.visible = on; torch.light_energy = 9.0 if on else 0.0
@@ -493,7 +498,7 @@ func lights() -> void: # beams, glow and glass follow the switch
 	if not lamps: return
 	var big: bool = veh.kind == "combine"
 	for x: float in [-.6, .6]:
-		var l := SpotLight3D.new(); l.position = Vector3(x, 3.6 if big else 1.05, 2.9 if big else {"truck": 2.45, "tractor": 2.2}.get(veh.kind, 1.0)); l.rotation = Vector3(.12, PI, 0); l.spot_range = 45; l.spot_angle = 32; l.light_energy = 16.0; l.light_color = Color(1, .94, .84); l.light_volumetric_fog_energy = .5; veh.add_child(l); lampn.append(l); glow(l, 1.0, .9); beam(l, 13.0, 2.6, .07)
+		var l := SpotLight3D.new(); l.position = Vector3(x, 3.6 if big else 1.05, 2.9 if big else {"truck": 2.45, "tractor": 2.2, "boxtruck": 3.05}.get(veh.kind, 1.0)); l.rotation = Vector3(.12, PI, 0); l.spot_range = 45; l.spot_angle = 32; l.light_energy = 16.0; l.light_color = Color(1, .94, .84); l.light_volumetric_fog_energy = .5; veh.add_child(l); lampn.append(l); glow(l, 1.0, .9); beam(l, 13.0, 2.6, .07)
 var night_ := 0.0; var lampm: Array = []
 func glow(p: Node3D, power: float, size: float) -> MeshInstance3D: # soft halo in front of a bulb
 	if not M.has("halo"): M.halo = sh("halo", {}); M.beam = sh("beam", {})

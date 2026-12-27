@@ -12,10 +12,10 @@ func free_mouse() -> bool: return touching or panel != "" or not main.ranch.star
 func open(p: String) -> void: panel = p; scroll = 0.0; qty.clear(); if p == "shop": tab = "Buy"
 func flash_cash(n: float) -> void: gain = n; gaint = 2.2
 func pressing() -> bool: return "act" in who.values() or (not touching and Input.is_key_pressed(KEY_E))
-func trading() -> bool: return panel in ["shop", "market", "cafe"]
+func trading() -> bool: return panel in ["shop", "market", "cafe", "dealer"]
 func layout_cards() -> void: # one card per product, two across, scrolled by dragging
-	B["close"] = Rect2(VS.x - 92, 20, 60, 56); if panel != "cafe": for i in 4: B["tab:" + ["Buy", "Sell", "Livestock", "Ranch"][i]] = Rect2(40 + i * 158, 20, 150, 56)
-	list = main.ranch.cafe() if panel == "cafe" else main.ranch.goods(tab); var top := 124.0; var W := (VS.x - 96) / 2; scroll = clampf(scroll, minf(0, VS.y - top - ceilf(list.size() / 2.0) * 126 - 12), 0)
+	B["close"] = Rect2(VS.x - 92, 20, 60, 56); if not panel in ["cafe", "dealer"]: for i in 4: B["tab:" + ["Buy", "Sell", "Livestock", "Ranch"][i]] = Rect2(40 + i * 158, 20, 150, 56)
+	list = main.ranch.cafe() if panel == "cafe" else (main.ranch.dealer.wares() if panel == "dealer" else main.ranch.goods(tab)); var top := 124.0; var W := (VS.x - 96) / 2; scroll = clampf(scroll, minf(0, VS.y - top - ceilf(list.size() / 2.0) * 126 - 12), 0)
 	for i in list.size():
 		var it: Dictionary = list[i]; var o := Vector2(40 + (i % 2) * (W + 16), top + (i / 2) * 126 + scroll); it.r = Rect2(o, Vector2(W, 116)); var step: int = it.get("step", 1); it.n = clampi(qty.get(it.name, it.max if it.verb == "Sell" else step), 1, maxi(1, it.max))
 		if it.off != "" or o.y < top - 60 or o.y > VS.y - 40: continue
@@ -57,7 +57,7 @@ func layout() -> void:
 	for i in 6: B[top[i]] = Rect2(s.x - 24 - (6 - i) * 72, 18, 68, 64)
 	var a: String = main.near_action(); var drive: bool = main.mode == "drive"; var R := s.x - 24.0
 	if drive:
-		var v: Vehicle = main.veh; var tiles: Array = {"truck": ["light", "horn", "hitch"], "tractor": ["light", "hitch", "tip"], "combine": ["header", "thresh", "pipe", "light"], "atv": ["light", "horn"]}[v.kind]; tiles = ["cruise"] + tiles
+		var v: Vehicle = main.veh; var tiles: Array = {"truck": ["light", "horn", "hitch"], "tractor": ["light", "hitch", "tip"], "combine": ["header", "thresh", "pipe", "light"], "atv": ["light", "horn"], "boxtruck": ["light", "horn"]}[v.kind]; tiles = ["cruise"] + tiles + ["music"]
 		for i in tiles.size(): B[tiles[i]] = Rect2(R - 208 - (i / 3) * 104 * 1.0, s.y - 130 - (i % 3) * 106, 98, 98)
 		B["exit"] = Rect2(R - 88, s.y - 440, 88, 72) if absf(v.speed) < 2.5 else Rect2(-200, -200, 1, 1); B["lever"] = Rect2(R - 88, s.y - 356, 88, 326)
 		if a != "" and a != "Get out": B["act"] = Rect2(R - 440, s.y - 126, 100, 100)
@@ -122,7 +122,7 @@ func tap(n: String) -> void:
 		"camera": main.next_view()
 		"swap": main.next_vehicle()
 		"jump": main.jump()
-		"header", "thresh", "pipe", "hitch", "tip", "light", "cruise", "horn", "torch": main.tool(n)
+		"header", "thresh", "pipe", "hitch", "tip", "light", "cruise", "horn", "music", "torch": main.tool(n)
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		touching = true
@@ -177,6 +177,7 @@ func _input(e: InputEvent) -> void:
 			KEY_3: tool_key(2)
 			KEY_4: tool_key(3)
 			KEY_R: tap("cruise")
+			KEY_N: if main.mode == "drive": tap("music")
 			KEY_F: tap("light" if main.mode == "drive" else "torch")
 			KEY_H: visible = not visible
 	elif e is InputEventKey and not e.pressed and e.keycode == KEY_TAB and ring: ring = false; ring_pick()
@@ -191,7 +192,7 @@ func ring_pick() -> void:
 		_: if main.ranch.W.tool != i: main.ranch.W.choose(i)
 func tool_key(i: int) -> void:
 	if main.mode == "walk": main.ranch.W.choose(i); return
-	if main.mode == "drive": tap({"truck": ["hitch", "horn", "light"], "tractor": ["hitch", "tip", "light"], "combine": ["header", "thresh", "pipe"], "atv": ["light", "horn", "light"]}[main.veh.kind][i])
+	if main.mode == "drive": tap({"truck": ["hitch", "horn", "light"], "tractor": ["hitch", "tip", "light"], "combine": ["header", "thresh", "pipe"], "atv": ["light", "horn", "light"], "boxtruck": ["horn", "light", "light"]}[main.veh.kind][i])
 func look(r: Vector2) -> void: var k := .28 if main.ranch.aim else 1.0; main.cyaw -= r.x * .0052 * k; main.pitch -= r.y * .0042 * k; main.idle = 0.0
 func _process(dt: float) -> void:
 	VS = get_viewport_rect().size; frames.append(dt); if frames.size() > 240: frames.pop_front()
@@ -227,7 +228,7 @@ func plate(r: Rect2, on := false, col := SLATE) -> void:
 	var s := StyleBoxFlat.new(); s.bg_color = Color(.24, .42, .22, .92) if on else col; s.set_corner_radius_all(12); s.border_color = Color(GREEN, .9) if on else EDGE; s.set_border_width_all(2); s.shadow_color = Color(0, 0, 0, .28); s.shadow_size = 5; s.shadow_offset = Vector2(0, 2); draw_style_box(s, r)
 func bar(r: Rect2, v: float, col: Color) -> void:
 	var s := StyleBoxFlat.new(); s.bg_color = Color(.05, .06, .07, .8); s.set_corner_radius_all(6); draw_style_box(s, r); if v > .01: var q := StyleBoxFlat.new(); q.bg_color = col; q.set_corner_radius_all(5); draw_style_box(q, Rect2(r.position + Vector2(2, 2), Vector2(maxf(8, (r.size.x - 4) * v), r.size.y - 4)))
-const NAME := {torch = "Torch", market = "Market", rifle = "Rifle", shout = "Shout", map = "Map", swap = "Switch", camera = "View", set = "Settings", header = "Header", thresh = "Thresher", pipe = "Pipe", hitch = "Hitch", tip = "Unload", light = "Lights", cruise = "Cruise", horn = "Horn", exit = "Get out", book = "Book"}
+const NAME := {torch = "Torch", market = "Market", rifle = "Rifle", shout = "Shout", map = "Map", swap = "Switch", camera = "View", set = "Settings", header = "Header", thresh = "Thresher", pipe = "Pipe", hitch = "Hitch", tip = "Unload", light = "Lights", cruise = "Cruise", horn = "Horn", music = "Radio", exit = "Get out", book = "Book"}
 func tile(n: String, r: Rect2, on: bool, lit: bool) -> void:
 	plate(r, lit, SLATE.lightened(.16) if on else SLATE); var ic: String = {"set": "gear"}.get(n, n); var c := r.get_center(); Icons.draw(self, ic, c - Vector2(0, r.size.y * .11), r.size.y * .46, INK, 2.4); txt(NAME[n], Vector2(c.x, r.end.y - r.size.y * .17), int(clampf(r.size.y * .185, 13, 17)), INK)
 func _draw() -> void:
@@ -274,9 +275,9 @@ func draw_keys() -> void: # what each key does right now, listed at the lower ri
 	var k: Ranch = main.ranch; var f: Farm = main.farm; var l: Array = []
 	if k.ghost: l = [["Q", "Turn"], ["X", "Cancel"]]
 	elif main.mode == "drive":
-		var v: Vehicle = main.veh; var lit := {header = f.down, thresh = f.thresh, pipe = f.out, hitch = v.towing != null, light = main.lamps, tip = f.tipping}; var t: Array = {"truck": ["hitch", "horn", "light"], "tractor": ["hitch", "tip", "light"], "combine": ["header", "thresh", "pipe"], "atv": ["light", "horn"]}[v.kind]
+		var v: Vehicle = main.veh; var lit := {header = f.down, thresh = f.thresh, pipe = f.out, hitch = v.towing != null, light = main.lamps, tip = f.tipping}; var t: Array = {"truck": ["hitch", "horn", "light"], "tractor": ["hitch", "tip", "light"], "combine": ["header", "thresh", "pipe"], "atv": ["light", "horn"], "boxtruck": ["horn", "light"]}[v.kind]
 		for i in t.size(): l.append([str(i + 1), NAME[t[i]], lit.get(t[i], false)])
-		l.append(["R", "Cruise", main.cruise > 0]); l.append(["Space", "Handbrake"])
+		l.append(["R", "Cruise", main.cruise > 0]); l.append(["N", "Radio", k.S.radio > 0]); l.append(["Space", "Handbrake"])
 	else:
 		if k.W.tool == 2: l = [["Wheel", Wood.PIECE[k.W.pick].name], ["Q", "Turn"]]
 		elif k.W.placing: l = [["Q", "Turn"]]
@@ -325,7 +326,9 @@ func draw_cards() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VS), Color(.085, .11, .125, .985)); var S: Dictionary = main.ranch.S; var low: float = VS.y - 6
 	for it: Dictionary in list:
 		var r: Rect2 = it.r; if r.end.y < 112 or r.position.y > low: continue
-		plate(r, false, Color(.15, .185, .21, 1)); var pr := Rect2(r.position + Vector2(10, 10), Vector2(96, 96)); var bg := StyleBoxFlat.new(); bg.bg_color = Color(.20, .245, .27); bg.set_corner_radius_all(9); draw_style_box(bg, pr); picture(it.icon, pr.grow(-5)); var x := r.position.x + 122
+		plate(r, false, Color(.15, .185, .21, 1)); var pr := Rect2(r.position + Vector2(10, 10), Vector2(96, 96)); var bg := StyleBoxFlat.new(); bg.bg_color = Color(.20, .245, .27); bg.set_corner_radius_all(9); draw_style_box(bg, pr); var x := r.position.x + 122
+		if it.has("tint"): swatch(it.tint, pr.get_center())
+		else: picture(it.icon, pr.grow(-5))
 		txt(it.name, Vector2(x, r.position.y + 24), 22, INK, f7, -1); if str(it.have) != "" and str(it.have) != "0": txt("Have %s" % it.have, Vector2(r.end.x - 14, r.position.y + 24), 17, DIM, null, 1)
 		txt(it.note, Vector2(x, r.position.y + 48), 16, DIM, null, -1); var by := r.position.y + 83; var u: float = it.unit; var ps: String = ("$%.2f" % u) if u < 20 and u != roundf(u) else main.ranch.usd(u); txt(ps, Vector2(x, by), 23, GREEN if it.verb in ["Sell", "Deliver"] else INK, f7, -1)
 		if it.trend != 0: var tx := x + f7.get_string_size(ps, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 16; var d: float = -7.0 * it.trend; draw_colored_polygon(PackedVector2Array([Vector2(tx, by + d), Vector2(tx + 8, by - d * .7), Vector2(tx - 8, by - d * .7)]), GREEN if it.trend > 0 else ORANGE)
@@ -334,18 +337,19 @@ func draw_cards() -> void:
 		var go: Rect2 = B["row:%d:go" % i]; plate(go, true); txt(it.verb, go.get_center(), 21, INK, f7)
 		if B.has("row:%d:-" % i): var m: Rect2 = B["row:%d:-" % i]; var q: Rect2 = B["row:%d:+" % i]; plate(m); plate(q); txt("-", m.get_center() - Vector2(0, 2), 30, INK, f7); txt("+", q.get_center(), 28, INK, f7); txt(commas(it.n), Vector2((m.end.x + q.position.x) / 2, by), 21, INK, f7); if it.n > 1: txt(main.ranch.usd(u * it.n), Vector2(x, by + 22), 15, DIM, null, -1)
 	draw_rect(Rect2(0, 0, VS.x, 112), Color(.07, .09, .105)); Icons.draw(self, "close", B.close.get_center(), 26, INK, 2.8); txt("$%s" % commas(int(S.money)), Vector2(VS.x - 116, 48), 30, GREEN, f7, 1)
-	if panel == "cafe": txt("Bluestem Café", Vector2(40, 48), 34, INK, f7, -1)
+	if panel in ["cafe", "dealer"]: txt("Bluestem Café" if panel == "cafe" else "Dry Gulch Machines", Vector2(40, 48), 34, INK, f7, -1)
 	else: for n: String in ["Buy", "Sell", "Livestock", "Ranch"]: plate(B["tab:" + n], tab == n); txt(n, B["tab:" + n].get_center(), 22, INK, f7)
-	txt(msg if msgt > 0 else ("Orders pay more than the market. Bring cheese boxed, on the pickup" if panel == "cafe" else ("At the store counter: full prices" if main.ranch.full() else ("The store %s. You are trading by phone" % main.ranch.shut()) if main.ranch.at_store() else "By phone: you pay or lose about 10%. Go to the store for full prices")), Vector2(42, 95), 17, GOLD if msgt > 0 else DIM, null, -1)
+	txt(msg if msgt > 0 else "Paint is $120, for whatever stands on the lot" if panel == "dealer" else ("Orders pay more than the market. Bring cheese boxed, on the pickup" if panel == "cafe" else ("At the store counter: full prices" if main.ranch.full() else ("The store %s. You are trading by phone" % main.ranch.shut()) if main.ranch.at_store() else "By phone: you pay or lose about 10%. Go to the store for full prices")), Vector2(42, 95), 17, GOLD if msgt > 0 else DIM, null, -1)
 func dial(v: float, top: float, tag: String) -> void:
 	var c := Vector2(VS.x / 2 + (0 if touching else 290), VS.y - 60); var R := 60.0; draw_circle(c, R + 6, Color(.09, .11, .13, .92), true, -1, true); draw_arc(c, R + 6, 0, TAU, 72, EDGE, 2.0, true); var a0 := PI * .78; var sp := PI * 1.44; draw_arc(c, R - 6, a0, a0 + sp, 60, Color(.3, .34, .37), 8, true); var k := clampf(v / top, 0, 1); if k > .01: draw_arc(c, R - 6, a0, a0 + sp * k, 60, GREEN if k < .85 else RED, 8, true)
 	txt("%d" % roundi(v * 3.6), c - Vector2(0, 8), 36, INK, f7); txt("km/h", c + Vector2(0, 19), 15, DIM); if tag != "": txt(tag, c + Vector2(0, 40), 17, GOLD, f7)
+func swatch(c: Color, o: Vector2) -> void: draw_circle(o, 34, c.linear_to_srgb(), true, -1, true); draw_arc(o, 34, 0, TAU, 48, Color(INK, .5), 2.0, true)
 func draw_fuel(v: Vehicle) -> void: # an upright bar beside the dial
 	var k: float = v.fuel / v.s.tank; var r := Rect2(VS.x / 2 + (0 if touching else 290) + 76, VS.y - 118, 12, 84); var bad := k < .15; draw_rect(r.grow(4), Color(.09, .11, .13, .92)); draw_rect(r, Color(.3, .34, .37)); draw_rect(Rect2(r.position.x, r.end.y - 84 * k, 12, 84 * k), RED if bad else GREEN)
 	if not bad or fposmod(main.time, 1.0) < .65: Icons.draw(self, "fuel", Vector2(r.get_center().x, r.end.y + 17), 20, RED if bad else INK, 1.8)
 func draw_drive(h: Array) -> void:
-	var v: Vehicle = main.veh; var f: Farm = main.farm; var lit := {header = f.down, thresh = f.thresh, pipe = f.out, hitch = v.towing != null, light = main.lamps, cruise = main.cruise > 0.0, tip = f.tipping}
-	if touching: for n: String in ["header", "thresh", "pipe", "hitch", "tip", "light", "cruise", "horn", "exit"]: if B.has(n): tile(n, B[n], n in h, lit.get(n, false))
+	var v: Vehicle = main.veh; var f: Farm = main.farm; var lit := {header = f.down, thresh = f.thresh, pipe = f.out, hitch = v.towing != null, light = main.lamps, cruise = main.cruise > 0.0, tip = f.tipping, music = main.ranch.S.radio > 0}
+	if touching: for n: String in ["header", "thresh", "pipe", "hitch", "tip", "light", "cruise", "horn", "music", "exit"]: if B.has(n): tile(n, B[n], n in h, lit.get(n, false))
 	dial(absf(v.speed), v.s.top * 1.05, "R" if v.speed < -.3 else str(v.gear + 1)); draw_fuel(v); if v == main.combine: var on: bool = f.cutting > .3; var c := Vector2(VS.x / 2 + (-190 if touching else 290), VS.y - (36 if touching else 156)); plate(Rect2(c - Vector2(104, 18), Vector2(208, 36))); draw_circle(c - Vector2(84, 0), 6, GREEN if on else DIM, true, -1, true); txt("Cutting" if on else "Tank full" if f.tank >= f.TANK else "Not cutting", c + Vector2(8, 0), 18)
 	if B.has("lever"):
 		var r: Rect2 = B.lever; plate(r); var c := r.get_center(); txt("Forward", Vector2(c.x, r.position.y + 19), 16, DIM); txt("Reverse", Vector2(c.x, r.end.y - 32), 16, DIM); txt("Brake", Vector2(c.x, r.end.y - 15), 16, DIM)

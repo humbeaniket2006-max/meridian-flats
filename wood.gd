@@ -74,7 +74,7 @@ func gone(b: RigidBody3D) -> void:
 func reach() -> RigidBody3D: # the loose thing in front of you
 	var p: Vector3 = main.hero.global_position; var f := Vector3(sin(main.face), 0, cos(main.face)); var best: RigidBody3D = null; var bd := 1.9
 	for b: RigidBody3D in props:
-		if b == R.held: continue
+		if b == R.held or bearer(b) and bearer(b).kind == "boxtruck": continue # not through its walls
 		var o := b.global_transform.affine_inverse() * (p + Vector3(0, .7, 0) + f * .6); var s: Vector3 = ITEM[b.get_meta("kind")].size * .5; var d := o.distance_to(o.clamp(-s, s))
 		if d < bd: bd = d; best = b
 	return best
@@ -109,9 +109,9 @@ func aim_place(b: RigidBody3D) -> void: # a spot in front, on the ground, on a s
 	if at.y < R.h(o.x, o.z): at.y = R.h(o.x, o.z); nrm = Vector3.UP
 	var bs := Basis(Vector3.UP, snappedf(y + turn * PI / 4 + across(b), PI / 12)); var ax := Vector3.UP.cross(nrm)
 	if hit and (hit.collider == main.truck or bearer(hit.collider) == main.truck): # over the bed: square to it, and inside its walls
-		var X: Transform3D = main.truck.global_transform; var w := s; var l := X.affine_inverse() * at; var ry_ := snappedf(y + turn * PI / 2 + across(b) - main.truck.global_rotation.y, PI / 2); if s.x > FLOOR.size.x or s.z > FLOOR.size.x: ry_ = 0.0
+		var X: Transform3D = main.truck.global_transform; var w := s; var l := X.affine_inverse() * at; var ry_ := snappedf(y + turn * PI / 2 + across(b) - main.truck.global_rotation.y, PI / 2); var fl: AABB = FLOOR.truck; if s.x > fl.size.x or s.z > fl.size.x: ry_ = 0.0
 		if absf(sin(ry_)) > .5: w = Vector3(s.z, s.y, s.x)
-		l.x = clampf(l.x, FLOOR.position.x + w.x / 2, FLOOR.end.x - w.x / 2); l.z = clampf(l.z, FLOOR.position.z + w.z / 2, FLOOR.end.z - w.z / 2); ry.from = X * Vector3(l.x, 3.0, l.z); ry.to = X * Vector3(l.x, .3, l.z); hit = sp.intersect_ray(ry)
+		l.x = clampf(l.x, fl.position.x + w.x / 2, fl.end.x - w.x / 2); l.z = clampf(l.z, fl.position.z + w.z / 2, fl.end.z - w.z / 2); ry.from = X * Vector3(l.x, 3.0, l.z); ry.to = X * Vector3(l.x, .3, l.z); hit = sp.intersect_ray(ry)
 		if hit: at = hit.position; nrm = hit.normal; bs = X.basis.orthonormalized() * Basis(Vector3.UP, ry_); ax = Vector3.ZERO
 	if nrm.y > .7 and ax.length() > .001: bs = Basis(ax.normalized(), Vector3.UP.angle_to(nrm)) * bs
 	place_at = Transform3D(bs, at + nrm * (s.y * .5 + .012)); var q := PhysicsShapeQueryParameters3D.new(); q.shape = main.box(s * Vector3(.94, .80, .94)); q.transform = place_at.translated(nrm * .03); q.exclude = [main.hero.get_rid(), b.get_rid(), main.earth.get_rid()]; place_ok = nrm.y > .7 and sp.intersect_shape(q, 1).is_empty() and at.y - main.hero.global_position.y < 1.9
@@ -128,7 +128,7 @@ func hands(dt: float, act: Dictionary, pressed: bool) -> void: # tap to drop, ho
 	if stale: return # still holding from the last job; let go first
 	if pressed:
 		pressed_for += dt
-		if pressed_for > .22: placing = true; aim_place(b)
+		if pressed_for > .22 and not act.has("tap"): placing = true; aim_place(b)
 	elif pressed_for > 0:
 		var was := placing; var ok := place_ok; unghost(); pressed_for = 0.0
 		if not was and act.has("bed"): load_it()
@@ -140,8 +140,8 @@ func unghost() -> void:
 	if R.held: (R.held.get_child(1) as GeometryInstance3D).material_overlay = null
 
 # ---- loads in the pickup and trailers: they rest loose, then hold still once settled; a tip or a crash shakes them free
-const FLOOR := AABB(Vector3(-.79, .72, -2.53), Vector3(1.58, 1.5, 1.86)) # inside the pickup's bed
-const BED := {truck = AABB(Vector3(-.95, .7, -2.6), Vector3(1.9, 1.7, 2.3)), stocktrailer = AABB(Vector3(-1.1, .5, -2.1), Vector3(2.2, 2.4, 4.2)), trailer = AABB(Vector3(-1.25, 1.0, -2.7), Vector3(2.5, 2.4, 5.4))}
+const FLOOR := {truck = AABB(Vector3(-.79, .72, -2.53), Vector3(1.58, 1.0, 1.86)), boxtruck = AABB(Vector3(-1.05, 1.04, -3.50), Vector3(2.10, 1.85, 4.54))} # where goods stand, and how high they may be stacked
+const BED := {truck = AABB(Vector3(-.95, .7, -2.6), Vector3(1.9, 1.7, 2.3)), boxtruck = AABB(Vector3(-1.12, .95, -3.7), Vector3(2.24, 2.2, 4.9)), stocktrailer = AABB(Vector3(-1.1, .5, -2.1), Vector3(2.2, 2.4, 4.2)), trailer = AABB(Vector3(-1.25, 1.0, -2.7), Vector3(2.5, 2.4, 5.4))}
 func ride(dt: float) -> void:
 	for b: RigidBody3D in props + main.bales:
 		if not is_instance_valid(b) or b == R.held: continue
@@ -159,7 +159,7 @@ func ride(dt: float) -> void:
 			else: b.sleeping = true
 			continue
 		for v: Vehicle in main.fleet:
-			if not BED.has(v.kind) or b.global_position.distance_squared_to(v.global_position) > 20: continue
+			if not BED.has(v.kind) or b.global_position.distance_squared_to(v.global_position) > 20 and not (v.kind == "boxtruck" and BED.boxtruck.has_point(v.to_local(b.global_position))): continue
 			var calm: bool = BED[v.kind].has_point(v.to_local(b.global_position)) and b.linear_velocity.distance_to(v.linear_velocity) < .35 and v.linear_velocity.length() < 3.0; b.set_meta("calm", b.get_meta("calm", 0.0) + dt if calm else 0.0)
 			if b.get_meta("calm") > .35: tie(b, v) # sooner than the half second after which a still body falls asleep
 			break
@@ -176,39 +176,52 @@ func untie(b: RigidBody3D) -> void:
 
 func bearer(b: Node) -> Vehicle: return b.get_meta("on") if b.has_meta("on") else null # what it rides on
 func space_of(b: RigidBody3D, v: Vehicle) -> AABB: var s := size_of(b); return v.global_transform.affine_inverse() * b.global_transform * AABB(-s / 2, s)
-func on_truck() -> Array: return (props + main.bales).filter(func(b: RigidBody3D) -> bool: return b != R.held and (bearer(b) == main.truck or not b.has_meta("on") and b.global_position.distance_squared_to(main.truck.global_position) < 16 and BED.truck.has_point(main.truck.to_local(b.global_position))))
-func taken() -> Array: return on_truck().map(space_of.bind(main.truck)) + R.stalls()
-func gap(s: Vector3, B: Array) -> Variant: # the lowest free place in the bed, front first; null when full
-	var best: Variant = null; var score := 1e9
+func lorry(p: Variant = null) -> Vehicle: # the pickup or the box truck, whichever is nearer to you or to a place
+	var best: Vehicle = main.truck; var o: Vector3 = main.focus() if p == null else p
+	for v: Vehicle in main.fleet: if FLOOR.has(v.kind) and Vector2(v.global_position.x - o.x, v.global_position.z - o.z).length() < Vector2(best.global_position.x - o.x, best.global_position.z - o.z).length(): best = v
+	return best
+func on_truck(v: Vehicle = lorry()) -> Array: return (props + main.bales).filter(func(b: RigidBody3D) -> bool: return b != R.held and (bearer(b) == v or not b.has_meta("on") and b.global_position.distance_squared_to(v.global_position) < 26 and BED[v.kind].has_point(v.to_local(b.global_position))))
+func taken(v: Vehicle = lorry()) -> Array: return on_truck(v).map(space_of.bind(v)) + (R.stalls() if v == main.truck else [])
+func last_in(v: Vehicle) -> RigidBody3D: # the thing nearest the door, off the top of its stack
+	var best: RigidBody3D = null; var s := 1e9
+	for b: RigidBody3D in on_truck(v): var q := space_of(b, v); var t := q.position.z - q.end.y * .5; if t < s: s = t; best = b
+	return best
+func gap(s: Vector3, B: Array, kind := "truck") -> Variant: # the lowest free place in the bed, front first; null when full
+	var best: Variant = null; var score := 1e9; var fl: AABB = FLOOR[kind]; var st := .1 if kind == "truck" else .21
 	for yaw: float in [0.0, PI / 2]:
-		var w := s if yaw == 0.0 else Vector3(s.z, s.y, s.x); if w.x > FLOOR.size.x or w.z > FLOOR.size.z: continue
-		var nx := maxi(1, ceili((FLOOR.size.x - w.x) / .1)); var nz := maxi(1, ceili((FLOOR.size.z - w.z) / .1))
+		var w := s if yaw == 0.0 else Vector3(s.z, s.y, s.x); if w.x > fl.size.x or w.z > fl.size.z: continue
+		var nx := maxi(1, ceili((fl.size.x - w.x) / st)); var nz := maxi(1, ceili((fl.size.z - w.z) / st))
 		for ix in nx + 1:
 			for iz in nz + 1:
-				var x := lerpf(FLOOR.position.x + w.x / 2, FLOOR.end.x - w.x / 2, ix / float(nx)); var z := lerpf(FLOOR.end.z - w.z / 2, FLOOR.position.z + w.z / 2, iz / float(nz)); var r := Rect2(x - w.x / 2 + .012, z - w.z / 2 + .012, w.x - .024, w.z - .024); var y := FLOOR.position.y
+				var x := lerpf(fl.position.x + w.x / 2, fl.end.x - w.x / 2, ix / float(nx)); var z := lerpf(fl.end.z - w.z / 2, fl.position.z + w.z / 2, iz / float(nz)); var r := Rect2(x - w.x / 2 + .012, z - w.z / 2 + .012, w.x - .024, w.z - .024); var y := fl.position.y
 				for b: AABB in B: if r.intersects(Rect2(b.position.x, b.position.z, b.size.x, b.size.z)): y = maxf(y, b.end.y)
-				if y + w.y > FLOOR.position.y + 1.0 or y * 10.0 - z + (x + .8) * .2 >= score: continue
-				if y > FLOOR.position.y + .03: # it has to rest on something
+				if y + w.y > fl.end.y or y * 10.0 - z + (x + .8) * .2 >= score: continue
+				if y > fl.position.y + .03: # it has to rest on something
 					var under := 0.0; for b: AABB in B: if absf(b.end.y - y) < .03: under += r.intersection(Rect2(b.position.x, b.position.z, b.size.x, b.size.z)).get_area()
 					if under < r.get_area() * .6: continue
 				score = y * 10.0 - z + (x + .8) * .2; best = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, y + w.y / 2 + .004, z))
 	return best
-func space(k: String) -> int: # how many more of these fit
-	var B := taken(); var s: Vector3 = ITEM[k].size; var n := 0
-	while n < 12:
-		var x: Variant = gap(s, B)
+var fits := {}
+func space(k: String, v: Vehicle = lorry()) -> int: # how many more of these fit; asked every frame, so the answer is kept until the load changes
+	var B := taken(v); var id := hash([k, v.kind, B]); if fits.has(id): return fits[id]
+	var s: Vector3 = ITEM[k].size; var n := 0
+	while n < (12 if v == main.truck else 40):
+		var x: Variant = gap(s, B, v.kind)
 		if x == null: break
 		B.append((x as Transform3D) * AABB(-s / 2, s)); n += 1
-	return n
-func stow(b: RigidBody3D) -> bool: # onto the pickup, in the first free place
-	var x: Variant = gap(size_of(b), taken()); if x == null: return false
-	b.global_transform = main.truck.global_transform * (x as Transform3D); tie(b, main.truck); b.reset_physics_interpolation(); return true
+	if fits.size() > 60: fits.clear()
+	fits[id] = n; return n
+func stow(b: RigidBody3D, v: Vehicle = lorry()) -> bool: # aboard, in the first free place
+	var x: Variant = gap(size_of(b), taken(v), v.kind); if x == null: return false
+	b.global_transform = v.global_transform * (x as Transform3D); tie(b, v); b.reset_physics_interpolation(); return true
 func load_it() -> void:
 	var b := R.held; R.held = null; b.visible = true
 	if stow(b): R.snd("thud")
-	else: R.held = b; R.say("No room left in the bed")
-func sold(k := "planks") -> void: var b := item(k, main.truck.global_transform * Transform3D(Basis(), Vector3(0, 2.5, -1.6))); stow(b)
-func at_bed() -> bool: var o: Vector3 = main.truck.to_local(main.hero.global_position); return absf(main.truck.speed) < .5 and o.z < -.3 and o.distance_to(Vector3(clampf(o.x, -.95, .95), o.y, clampf(o.z, -2.62, -.6))) < 1.3 and absf(o.y) < 2.0
+	else: R.held = b; R.say("No room left in the %s" % ("bed" if lorry() == main.truck else "box"))
+func sold(k := "planks") -> void: var v := lorry(R.STORE); var b := item(k, v.global_transform * Transform3D(Basis(), Vector3(0, 2.4, -1.6))); stow(b, v)
+func at_bed() -> bool:
+	var v := lorry(); if v.kind == "boxtruck": var q: Vector3 = v.to_local(main.hero.global_position); return absf(v.speed) < .5 and absf(q.x) < 1.5 and q.z < -3.4 and q.z > -5.6 and absf(q.y) < 1.5
+	var o: Vector3 = main.truck.to_local(main.hero.global_position); return absf(main.truck.speed) < .5 and o.z < -.3 and o.distance_to(Vector3(clampf(o.x, -.95, .95), o.y, clampf(o.z, -2.62, -.6))) < 1.3 and absf(o.y) < 2.0
 
 # ---- trees
 func tree() -> Dictionary: # the trunk in front of you
@@ -412,6 +425,7 @@ func action() -> Dictionary:
 		if w_ and w_.inside and w_.a[0] in ["coop", "hoghut", "bunk"]: return R.a("Step outside the frame to nail", R.none)
 		if w_: return R.a("Hold to nail planks, %d of %d" % [w_.a[4], FRAME[w_.a[0]]], nail_work.bind(w_), .45).merged({again = 1})
 		if q: return R.a("Hold to nail planks, %s %d of %d" % [PIECE[q.k].name.to_lower(), q.n, PIECE[q.k].n], nail.bind(q), .45).merged({again = 1})
+	if b and at_bed() and lorry().kind == "boxtruck": return R.a("Load it in the box truck", R.none).merged({place = 1, bed = 1, tap = 1})
 	if b: return R.a("Load it on the pickup. Hold to place", R.none).merged({place = 1, bed = 1}) if at_bed() else R.a("Drop. Hold to place", R.none).merged({place = 1})
 	var w := tree() if tool == 1 else {}
 	if w: return R.a("Hold to chop", chop.bind(w), .62).merged({again = 1})
@@ -420,6 +434,7 @@ func action() -> Dictionary:
 	if t: mark(t); return R.a("Hold to take down the %s" % PIECE[t.k].name.to_lower(), wreck.bind(t), 1.1)
 	if tool == 3: var w2 := near_work(); if w2: return R.a("Hold to take down the frame", scrap.bind(w2), 1.1)
 	if tool == 0: var dr := near_piece(func(o: Dictionary) -> bool: return o.has("leaf"), .8); if dr: return R.a("Close the door" if dr.get("open", false) else "Open the door", swing_.bind(dr))
+	if tool == 0 and at_bed() and lorry().kind == "boxtruck": var g := last_in(lorry()); if g: return R.a(label(g).replace("Pick up", "Take out") if g.has_meta("kind") else "Take out a bale", take.bind(g)).merged({node = g.get_child(1)})
 	var r := reach()
 	if r: return R.a(label(r), take.bind(r)).merged({node = r.get_child(1)})
 	return {}
