@@ -38,6 +38,9 @@ func layout() -> void:
 	if panel == "book":
 		rows = main.ranch.book(); var x := s.x / 2 - 470; B["close"] = Rect2(x + 880, 34, 54, 50); for i in rows.size(): B["pin%d" % i] = Rect2(x, 104 + i * 40, 940, 37)
 		B["job"] = Rect2(x + 680, s.y - 86, 260, 50); B["style"] = Rect2(x + 408, s.y - 86, 260, 50); return
+	if panel == "speed":
+		if not Speed.on: B["close"] = Rect2(s.x / 2 + 336, s.y / 2 - 232, 54, 50)
+		return
 	if panel == "plans":
 		var x := s.x / 2 - 600; var y := s.y / 2 - 340; B["close"] = Rect2(x + 1130, y + 14, 54, 50); var i := 0
 		for k: String in Wood.PIECE: B["plan:" + k] = Rect2(x + 28 + (i % 3) * 190, y + 118 + (i / 3) * 182, 178, 170); i += 1
@@ -48,7 +51,7 @@ func layout() -> void:
 		if not touching:
 			var o := Vector2(s.x / 2 - 260, s.y / 2 - 40); for i in 4: B["tier%d" % i] = Rect2(o.x + i * 132, o.y - 74, 122, 50)
 			for i in 2: B["rend%d" % i] = Rect2(o.x + i * 264, o.y + 22, 252, 50); B["win%d" % i] = Rect2(o.x + i * 264, o.y + 118, 252, 50); B["sens%d" % i] = Rect2(o.x + 330 + i * 98, o.y + 190, 86, 46)
-			B["close"] = Rect2(s.x / 2 + 236, s.y / 2 - 232, 54, 50); B["quit"] = Rect2(o.x, o.y + 190, 212, 46); return
+			B["close"] = Rect2(s.x / 2 + 236, s.y / 2 - 232, 54, 50); B["quit"] = Rect2(o.x, o.y + 190, 212, 46); B["speed"] = Rect2(o.x, o.y + 250, 516, 46); return
 		B["steer0"] = Rect2(s.x / 2 - 260, s.y / 2 + 46, 252, 56); B["steer1"] = Rect2(s.x / 2 + 4, s.y / 2 + 46, 252, 56); return
 	B["mini"] = Rect2(20, 16, 176, 176); var top := ["book", "market", "map", "swap", "camera", "set"]
 	for i in 6: B[top[i]] = Rect2(s.x - 24 - (6 - i) * 72, 18, 68, 64)
@@ -88,6 +91,7 @@ func tap(n: String) -> void:
 	if n.begins_with("rend"): return
 	if n.begins_with("win"): full = n == "win1"; get_window().mode = Window.MODE_FULLSCREEN if full else Window.MODE_WINDOWED; main.keep("full", full); return
 	if n.begins_with("sens"): sens = clampf(sens + (.15 if n == "sens1" else -.15), .25, 3.0); main.keep("sens", sens); return
+	if n == "speed": var sp := Speed.new(main); main.add_child(sp); sp.run(); return
 	if n == "quit": main.ranch.save_game(); get_tree().quit(); return
 	if n.begins_with("steer"): arrows = n == "steer1"; main.keep("arrows", arrows); return
 	if n.begins_with("pin"): var q: Dictionary = rows[int(n.substr(3))]; main.ranch.pin = {name = q.name, at = q.at}; main.rt = -9.0; main.goalt = -9.0; panel = ""; return
@@ -158,7 +162,7 @@ func _input(e: InputEvent) -> void:
 			KEY_X: tap("cancel")
 			KEY_V: main.ranch.noise()
 			KEY_M: panel = "" if panel == "map" else "map"
-			KEY_ESCAPE: panel = "" if panel != "" else "set"
+			KEY_ESCAPE: if not Speed.on: panel = "" if panel != "" else "set"
 			KEY_C: tap("camera")
 			KEY_TAB:
 				if main.mode == "walk" and panel == "": ring = true; ringv = Vector2.ZERO
@@ -197,7 +201,7 @@ func _process(dt: float) -> void:
 		var want := Input.MOUSE_MODE_VISIBLE if free_mouse() else Input.MOUSE_MODE_CAPTURED
 		if Input.mouse_mode != want: Input.mouse_mode = want
 	pt -= dt
-	if pt < 0 and frames.size() > 60 and main.ranch.started and not main.args.has("shot") and not main.args.has("test"):
+	if pt < 0 and frames.size() > 60 and main.ranch.started and not Speed.on and not main.args.has("shot") and not main.args.has("test"):
 		pt = 1.0; var sm := 0.0
 		for f: float in frames.slice(-60): sm += f
 		main.pace(sm / 60.0 * 1000.0)
@@ -247,6 +251,7 @@ func draw_all(h: Array) -> void:
 	if panel == "set": draw_set()
 	if panel == "book": draw_book()
 	if panel == "plans": draw_plans()
+	if panel == "speed": draw_speed()
 	if ring: draw_ring()
 	if panel == "": draw_needs()
 	if not touching and panel == "": draw_keys()
@@ -284,7 +289,7 @@ func draw_keys() -> void: # what each key does right now, listed at the lower ri
 func draw_act(h: Array) -> void: # one button does the job in front of you; a ring fills while you hold it
 	if not B.has("act") or panel != "": return
 	var a: Dictionary = main.ranch.action(); if a.is_empty(): return
-	var dead: bool = a.act == Callable(main.ranch, "none")
+	var dead: bool = a.act == Callable(main.ranch, "none") and not a.has("place")
 	if not touching: # one line in the middle of the view, with a ring that fills while the key is held
 		var w := (0.0 if dead else 47.0) + f7.get_string_size(a.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x; var p := Vector2(VS.x / 2 - w / 2, VS.y * .64); if dead: txt(a.label, Vector2(VS.x / 2, p.y), 22, DIM, f7); return
 		cap_("E", p, ("   " if a.sec > 0 else "") + a.label, false, true); if a.sec > 0: draw_arc(p + Vector2(19, -1), 29, 0, TAU, 40, Color(0, 0, 0, .35), 5, true); if main.ranch.hold > 0: draw_arc(p + Vector2(19, -1), 29, -PI / 2, -PI / 2 + TAU * main.ranch.hold, 40, GOLD, 5, true)
@@ -348,10 +353,11 @@ func draw_drive(h: Array) -> void:
 	for n: String in ["left", "right"]:
 		if B.has(n): var r: Rect2 = B[n]; plate(r, false, SLATE.lightened(.2) if n in h else SLATE); var c := r.get_center(); var s := -1.0 if n == "left" else 1.0; draw_colored_polygon(PackedVector2Array([c + Vector2(s * 26, 0), c + Vector2(-s * 17, -26), c + Vector2(-s * 17, 26)]), INK)
 func draw_set_pc() -> void:
-	draw_rect(Rect2(Vector2.ZERO, VS), Color(0, 0, 0, .5)); var c := Vector2(VS.x / 2 - 260, VS.y / 2 - 40); plate(Rect2(c.x - 36, c.y - 206, 592, 468), false, Color(.12, .15, .17, .97)); txt("Settings", Vector2(c.x, c.y - 166), 28, INK, f7, -1); Icons.draw(self, "close", B.close.get_center(), 24, INK, 2.6); txt("Graphics", Vector2(c.x, c.y - 96), 18, DIM, null, -1); txt("%sdrawing at %d%%" % [stat + ", " if stat != "" else "", roundi(main.res * 100)], Vector2(c.x + 516, c.y - 96), 18, GOLD, null, 1)
+	draw_rect(Rect2(Vector2.ZERO, VS), Color(0, 0, 0, .5)); var c := Vector2(VS.x / 2 - 260, VS.y / 2 - 40); plate(Rect2(c.x - 36, c.y - 206, 592, 526), false, Color(.12, .15, .17, .97)); txt("Settings", Vector2(c.x, c.y - 166), 28, INK, f7, -1); Icons.draw(self, "close", B.close.get_center(), 24, INK, 2.6); txt("Graphics", Vector2(c.x, c.y - 96), 18, DIM, null, -1); txt("%sdrawing at %d%%" % [stat + ", " if stat != "" else "", roundi(main.res * 100)], Vector2(c.x + 516, c.y - 96), 18, GOLD, null, 1)
 	for i in 4: plate(B["tier%d" % i], main.auto if i == 3 else (main.tier == i and not main.auto)); txt(["Low", "Medium", "High", "Auto: " + ["Low", "Medium", "High"][main.tier] if main.auto else "Auto"][i], B["tier%d" % i].get_center(), 19)
 	txt("Renderer. Changing it reopens the game", Vector2(c.x, c.y + 2), 18, DIM, null, -1); for i in 2: plate(B["rend%d" % i], main.lite == (i == 0)); txt(["Fast (Intel)", "Full (M1 and up)"][i], B["rend%d" % i].get_center(), 21); plate(B["win%d" % i], full == (i == 1)); txt(["Window", "Fullscreen"][i], B["win%d" % i].get_center(), 21); plate(B["sens%d" % i]); txt(["-", "+"][i], B["sens%d" % i].get_center(), 28, INK, f7)
 	txt("Display", Vector2(c.x, c.y + 98), 18, DIM, null, -1); plate(B.quit); txt("Save and quit", B.quit.get_center(), 21); txt("Mouse %d%%" % roundi(sens * 100), Vector2(c.x + 318, c.y + 213), 17, DIM, null, 1)
+	if B.has("speed"): plate(B.speed); txt("Run the speed test, under a minute", B.speed.get_center(), 21)
 func draw_set() -> void:
 	if not touching: draw_set_pc(); return
 	draw_rect(Rect2(Vector2.ZERO, VS), Color(0, 0, 0, .45)); var c := VS / 2; plate(Rect2(c.x - 296, c.y - 190, 592, 336), false, Color(.12, .15, .17, .97)); txt("Settings", Vector2(c.x - 262, c.y - 150), 28, INK, f7, -1); Icons.draw(self, "close", B.close.get_center(), 24, INK, 2.6); txt("Graphics", Vector2(c.x - 260, c.y - 96), 19, DIM, null, -1); txt(stat, Vector2(c.x + 256, c.y - 96), 19, GOLD, null, 1)
@@ -373,6 +379,13 @@ func iso(k: String) -> Array: # a small drawing of a plank piece, made from its 
 			var p := PackedVector2Array(); for e: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1]]: var v: Vector3 = b * (q[1] + bb * (f[0] + f[1] * e[0] + f[2] * e[1])); var o := Vector2(v.x, -v.y); p.append(o); box_ = Rect2(o, Vector2.ZERO) if first else box_.expand(o); first = false
 			l.append([p, Color(.80, .62, .42) * (f[3] * sh), c.z])
 	l.sort_custom(func(a: Array, z: Array) -> bool: return a[2] < z[2]); plan[k] = [l, box_]; return plan[k]
+func draw_speed() -> void:
+	var c := Vector2(VS.x / 2 - 360, VS.y / 2 - 200)
+	if Speed.on: plate(Rect2(VS.x / 2 - 230, 24, 460, 74), false, Color(.12, .15, .17, .94)); txt("Speed test: %s" % Speed.note, Vector2(VS.x / 2, 50), 22, INK, f7); txt("Leave the mouse alone for a moment", Vector2(VS.x / 2, 78), 17, DIM); return
+	draw_rect(Rect2(Vector2.ZERO, VS), Color(0, 0, 0, .5)); plate(Rect2(c.x - 30, c.y - 50, 780, 480), false, Color(.12, .15, .17, .97)); txt("Speed test", c, 28, INK, f7, -1); Icons.draw(self, "close", B.close.get_center(), 24, INK, 2.6); var y := 48.0
+	for i in 4: txt(["Frames a second", "Slowest", "Graphics ms", "Physics ms"][i], Vector2(c.x + 330 + i * 130, c.y + y), 15, DIM, null, 1)
+	for r: Array in Speed.out: y += 40; txt(r[0], Vector2(c.x, c.y + y), 20, INK, null, -1); for i in 4: txt(("%d" if i < 2 else "%.1f") % r[i + 1], Vector2(c.x + 330 + i * 130, c.y + y), 20, GOLD if i == 0 else INK, null, 1)
+	txt("Copied. Paste it into the chat.", Vector2(c.x, c.y + 384), 19, DIM, null, -1)
 func draw_plans() -> void: # the building book: plank pieces on the left, the ranch's own buildings on the right
 	draw_rect(Rect2(Vector2.ZERO, VS), Color(0, 0, 0, .5)); var o := Vector2(VS.x / 2 - 600, VS.y / 2 - 340); plate(Rect2(o, Vector2(1200, 680)), false, Color(.12, .15, .17, .97)); txt("Building book", o + Vector2(30, 40), 30, INK, f7, -1); txt("$%s" % commas(int(main.ranch.S.money)), o + Vector2(1116, 40), 26, GREEN, f7, 1); Icons.draw(self, "close", B.close.get_center(), 24, INK, 2.6); var bp: Vector2 = get_local_mouse_position()
 	txt("Plank pieces. Free to mark out", o + Vector2(30, 92), 18, DIM, null, -1); txt("Ranch buildings. Hardware is paid now, planks are nailed on", o + Vector2(624, 92), 18, DIM, null, -1)

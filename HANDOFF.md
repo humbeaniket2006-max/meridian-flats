@@ -26,6 +26,8 @@ An original 3D open-world US ranch simulator, inspired by the ranch-sim genre. I
 | --- | --- |
 | Open ranch, story, market, milking, cheese, eggs, hunting, vehicles, harvest, saves | Working |
 | Wood and building (0.7) | Working. Carry and hold-to-place, loose cargo that freezes once settled, axe and falling trees, saw bench, planks, nine plank pieces on a 3 m grid, doors, wrecking bar, building book (T), round tool menu (hold Tab), ranch buildings nailed up from planks. All in `wood.gd` |
+| Goods (0.7.1) | Working. Feed sacks, cans of milk and goat milk, egg baskets and boxes of cheese are real things in the same list as planks (`Wood.ITEM`). Tap beside the pickup loads the first free place, hold places by hand. The store and café take what is in town; the phone sells what is at the ranch. Old saves are converted by `unbox()` in `ranch.gd` |
+| Speed test (0.7.1) | Settings, "Run the speed test". Three views and 50, 150, 300 loose boxes, under a minute, result copied to the clipboard. `speed.gd` |
 | Rancher, Wade, cow, horse, pig, sheep, goat, hen, rooster, buck, doe, coyote | New painted models, in the game |
 | Bear | Model ready (`bear`), not used yet. Must be remade before the game is sold, see `docs/LICENCES.md` |
 | Moose, cat | Still the older sculpted models |
@@ -41,7 +43,7 @@ The full plan is in the claude.ai Project "ranch sim": `Roadmap 0.7 to 1.0.md` a
 3. **1.0 Danger and life.** Player health, wolves and bear, horse auction, bees, neighbour jobs, tent, winter, cars on the county road.
 4. **Models still to make:** moose, calf, piglet, chick, wolf, storekeeper, neighbour. `src/tools/colab-models-2.ipynb` is ready to run on a free T4 (one session at a time, there is a daily limit). Clear side pictures of a moose and a storekeeper are in `src/pictures/`. A finished model that already has its own skin goes in as `src/tripo/<name>.npz` and `<name>_skin.jpg`, see `bear()` in `src/fit.py`.
 5. Looks: longer and denser grass near the camera, stronger morning mist.
-6. Ask the owner to play on the Intel Mac with Chrome closed and send a screenshot of Settings. If "drawing at" drops to 50% and it is still slow, add a lighter level below Low.
+6. The owner is asked to run the speed test on the Intel Mac with Chrome closed and paste the result. If "drawing at" drops to 50% and it is still slow, add a lighter level below Low.
 
 Decided: single player only, no dog, no oil, the horse lives in its stable.
 
@@ -50,18 +52,20 @@ Decided: single player only, no dog, no oil, the horse lives in its stable.
 ```
 godot --path .                                              # play
 godot --headless --path . --import                          # after changing models or textures
-godot --headless --path . --fixed-fps 60 -- test=story      # 51 checks
+godot --headless --path . --fixed-fps 60 -- test=story      # 54 checks
 godot --headless --path . --fixed-fps 60 -- test=1 phone    # 38 checks
 godot --headless --path . --fixed-fps 60 -- test=open       # 14 checks
 godot --headless --path . --fixed-fps 60 -- test=wood       # 32 checks: carrying, trees, saw, building
 godot --headless --path . --fixed-fps 60 -- test=save       # 0 checks is normal; then:
-godot --headless --path . --fixed-fps 60 -- test=load       # 2 checks
+godot --headless --path . --fixed-fps 60 -- test=load       # 3 checks
+godot --headless --path . --fixed-fps 60 -- test=goods      # 23 checks: sacks, cans, eggs, boxes, loading, selling, a rollover
+godot --headless --path . --fixed-fps 60 -- test=speed      # 3 checks
 godot --headless --path . --fixed-fps 60 -- test=new        # 4 checks
 ./shot.sh C lite "tier=2"                                   # pictures in /tmp/s (make that folder first)
 ./export.sh Windows macOS                                   # apps in build/
 ```
 
-Picture letters: 0 title, 1 and 2 market, 3 milking, 4 pens, 5 night, 6 storm, 7 build, 8 rifle, 9 cheese and eggs, S screens, C close-ups of people and animals, O open ranch, B barn inside, A all animals, W wood and building, Z tour. The second word is `lite` (Intel look) or `full` (M1 look, very slow without a GPU).
+Picture letters: 0 title, 1 and 2 market, 3 milking, 4 pens, 5 night, 6 storm, 7 build, 8 rifle, 9 cheese and eggs, S screens, C close-ups of people and animals, O open ranch, B barn inside, A all animals, W wood and building, G goods (`only=ui` for the barn and settings alone), Z tour. The second word is `lite` (Intel look) or `full` (M1 look, very slow without a GPU).
 
 ## Files
 
@@ -70,6 +74,7 @@ Picture letters: 0 title, 1 and 2 market, 3 milking, 4 pens, 5 night, 6 storm, 7
 | `main.gd` | World, player, camera, materials, graphics levels |
 | `ranch.gd` | Rules: animals, jobs, clock, weather, trade, open and story modes |
 | `hud.gd` | Screens, menus, touch controls |
+| `speed.gd` | The speed test |
 | `wood.gd` | Loose items, trees, saw, plank buildings, frames of the ranch's own buildings |
 | `vehicle.gd`, `farm.gd`, `rig.gd` | Driving, crops, bones and walking |
 | `test.gd` | Tests and picture viewpoints |
@@ -95,6 +100,9 @@ UniRig was considered for skeletons and not used. The game's own skeleton alread
 ## Rules that save time
 
 - In GDScript, a one-line `if` or `for` followed by an indented line is a parse error.
+- In a one-line `if a: b; c`, everything after the colon belongs to the `if`. In a one-line `while` this can hang the game.
+- `get_meta(name, null)` still prints an error when the entry is missing. Use `has_meta` first.
+- Two chats may work on this repo. Pull before starting and before pushing, and agree which one changes gameplay.
 - Clamp lerp factors. Tests run with large time steps.
 - Harmless in tests: "Basis must be normalized" in `test=open`, and a `create_timer` null error in `test=new`.
 - The Android signing key was never put in this repo and does not move with it. A new account can make a new key. Phones must then uninstall the old app first, which deletes its saves.

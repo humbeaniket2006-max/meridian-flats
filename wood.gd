@@ -4,7 +4,10 @@ const SAW := Vector3(31, 0, 41)
 const G := 3.0 # one grid cell
 const H := 2.7 # one storey
 const F0 := .32 # how far the first floor stands above the ground
-const ITEM := {log = {m = 70.0, size = Vector3(.34, .34, 2.4), name = "log"}, planks = {m = 26.0, size = Vector3(.44, .15, 2.4), name = "planks"}}
+const LONG := 1.7 # logs and planks: as long as fits flat in the pickup
+const ITEM := {log = {m = 50.0, size = Vector3(.34, .34, LONG), name = "log"}, planks = {m = 20.0, size = Vector3(.44, .15, LONG), name = "planks"}, # o: how far the model's origin lies below the middle
+	feed = {m = 23.0, size = Vector3(.40, .22, .66), name = "feed sack", mesh = "sack", o = 0.0}, milk = {m = 26.0, size = Vector3(.36, .67, .36), name = "can of milk", mesh = "can", o = .335}, goatmilk = {m = 26.0, size = Vector3(.36, .67, .36), name = "can of goat milk", mesh = "can", o = .335},
+	eggs = {m = 3.0, size = Vector3(.40, .24, .30), name = "eggs", mesh = "basket", o = .12}, crate = {m = 14.0, size = Vector3(.5, .3, .36), name = "box of cheese", mesh = "crate", o = 0.0}}
 const PIECE := {
 	base = {name = "Foundation", n = 6}, wall = {name = "Wall", n = 5, edge = 1}, door = {name = "Doorway", n = 4, edge = 1}, window = {name = "Window wall", n = 4, edge = 1},
 	floor = {name = "Upper floor", n = 6}, stairs = {name = "Stairs", n = 5}, roof = {name = "Roof slope", n = 6}, gable = {name = "Gable end", n = 3, edge = 1}, rail = {name = "Railing", n = 2, edge = 1}}
@@ -33,23 +36,33 @@ func boxes(parts: Array, tint := Color(.86, .60, .36)) -> ArrayMesh: # [size, ce
 	if v.size(): m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
 	return m
 
-# ---- loose things: logs and bundles of planks
+# ---- loose things: logs, planks, feed sacks, milk cans, egg baskets, boxes of cheese
 func look(k: String, n: int) -> Mesh:
+	if ITEM[k].has("mesh"): return main.mesh(ITEM[k].mesh)
 	var id := k + str(n)
 	if meshes.has(id): return meshes[id]
-	if k == "log": var c := CylinderMesh.new(); c.top_radius = .155; c.bottom_radius = .175; c.height = 2.4; c.radial_segments = 12; c.rings = 1; c.cap_top = false; c.cap_bottom = false; meshes[id] = c
-	else: meshes[id] = boxes(range(n).map(func(i: int) -> Array: return [Vector3(.205, .042, 2.4), Vector3(-.108 + (i % 2) * .216, -.052 + (i / 2) * .050, .015 * ((i * 7) % 3 - 1))]))
+	if k == "log": var c := CylinderMesh.new(); c.top_radius = .155; c.bottom_radius = .175; c.height = LONG; c.radial_segments = 12; c.rings = 1; c.cap_top = false; c.cap_bottom = false; meshes[id] = c
+	else: meshes[id] = boxes(range(n).map(func(i: int) -> Array: return [Vector3(.205, .042, LONG), Vector3(-.108 + (i % 2) * .216, -.052 + (i / 2) * .050, .015 * ((i * 7) % 3 - 1))]))
 	return meshes[id]
 func item(k: String, x: Transform3D, n := 6) -> RigidBody3D:
-	var b := RigidBody3D.new(); var c := CollisionShape3D.new(); c.shape = main.box(ITEM[k].size); b.add_child(c); var m := part(b, look(k, n), main.M.bark if k == "log" else main.M.timber)
+	var b := RigidBody3D.new(); var c := CollisionShape3D.new(); c.shape = main.box(ITEM[k].size); b.add_child(c); var m := part(b, look(k, n), null if ITEM[k].has("mesh") else (main.M.bark if k == "log" else main.M.timber), Vector3(0, -ITEM[k].get("o", 0.0), 0))
+	if k == "goatmilk": var c2 := CylinderMesh.new(); c2.top_radius = .176; c2.bottom_radius = .176; c2.height = .05; c2.radial_segments = 24; c2.cap_top = false; c2.cap_bottom = false; c2.rings = 0; part(m, c2, main.std(Color(.16, .30, .44), .6), Vector3(0, .30, 0)) # a blue band tells it from cow's milk
 	if k == "log":
 		m.rotation.x = PI / 2
-		for d: float in [-1.0, 1.0]: var e := CylinderMesh.new(); e.top_radius = .172; e.bottom_radius = .172; e.height = .012; e.radial_segments = 12; e.rings = 0; part(m, e, main.M.endgrain, Vector3(0, d * 1.198, 0)).scale = Vector3(1, 1, 1) * (1.0 if d < 0 else .90)
-	b.mass = ITEM[k].m; b.angular_damp = 3.0 if k == "log" else 1.2; b.linear_damp = .05; b.set_meta("kind", k); b.set_meta("n", n); b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; b.transform = x; var pm := PhysicsMaterial.new(); pm.friction = .85; b.physics_material_override = pm; add_child(b); props.append(b); return b
-func count(b: RigidBody3D, n: int) -> void: # planks left in a bundle
+		for d: float in [-1.0, 1.0]: var e := CylinderMesh.new(); e.top_radius = .172; e.bottom_radius = .172; e.height = .012; e.radial_segments = 12; e.rings = 0; part(m, e, main.M.endgrain, Vector3(0, d * (LONG / 2 - .002), 0)).scale = Vector3(1, 1, 1) * (1.0 if d < 0 else .90)
+	b.mass = ITEM[k].m; b.angular_damp = 3.0 if k == "log" else 1.2; b.collision_mask = 3; b.linear_damp = .05; b.set_meta("kind", k); b.set_meta("n", n); b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; b.transform = x; var pm := PhysicsMaterial.new(); pm.friction = .85; b.physics_material_override = pm; add_child(b); props.append(b)
+	if k == "eggs": count(b, n)
+	return b
+func count(b: RigidBody3D, n: int) -> void: # planks left in a bundle, eggs in a basket
 	b.set_meta("n", n)
 	if n <= 0: gone(b)
-	else: (b.get_child(1) as MeshInstance3D).mesh = look("planks", n); b.mass = 4.0 + n * 3.7
+	elif b.get_meta("kind") == "eggs": lay(b.get_child(1), n)
+	else: (b.get_child(1) as MeshInstance3D).mesh = look("planks", n); b.mass = 4.0 + n * 2.7
+func lay(bk: Node3D, n: int) -> void: # eggs in a basket; eighteen fill it to the rim
+	var g := RandomNumberGenerator.new(); g.seed = 6
+	for i in 18:
+		if i >= bk.get_child_count(): var q := i % 9; var e: MeshInstance3D = main.inst("egg"); e.position = Vector3((q % 3 - 1) * .075 + (i / 9) * .03, .035 + (i / 9) * .045, (q / 3 - 1) * .058 + g.randf_range(-.006, .006)); e.rotation = Vector3(g.randf_range(-1.4, 1.4), g.randf() * 6.0, 0); e.visibility_range_end = 40.0; bk.add_child(e)
+		(bk.get_child(i) as Node3D).visible = i < n
 func gone(b: RigidBody3D) -> void:
 	if b != R.held: rouse(b.global_position, 2.8)
 	untie(b); props.erase(b); b.queue_free()
@@ -61,17 +74,41 @@ func reach() -> RigidBody3D: # the loose thing in front of you
 		var o := b.global_transform.affine_inverse() * (p + Vector3(0, .7, 0) + f * .6); var s: Vector3 = ITEM[b.get_meta("kind")].size * .5; var d := o.distance_to(o.clamp(-s, s))
 		if d < bd: bd = d; best = b
 	return best
-func label(b: RigidBody3D) -> String: return "Pick up the log" if b.get_meta("kind") == "log" else "Pick up %d plank%s" % [b.get_meta("n"), "" if b.get_meta("n") == 1 else "s"]
+func label(b: RigidBody3D) -> String: var k: String = b.get_meta("kind"); var n: int = b.get_meta("n"); return "Pick up %d plank%s" % [n, "" if n == 1 else "s"] if k == "planks" else ("Pick up the basket, %d egg%s" % [n, "" if n == 1 else "s"] if k == "eggs" else "Pick up the %s" % ITEM[k].name)
+# what there is of each, and where: "ranch", "town", or anywhere
+func in_town(b: Node3D) -> bool: return Vector2(b.global_position.x - 180, b.global_position.z + 116).length() < 60
+func lot(k: String, where := "") -> Array: return props.filter(func(b: RigidBody3D) -> bool: return b.get_meta("kind") == k and (where == "" or in_town(b) == (where == "town")))
+func have(k: String, where := "") -> int: return lot(k, where).reduce(func(s: int, b: RigidBody3D) -> int: return s + (int(b.get_meta("n")) if k == "eggs" else 1), 0)
+func spend(k: String, n: int, where := "") -> void:
+	for b: RigidBody3D in lot(k, where):
+		if n < 1: return
+		var t := mini(n, b.get_meta("n") if k == "eggs" else 1); n -= t; count(b, int(b.get_meta("n")) - t if k == "eggs" else 0)
+func holds(k: String) -> bool: return R.held and R.held.get_meta("kind", "") == k
+func hand(k: String, n := 1) -> void: # straight into the arms, or at your feet when they are full
+	var f: float = main.face; var b := item(k, Transform3D(Basis(Vector3.UP, f), main.hero.global_position + Vector3(sin(f) * .8, .8, cos(f) * .8)), n)
+	if not R.held: R.lift(b)
+func pile(k: String, n: int, at: Vector3) -> void: # rows of three, two deep, then a layer higher
+	var s: Vector3 = ITEM[k].size
+	for i in n:
+		for j in 90:
+			var p := Vector3(at.x + (j % 3) * (s.x + .06), 0, at.z + (j / 3 % 2) * (s.z + .06)); p.y = R.h(p.x, p.z) + s.y * .5 + .02 + (j / 6) * (s.y + .01)
+			if props.all(func(b: RigidBody3D) -> bool: return b.global_position.distance_to(p) > s[s.min_axis_index()] * .85): item(k, Transform3D(Basis(), p)); break
 func carry(b: RigidBody3D) -> void: # where a held thing sits in the arms
-	var f: float = main.face; var k: String = b.get_meta("kind", ""); var up := 1.36 if k == "log" else 1.12
-	b.global_transform = Transform3D(Basis(Vector3.UP, f + (PI / 2 if k != "" else 0.0)), main.hero.global_position + Vector3(sin(f) * (.34 if k == "log" else .46), up, cos(f) * (.34 if k == "log" else .46)))
+	var f: float = main.face; var k: String = b.get_meta("kind", ""); var up := 1.36 if k == "log" else (1.02 if size_of(b).y > .5 else (1.24 if k in ["feed", "crate"] else 1.12))
+	b.global_transform = Transform3D(Basis(Vector3.UP, f + across(b)), main.hero.global_position + Vector3(sin(f) * (.34 if k == "log" else .46), up, cos(f) * (.34 if k == "log" else .46)))
 	if placing: b.global_transform = place_at
+func across(b: RigidBody3D) -> float: var s := size_of(b); return PI / 2 if s.z > s.x else 0.0 # long things lie across the arms
 func size_of(b: RigidBody3D) -> Vector3: return (b.get_child(0) as CollisionShape3D).shape.size
 func aim_place(b: RigidBody3D) -> void: # a spot in front, on the ground, on a stack or in the pickup's bed
 	var y: float = main.cyaw; var o: Vector3 = main.hero.global_position + Vector3(sin(y), 0, cos(y)) * clampf(1.5 - main.pitch * 2.0, 1.1, 2.4); var sp := get_world_3d().direct_space_state; var ry := PhysicsRayQueryParameters3D.create(o + Vector3(0, 2.6, 0), o + Vector3(0, -2.5, 0), 0xffffffff, [main.hero.get_rid(), b.get_rid()]); var hit := sp.intersect_ray(ry)
 	var s := size_of(b); var at: Vector3 = hit.position if hit else Vector3(o.x, R.h(o.x, o.z), o.z); var nrm: Vector3 = hit.normal if hit else Vector3.UP; 
 	if at.y < R.h(o.x, o.z): at.y = R.h(o.x, o.z); nrm = Vector3.UP
-	var bs := Basis(Vector3.UP, snappedf(y + turn * PI / 4 + (PI / 2 if b.has_meta("kind") else 0.0), PI / 12)); var ax := Vector3.UP.cross(nrm)
+	var bs := Basis(Vector3.UP, snappedf(y + turn * PI / 4 + across(b), PI / 12)); var ax := Vector3.UP.cross(nrm)
+	if hit and (hit.collider == main.truck or bearer(hit.collider) == main.truck): # over the bed: square to it, and inside its walls
+		var X: Transform3D = main.truck.global_transform; var w := s; var l := X.affine_inverse() * at; var ry_ := snappedf(y + turn * PI / 2 + across(b) - main.truck.global_rotation.y, PI / 2); if s.x > FLOOR.size.x or s.z > FLOOR.size.x: ry_ = 0.0
+		if absf(sin(ry_)) > .5: w = Vector3(s.z, s.y, s.x)
+		l.x = clampf(l.x, FLOOR.position.x + w.x / 2, FLOOR.end.x - w.x / 2); l.z = clampf(l.z, FLOOR.position.z + w.z / 2, FLOOR.end.z - w.z / 2); ry.from = X * Vector3(l.x, 3.0, l.z); ry.to = X * Vector3(l.x, .3, l.z); hit = sp.intersect_ray(ry)
+		if hit: at = hit.position; nrm = hit.normal; bs = X.basis.orthonormalized() * Basis(Vector3.UP, ry_); ax = Vector3.ZERO
 	if nrm.y > .7 and ax.length() > .001: bs = Basis(ax.normalized(), Vector3.UP.angle_to(nrm)) * bs
 	place_at = Transform3D(bs, at + nrm * (s.y * .5 + .012)); var q := PhysicsShapeQueryParameters3D.new(); q.shape = main.box(s * Vector3(.94, .80, .94)); q.transform = place_at.translated(nrm * .03); q.exclude = [main.hero.get_rid(), b.get_rid(), main.earth.get_rid()]; place_ok = nrm.y > .7 and sp.intersect_shape(q, 1).is_empty() and at.y - main.hero.global_position.y < 1.9
 	(b.get_child(1) as GeometryInstance3D).material_overlay = aqua if place_ok else red
@@ -90,7 +127,8 @@ func hands(dt: float, act: Dictionary, pressed: bool) -> void: # tap to drop, ho
 		if pressed_for > .22: placing = true; aim_place(b)
 	elif pressed_for > 0:
 		var was := placing; var ok := place_ok; unghost(); pressed_for = 0.0
-		if not was: R.drop()
+		if not was and act.has("bed"): load_it()
+		elif not was: R.drop()
 		elif ok: set_down()
 		else: R.say("No room there")
 func unghost() -> void:
@@ -98,7 +136,8 @@ func unghost() -> void:
 	if R.held: (R.held.get_child(1) as GeometryInstance3D).material_overlay = null
 
 # ---- loads in the pickup and trailers: they rest loose, then hold still once settled; a tip or a crash shakes them free
-const BED := {truck = AABB(Vector3(-.95, .9, -2.6), Vector3(1.9, 1.5, 2.3)), stocktrailer = AABB(Vector3(-1.1, .5, -2.1), Vector3(2.2, 2.4, 4.2)), trailer = AABB(Vector3(-1.25, 1.0, -2.7), Vector3(2.5, 2.4, 5.4))}
+const FLOOR := AABB(Vector3(-.79, .72, -2.53), Vector3(1.58, 1.5, 1.86)) # inside the pickup's bed
+const BED := {truck = AABB(Vector3(-.95, .7, -2.6), Vector3(1.9, 1.7, 2.3)), stocktrailer = AABB(Vector3(-1.1, .5, -2.1), Vector3(2.2, 2.4, 4.2)), trailer = AABB(Vector3(-1.25, 1.0, -2.7), Vector3(2.5, 2.4, 5.4))}
 func ride(dt: float) -> void:
 	for b: RigidBody3D in props + main.bales:
 		if not is_instance_valid(b) or b == R.held: continue
@@ -118,21 +157,54 @@ func ride(dt: float) -> void:
 		for v: Vehicle in main.fleet:
 			if not BED.has(v.kind) or b.global_position.distance_squared_to(v.global_position) > 20: continue
 			var calm: bool = BED[v.kind].has_point(v.to_local(b.global_position)) and b.linear_velocity.distance_to(v.linear_velocity) < .35 and v.linear_velocity.length() < 3.0; b.set_meta("calm", b.get_meta("calm", 0.0) + dt if calm else 0.0)
-			if b.get_meta("calm") > .6: tie(b, v)
+			if b.get_meta("calm") > .35: tie(b, v) # sooner than the half second after which a still body falls asleep
 			break
 	if Engine.get_physics_frames() % 6: return
 	for v: Vehicle in main.fleet: if v.linear_velocity.length() > .25: rouse(v.global_position, 6.0)
 func onbed(b: RigidBody3D) -> bool: return main.fleet.any(func(v: Vehicle) -> bool: return BED.has(v.kind) and BED[v.kind].has_point(v.to_local(b.global_position)))
 func rouse(p: Vector3, r: float) -> void: # whatever lies settled near here may move again
 	for b: RigidBody3D in props: if b.has_meta("doze") and b.global_position.distance_to(p) < r: b.remove_meta("doze"); b.set_meta("still", 0.0); b.set_meta("age", 0.0); b.freeze = false; b.sleeping = false
-func tie(b: RigidBody3D, v: Vehicle) -> void: b.freeze = true; b.collision_layer = 0; b.collision_mask = 0; b.reparent(v); b.set_meta("on", v); b.set_meta("lv", v.linear_velocity); b.set_meta("calm", 0.0); v.cargo += b.mass; v.weigh()
+func tie(b: RigidBody3D, v: Vehicle) -> void: b.freeze = true; b.collision_layer = 2; b.collision_mask = 0; b.reparent(v); b.set_meta("on", v); b.set_meta("lv", v.linear_velocity); b.set_meta("calm", 0.0); v.cargo += b.mass; v.weigh()
 func untie(b: RigidBody3D) -> void:
 	if not b.has_meta("on"): return
-	var v: Vehicle = b.get_meta("on"); b.remove_meta("on"); b.reparent(self if b.has_meta("kind") else main); v.cargo = maxf(0, v.cargo - b.mass); v.weigh(); b.freeze = false; b.collision_layer = 1; b.collision_mask = 1; b.reset_physics_interpolation()
+	var v: Vehicle = b.get_meta("on"); var q := space_of(b, v); b.remove_meta("on"); b.reparent(self if b.has_meta("kind") else main); v.cargo = maxf(0, v.cargo - b.mass); v.weigh(); b.freeze = false; b.collision_layer = 1; b.collision_mask = 3; b.linear_velocity = v.linear_velocity; b.reset_physics_interpolation()
+	for o: RigidBody3D in props + main.bales: if bearer(o) == v: var z := space_of(o, v); if z.get_center().y > q.get_center().y + .04 and Rect2(z.position.x, z.position.z, z.size.x, z.size.z).intersects(Rect2(q.position.x, q.position.z, q.size.x, q.size.z)): untie(o) # what stood on it drops
 
-func on_truck() -> Array: return props.filter(func(b: RigidBody3D) -> bool: return b.get_meta("on", null) == main.truck)
-func space() -> int: return 8 - on_truck().size()
-func sold() -> void: var i := on_truck().size(); var b := item("planks", main.truck.global_transform * Transform3D(Basis(), Vector3(.25 if i % 2 else -.25, 1.23 + (i / 2) * .16, -1.45))); tie(b, main.truck)
+func bearer(b: Node) -> Vehicle: return b.get_meta("on") if b.has_meta("on") else null # what it rides on
+func space_of(b: RigidBody3D, v: Vehicle) -> AABB: var s := size_of(b); return v.global_transform.affine_inverse() * b.global_transform * AABB(-s / 2, s)
+func on_truck() -> Array: return (props + main.bales).filter(func(b: RigidBody3D) -> bool: return b != R.held and (bearer(b) == main.truck or not b.has_meta("on") and b.global_position.distance_squared_to(main.truck.global_position) < 16 and BED.truck.has_point(main.truck.to_local(b.global_position))))
+func taken() -> Array: return on_truck().map(space_of.bind(main.truck)) + R.stalls()
+func gap(s: Vector3, B: Array) -> Variant: # the lowest free place in the bed, front first; null when full
+	var best: Variant = null; var score := 1e9
+	for yaw: float in [0.0, PI / 2]:
+		var w := s if yaw == 0.0 else Vector3(s.z, s.y, s.x); if w.x > FLOOR.size.x or w.z > FLOOR.size.z: continue
+		var nx := maxi(1, ceili((FLOOR.size.x - w.x) / .1)); var nz := maxi(1, ceili((FLOOR.size.z - w.z) / .1))
+		for ix in nx + 1:
+			for iz in nz + 1:
+				var x := lerpf(FLOOR.position.x + w.x / 2, FLOOR.end.x - w.x / 2, ix / float(nx)); var z := lerpf(FLOOR.end.z - w.z / 2, FLOOR.position.z + w.z / 2, iz / float(nz)); var r := Rect2(x - w.x / 2 + .012, z - w.z / 2 + .012, w.x - .024, w.z - .024); var y := FLOOR.position.y
+				for b: AABB in B: if r.intersects(Rect2(b.position.x, b.position.z, b.size.x, b.size.z)): y = maxf(y, b.end.y)
+				if y + w.y > FLOOR.position.y + 1.0 or y * 10.0 - z + (x + .8) * .2 >= score: continue
+				if y > FLOOR.position.y + .03: # it has to rest on something
+					var under := 0.0; for b: AABB in B: if absf(b.end.y - y) < .03: under += r.intersection(Rect2(b.position.x, b.position.z, b.size.x, b.size.z)).get_area()
+					if under < r.get_area() * .6: continue
+				score = y * 10.0 - z + (x + .8) * .2; best = Transform3D(Basis(Vector3.UP, yaw), Vector3(x, y + w.y / 2 + .004, z))
+	return best
+func space(k: String) -> int: # how many more of these fit
+	var B := taken(); var s: Vector3 = ITEM[k].size; var n := 0
+	while n < 12:
+		var x: Variant = gap(s, B)
+		if x == null: break
+		B.append((x as Transform3D) * AABB(-s / 2, s)); n += 1
+	return n
+func stow(b: RigidBody3D) -> bool: # onto the pickup, in the first free place
+	var x: Variant = gap(size_of(b), taken()); if x == null: return false
+	b.global_transform = main.truck.global_transform * (x as Transform3D); tie(b, main.truck); b.reset_physics_interpolation(); return true
+func load_it() -> void:
+	var b := R.held; R.held = null; b.visible = true
+	if stow(b): R.snd("thud")
+	else: R.held = b; R.say("No room left in the bed")
+func sold(k := "planks") -> void: var b := item(k, main.truck.global_transform * Transform3D(Basis(), Vector3(0, 2.5, -1.6))); stow(b)
+func at_bed() -> bool: var o: Vector3 = main.truck.to_local(main.hero.global_position); return absf(main.truck.speed) < .5 and o.z < -.3 and o.distance_to(Vector3(clampf(o.x, -.95, .95), o.y, clampf(o.z, -2.62, -.6))) < 1.3 and absf(o.y) < 2.0
 
 # ---- trees
 func tree() -> Dictionary: # the trunk in front of you
@@ -335,7 +407,7 @@ func action() -> Dictionary:
 		if w_ and w_.inside and w_.a[0] in ["coop", "hoghut", "bunk"]: return R.a("Step outside the frame to nail", R.none)
 		if w_: return R.a("Hold to nail planks, %d of %d" % [w_.a[4], FRAME[w_.a[0]]], nail_work.bind(w_), .45).merged({again = 1})
 		if q: return R.a("Hold to nail planks, %s %d of %d" % [PIECE[q.k].name.to_lower(), q.n, PIECE[q.k].n], nail.bind(q), .45).merged({again = 1})
-	if b: return R.a("Drop. Hold to place", R.none).merged({place = 1})
+	if b: return R.a("Load it on the pickup. Hold to place", R.none).merged({place = 1, bed = 1}) if at_bed() else R.a("Drop. Hold to place", R.none).merged({place = 1})
 	var w := tree() if tool == 1 else {}
 	if w: return R.a("Hold to chop", chop.bind(w), .62).merged({again = 1})
 	if tool == 2 and spot: return R.a("Mark out: %s, %d planks" % [PIECE[pick].name.to_lower(), PIECE[pick].n], lay_out)

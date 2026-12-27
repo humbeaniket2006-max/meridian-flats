@@ -135,6 +135,7 @@ func fixed(s: Shape3D, x: Transform3D) -> StaticBody3D: var b := StaticBody3D.ne
 func box(v: Vector3) -> BoxShape3D: var s := BoxShape3D.new(); s.size = v; return s
 func rbody(n: String, s: Shape3D, off: Vector3, x: Transform3D, m: float, frozen := false) -> RigidBody3D:
 	var b := RigidBody3D.new(); var c := CollisionShape3D.new(); c.shape = s; c.position = off; b.add_child(c); b.add_child(inst(n)); b.mass = m; b.freeze = frozen; b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; b.transform = x; b.angular_damp = .8; add_child(b); return b
+const VERSION := "0.7.1"
 func bale(p: Vector3) -> void: var b := rbody("bale", box(Vector3(.95, .42, .5)), Vector3.ZERO, Transform3D(Basis(), p), 22); bales.append(b)
 var spinning: Node3D; var earth: StaticBody3D
 func crowd(g: Mesh, xs: Array, end := 0.0, shadow := true) -> MultiMesh: # many copies, one draw call
@@ -338,10 +339,11 @@ func _process(dt: float) -> void:
 	if not ready_ or args.has("free"): return
 	if not ranch.started: title(); reflect(); return
 	seat(); view(dt); ground(); chevrons(); reflect(); lit(dt)
+var shoulder := 0.0 # 1 while setting something down: closer, and to one side so his back is out of the way
 func view(dt: float) -> void:
 	idle += dt; var foc: Vector3; var dist := 3.6; var up := 1.55; var X := veh.get_global_transform_interpolated(); var inside = view_ == 1 or ranch.rifle; var keep_: Array[RID] = [hero.get_rid()]
 	match mode:
-		"walk": foc = hero.get_global_transform_interpolated().origin; dist = 5.2 if view_ == 2 else 3.6
+		"walk": foc = hero.get_global_transform_interpolated().origin; dist = 5.2 if view_ == 2 else 3.6; shoulder = lerpf(shoulder, 1.0 if ranch.W.placing else 0.0, 1.0 if snap else 1.0 - exp(-dt * 8.0)); dist = lerpf(dist, 2.5, shoulder)
 		"ride":
 			foc = horse.get_global_transform_interpolated().origin; dist = 5.4 + hv * .07 + (2.5 if view_ == 2 else 0.0); up = 2.0
 			if idle > 1.2 and hv > 1.0: cyaw = lerp_angle(cyaw, hyaw, dt * 1.4)
@@ -357,7 +359,7 @@ func view(dt: float) -> void:
 		cam.global_position = eyep; cam.look_at(eyep + d, X.basis.y if mode == "drive" else Vector3.UP); cam.fov = lerpf(cam.fov, 20.0 if ranch.aim else 70.0 + wide * .5, dt * 9.0); man.visible = false; field_eye(); return
 	man.visible = ranch.started and not (mode == "drive" and veh.kind == "truck"); foc.y += up
 	var q := PhysicsRayQueryParameters3D.create(foc, foc - d * (dist + .3), 1, keep_); var h := get_world_3d().direct_space_state.intersect_ray(q); var want := minf(dist, foc.distance_to(h.position) - .3) if h else dist; camd = want if snap or want < camd else lerpf(camd, want, dt * 4.0); snap = false
-	var side := Vector3(-cos(cyaw), 0, sin(cyaw)) * (.35 if mode == "walk" else 0.0); var pos := foc - d * maxf(camd, .7) + side; pos.y = maxf(pos.y, height(pos.x, pos.z) + .3); cam.global_position = pos; cam.look_at(foc + side + d * 3.0); cam.fov = lerpf(cam.fov, 62.0 + wide, dt * 3.0); field_eye()
+	var side := Vector3(-cos(cyaw), 0, sin(cyaw)) * (lerpf(.35, .85, shoulder) if mode == "walk" else 0.0); var pos := foc - d * maxf(camd, .7) + side; pos.y = maxf(pos.y, height(pos.x, pos.z) + .3); cam.global_position = pos; cam.look_at(foc + side + d * 3.0); cam.fov = lerpf(cam.fov, 62.0 + wide, dt * 3.0); field_eye()
 func title() -> void: # slow pass over the yard behind the title
 	var a := time * .035 + 2.2; var c := Vector3(24, 3.2, 6); cam.global_position = c + Vector3(sin(a) * 46, 7.5 + sin(time * .11) * 1.6, cos(a) * 46); cam.global_position.y = maxf(cam.global_position.y, height(cam.global_position.x, cam.global_position.z) + 3); cam.look_at(c); cam.fov = 50; man.visible = false; field_eye(); ground()
 func begin() -> void:
