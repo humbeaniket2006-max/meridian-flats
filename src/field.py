@@ -74,6 +74,24 @@ def sheet(): # wheat as before, then painted corn and sunflower plants, two or t
         for s in (3,9,31): k=cv2.GaussianBlur(np.dstack([c*(al>.02),(al>.02).astype('f4')]),(0,0),s); fill=k[...,:3]/np.maximum(k[...,3:],1e-4); c=np.where(al>.02,c,fill)
         out.append(np.dstack([np.clip(c,0,255),al*255]).astype('u1'))
     cv2.imwrite('tex/crops.png',np.vstack(out+[np.zeros_like(w)]))
-for n in sys.argv[1:] or ('sheet','tools'):
+def cut(name): # a plant picture on plain white or grey -> colour and outline, without the pale rim
+    im=cv2.imread(f'src/pictures/crops/{name}.jpg').astype('f4'); h,w=im.shape[:2]; bg=cv2.resize(cv2.GaussianBlur(cv2.dilate(cv2.resize(im,(192,192*h//w),interpolation=cv2.INTER_AREA),np.ones((9,9))),(0,0),12),(w,h))
+    a=np.clip((np.maximum((bg-im).max(2)-6,(im.max(2)-im.min(2)-10)*1.3)-6)/26,0,1); n,lab,st,_=cv2.connectedComponentsWithStats((a>.4).astype('u1')); a*=cv2.dilate((st[lab,4]*(lab>0)>900).astype('u1'),np.ones((3,3)))
+    n,lab,st,_=cv2.connectedComponentsWithStats((a<.5).astype('u1'),connectivity=4); a[(lab>0)&(st[lab,4]<260)]=1 # shine on a leaf, not sky
+    core=(cv2.erode(a,np.ones((5,5)))>.9).astype('f4'); c=im*core[...,None]; k=core.copy(); out=im.copy(); f1,f2=cv2.GaussianBlur(c,(0,0),3),cv2.GaussianBlur(k,(0,0),3); rim=(core<.5)&(f2>.02); out[rim]=.25*im[rim]+.75*(f1[rim]/f2[rim][:,None]); ys,xs=np.where(a>.5); y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1; return out[y0:y1,x0:x1],cv2.GaussianBlur(a,(0,0),.7)[y0:y1,x0:x1]
+def cell(layers,W=2048,H=1024): # layers from the back: (name, centre 0-1, width 0-1, height 0-1, brightness, mirrored)
+    D=np.zeros((H,W,3),'f4'); A_=np.zeros((H,W),'f4')
+    for n,cx,w,h,b,flip in layers:
+        c,a=cut(n); c,a=(c[:,::-1],a[:,::-1]) if flip else (c,a); w,h=int(w*W),int(h*H); c=cv2.resize(c*a[...,None],(w,h),interpolation=cv2.INTER_AREA); a=cv2.resize(a,(w,h),interpolation=cv2.INTER_AREA); x=int(cx*W-w/2); X0,X1=max(0,x),min(W,x+w); c,a=c[:,X0-x:X1-x],a[:,X0-x:X1-x]; g=np.linspace(1.,.72,h)[:,None,None]
+        D[H-h:,X0:X1]=D[H-h:,X0:X1]*(1-a[...,None])+c*b*g; A_[H-h:,X0:X1]=A_[H-h:,X0:X1]*(1-a)+a
+    c=D/np.maximum(A_[...,None],1e-3)
+    for s in (2,6,20,60): k=cv2.GaussianBlur((A_>.3).astype('f4'),(0,0),s); f=cv2.GaussianBlur(c*(A_>.3)[...,None],(0,0),s)/np.maximum(k,1e-4)[...,None]; c=np.where((A_>.3)[...,None],c,f) if s==2 else np.where((A_>.3)[...,None]|((np.abs(c).sum(2)>1)[...,None]),c,f)
+    return np.dstack([np.clip(c,0,255),A_*255]).astype('u1')
+def photos(): # real pictures wherever there are any, the drawn plants otherwise
+    old=cv2.imread('tex/crops.png',-1); R=[cv2.resize(old[k*old.shape[0]//4:(k+1)*old.shape[0]//4],(2048,1024),interpolation=cv2.INTER_CUBIC) for k in range(4)]; has=lambda n: os.path.exists(f'src/pictures/crops/{n}.jpg')
+    if has('corn_green1'): R[1]=cell([('corn_green1',.42,.92,.90,.50,True),('corn_green1',.60,.86,.95,.68,False),('corn_green1',.50,.98,1.,1.,False)])
+    cv2.imwrite('tex/crops.png',np.vstack(R))
+for n in sys.argv[1:] or ('sheet','photos','tools'):
     if n=='sheet': sheet()
+    elif n=='photos': photos()
     else: cultivator(); drill()
