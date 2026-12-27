@@ -12,22 +12,25 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 | `ranch.gd` | Story, money, time, herd, pens, chores, dairy, market, café, building, weather, hunting, saving |
 | `vehicle.gd` | One physics model for the pickup, tractor, harvester, ATV and both trailers |
 | `wood.gd` | Carrying, loose cargo, felling, saw, building with planks |
+| `dealer.gd`, `radio.gd` | Used machine lot, box truck, paint, three radio stations |
 | `fuel.gd` | Fuel tanks, pump, fuel can, setting vehicles upright, shop hours |
 | `speed.gd` | Speed test, started from Settings |
-| `farm.gd` | Wheat field, cutting, straw, grain tank and pipe |
+| `farm.gd` | The field in four plots: cultivator, seed drill, wheat, corn, sunflower, cutting, grain tank and pipe |
 | `rig.gd` | Walk, trot, canter and people's poses |
 | `hud.gd`, `icons.gd` | Key hints, touch controls, market cards, map, settings |
 | `shaders/` | Ground, grass, wheat, leaves, mountains, sky, water |
 | `src/` | Scripts that generate the models, textures and sounds. Build `thick.so` first: `gcc -O3 -shared -fPIC src/thick.c -o src/thick.so -lm` |
 | `test.gd` | Story playthrough, physics and touch checks, pictures |
 
-Open the folder in Godot 4.8 and press Play. PC keys: WASD, Shift, E to act (hold when asked), J ranch book, Space, F torch or headlights, B market, M map, C view, G rifle, V shout, T building book, hold Tab for tools, Q turn or aim, Enter to skip a message.
+Open the folder in Godot 4.8 and press Play. PC keys: WASD, Shift, E to act (hold when asked), J ranch book, Space, F torch or headlights, B market, M map, C view, G rifle, V shout, T building book, hold Tab for tools, Q turn or aim, N radio, 1 to 4 tools in a vehicle, Enter to skip a message.
 
     godot --headless --path . --fixed-fps 60 -- test=story   # plays all chapters
     godot --headless --path . --fixed-fps 60 -- test=open    # six days of the open ranch
     godot --headless --path . --fixed-fps 60 -- test=wood    # carrying, trees, saw, building
     godot --headless --path . --fixed-fps 60 -- test=goods   # sacks, milk, eggs, loading, selling
     godot --headless --path . --fixed-fps 60 -- test=fuel    # pump, can, upright, shop hours
+    godot --headless --path . --fixed-fps 60 -- test=field   # soil, sowing, growing, cutting
+    godot --headless --path . --fixed-fps 60 -- test=dealer  # box truck, paint, radio
     godot --headless --path . --fixed-fps 60 -- test=young   # calves, piglets, chicks, wildlife
     godot --headless --path . --fixed-fps 60 -- test=1       # physics and touch
     godot --headless --path . --fixed-fps 60 -- test=save    # then test=load: restart check

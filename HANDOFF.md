@@ -33,6 +33,8 @@ An original 3D open-world US ranch simulator, inspired by the ranch-sim genre. I
 | Moose, calf, piglet, chick, wolf, bear, storekeeper, neighbour Walt (0.8.0) | New painted models, in the game. Calves, piglets and chicks are born, stay by a grown one and grow up (`YOUNG`, `looks()`, `grow()` in `ranch.gd`); sows have litters; one bear and three wolves live deep in the timber and run from you |
 | Pickup (0.8.0) | Rebuilt by `src/pickup.py`: two-tone paint, rust (`rust` in `shaders/worn.gdshader`), chrome, fluted headlamps |
 | Fuel, upright, shop hours (0.8.0) | `fuel.gd`. Pump at the store never closes; a five-gallon can is a real thing; Wade brings three gallons if you are stranded; store and café open 7 to 20 with a wait at the door |
+| Field work (0.8.1) | `farm.gd`. Four plots of 124 x 120 m. The field picture holds one cell per half metre: red standing, green straw, blue soil (half worked, full sown), alpha crop (1 wheat, .66 corn, .33 sunflower). `S.plots` is how far each has grown, `S.crops` what is in it. Tools are drawn by `src/field.py`, carried by the tractor, folded when lifted. In the tractor: 3 changes the tool, 1 lowers it, 2 changes the seed. Not done: spreading compost |
+| Box truck, lot, paint, radio (0.8.1) | `dealer.gd`, `radio.gd`, `src/boxtruck.py`, `src/radio.py`. N turns the radio |
 | Cat | Still the older sculpted model |
 
 Never checked on real hardware: frame rate, sound, mouse feel, and how the automatic graphics level behaves. The owner has not reported trying any PC build yet.
@@ -41,7 +43,7 @@ Never checked on real hardware: frame rate, sound, mouse feel, and how the autom
 
 The full plan is in the claude.ai Project "ranch sim": `Roadmap 0.7 to 1.0.md` and `playlist-mechanics-and-build-list.md`. Short form:
 
-1. **0.8 Fields, machines and town.** Cultivate, sow, spread and harvest with the tractor; corn and sunflower; dealer with a box truck; paint; radio; small loans.
+1. **Rest of 0.8.** Spreading compost for a better crop; small loans; paint for buildings.
 2. **0.9 Animals, garden and kitchen.** Males and females as separate animals; health bar; two-key milking; well and granary; horse stats and course; beds and greenhouse; meat and kitchen; café specials; house inside.
 3. **1.0 Danger and life.** Player health, wolves and bear, horse auction, bees, neighbour jobs, tent, winter, cars on the county road.
 4. **Models still to make:** cat, bull, lamb, goat kid, foal, June, Ruth, café cook, auctioneer, a second young rancher; then boar, ram, billy goat, fox, turkey. `src/tools/kaggle-models-3.ipynb` makes all of them by itself on Kaggle (GPU T4 x2, internet on, Save Version, Save & Run All) and leaves `ranch-models-2.zip` in the Output tab. It has not been run yet. Put the `.mesh` and `_views.jpg` files in `src/tripo/`. A finished model that already has its own skin goes in as `src/tripo/<name>.npz` and `<name>_skin.jpg`, see `load()` in `src/fit.py`.
