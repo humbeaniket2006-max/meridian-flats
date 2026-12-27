@@ -4,10 +4,10 @@ class_name Ranch extends Node3D
 static var again := false; static var open_ := 1.0
 var HOUR := 40.0; const SAVE := "user://ranch.json"; const PAST := Rect2(24, 36, 160, 128); const FOREST := Rect2(-60, 250, 350, 240)
 const PEN := {pig = Rect2(78, -14, 20, 16), hen = Rect2(78, 10, 16, 12), fold = Rect2(104, -14, 28, 28)}
-const KIND := {pig = {home = "pig", sp = .7, k = .5, r = .45, name = "hog", slots = 1.0}, hen = {home = "hen", sp = .45, k = .22, r = .18, name = "hen", slots = .25}, rooster = {home = "hen", sp = .5, k = .22, r = .2, name = "rooster", slots = .25}, sheep = {home = "fold", sp = .6, k = .6, r = .42, name = "ewe", slots = 1.0}, goat = {home = "fold", sp = .85, k = .55, r = .34, name = "nanny goat", slots = 1.0}, cat = {home = "", pet = 1, sp = .9, k = .3, r = .15, name = "barn cat", slots = .25}, deer = {home = "", wild = 1, sp = .9, run = 10.5, k = .85, r = .3, hear = 1.0, h = .95, body = .42, lb = 65, name = "deer", tag = "deerTag"}, moose = {home = "", wild = 1, sp = .8, run = 8.5, k = 1.3, r = .5, hear = .8, h = 1.45, body = .72, lb = 380, name = "moose", tag = "mooseTag"}}
+const KIND := {pig = {home = "pig", sp = .7, k = .5, r = .45, name = "hog", slots = 1.0}, hen = {home = "hen", sp = .45, k = .22, r = .18, name = "hen", slots = .25}, rooster = {home = "hen", sp = .5, k = .22, r = .2, name = "rooster", slots = .25}, sheep = {home = "fold", sp = .6, k = .6, r = .42, name = "ewe", slots = 1.0}, goat = {home = "fold", sp = .85, k = .55, r = .34, name = "nanny goat", slots = 1.0}, cat = {home = "", pet = 1, sp = .9, k = .3, r = .15, name = "barn cat", slots = .25}, deer = {home = "", wild = 1, sp = .9, run = 10.5, k = .85, r = .3, hear = 1.0, h = .95, body = .42, lb = 65, name = "deer", tag = "deerTag"}, moose = {home = "", wild = 1, sp = .8, run = 8.5, k = 1.3, r = .5, hear = .8, h = 1.45, body = .72, lb = 380, name = "moose", tag = "mooseTag"}, bear = {home = "", wild = 1, deep = 1, sp = .7, run = 9.5, k = .8, r = .5, hear = .8, h = .65, body = .55, lb = 150, name = "black bear", tag = "bearTag"}, wolf = {home = "", wild = 1, deep = 1, sp = 1.1, run = 11.5, k = .75, r = .35, hear = 1.3, h = .7, body = .45, lb = 40, name = "wolf", tag = "wolfTag"}}
 const POINT := {pigfeed = ["pig", "feed", 80.5, -4.5, "hog trough"], pigwater = ["pig", "water", 80.5, -10.5, "hog water"], henfeed = ["hen", "feed", 80.5, 12.0, "hen feeder"], henwater = ["hen", "water", 80.5, 20.0, "hens' water"], cowwater = ["cow", "water", 62.0, 72.0, "stock tank"], foldwater = ["fold", "water", 106.5, 4.0, "fold trough"]}
 const BUILD := [["fence", "Fence panel", 15, "Four metres of board rail"], ["bunk", "Feed bunk", 160, "Another place to put hay"], ["tank", "Stock tank", 600, "Extra water for the cattle"], ["light", "Yard light", 350, "Comes on at dusk"], ["shelter", "Pole shelter", 2900, "Room for eight more cattle"], ["coop", "Hen house", 780, "Room for ten more hens"], ["hoghut", "Hog hut", 1200, "Room for six more hogs"], ["windpump", "Windpump", 4200, "Fills the stock tank by itself"], ["grainbin", "Grain bin", 6500, "Stores 1,500 more bushels"]]
-const SKINS := {pig = 2, goat = 2, hen = 2} # painted coats each kind has; the rest have one
+const SKINS := {cow = 4, calf = 4, pig = 2, piglet = 2, goat = 2, hen = 2} # painted coats each kind has; the rest have one
 const NAMES := ["Daisy", "Clover", "Juniper", "Maple", "Hazel", "Biscuit", "Prairie", "Willa", "Pepper", "Georgia", "Nell", "Sage", "Birdie", "Opal", "Ruby", "Tansy", "Marnie", "Fern"]
 const BASE := {eggs = 1.5, milk = 24.0, goatmilk = 31.0, cheese = 95.0, wool = 46.0, game = 4.5, muck = 7.0, feed = 12.0}
 const WADE := "Wade Tolliver, foreman"; const JUNE := "June Arroyo, co-op elevator"; const RUTH := "Ruth Pell, Harlan County Bank"
@@ -31,7 +31,7 @@ const STORY := [
 	["The note", [[RUTH, "Ruth Pell, Harlan County Bank. I drove past after the storm. Your fences are standing, which is more than I can say for your neighbours."], [RUTH, "Valley Development Group has offered to buy your note from us. If you pay it first, there's nothing for them to buy. I know which of those I'd prefer."]]],
 	["Yours", [[RUTH, "Paid in full. I'll send the deed out with the mail, and I'll tell Valley Development Group they can stop calling."], [WADE, "Well. You own the ground, the grass and every problem on it. Same time tomorrow, boss?"]]]]
 var pin := {}
-var S := {cut = [], frames = [], free = 0, job = 0, front = 0.0, money = 6500.0, day = 1, hour = 8.0, chapter = 0, step = 0, grain = 0.0, bins = 3, priceG = 6.2, priceC = 2.35, hay = 0.0, note = 25000.0, due = 10, built = [], fence = 0, scared = 0, sold = 0.0, storm = 0.0, inv = {milk = 0, cheese = 0, eggs = 0, feed = 2, muck = 0, game = 0, wool = 0, goatmilk = 0, ammo = 0, deerTag = 0, mooseTag = 0}, rifle = 0, lv = {cowwater = 70.0, pigfeed = 0.0, pigwater = 40.0, henfeed = 0.0, henwater = 40.0, foldwater = 60.0}, eggs = 0.0, vat = 0.0, pour = 0, muck = [], cargo = [], own = [], coops = 1, huts = 1, wild = 0.0, did = {}, grow = 1.0, calf = 40.0, hatch = 40.0, rep = 0, orders = [], mul = {}, was = {}, pack = 0, named = -1, mended = []}
+var S := {cut = [], frames = [], free = 0, job = 0, front = 0.0, money = 6500.0, day = 1, hour = 8.0, chapter = 0, step = 0, grain = 0.0, bins = 3, priceG = 6.2, priceC = 2.35, hay = 0.0, note = 25000.0, due = 10, built = [], fence = 0, scared = 0, sold = 0.0, storm = 0.0, inv = {milk = 0, cheese = 0, eggs = 0, feed = 2, muck = 0, game = 0, wool = 0, goatmilk = 0, ammo = 0, deerTag = 0, mooseTag = 0}, rifle = 0, lv = {cowwater = 70.0, pigfeed = 0.0, pigwater = 40.0, henfeed = 0.0, henwater = 40.0, foldwater = 60.0}, eggs = 0.0, vat = 0.0, pour = 0, muck = [], cargo = [], own = [], coops = 1, huts = 1, wild = 0.0, did = {}, grow = 1.0, calf = 40.0, hatch = 40.0, litter = 72.0, rep = 0, orders = [], mul = {}, was = {}, pack = 0, named = -1, mended = []}
 var main: Node3D; var W: Wood; var cows: Array = []; var stock: Array = []; var coyotes: Array = []; var wade: Rig; var broken: Array = []; var bunks: Array = [Vector3(48, 0, 46), Vector3(54, 0, 46)]; var held: RigidBody3D = null; var hold := 0.0; var holding := ""; var queue: Array = []; var line: Array = []; var linet := 0.0; var fills := {}; var mucks: MultiMesh; var eggs: Array = []; var riders: Array = []; var ghost: Node3D; var ghosti := -1; var ghostry := 0.0; var ghostok := false; var rifle := false; var aim := false; var gun: Node3D; var reload := 0.0; var recoil := 0.0; var milking: Dictionary = {}; var fast := false; var started := false; var rng := RandomNumberGenerator.new(); var rain: GPUParticles3D; var flash := 0.0; var night := 0.0; var nest: MeshInstance3D; var nestopen := false; var slide := 0.0; var basket: MeshInstance3D; var basketed := 0; var bshow := 0.0; var fly := []; var flyer: MeshInstance3D; var inbasket: Array = []; var set_ := {}; var pail: MeshInstance3D; var pailmilk: MeshInstance3D; var jets: Array = []; var aimed: Variant = null; var outline: ShaderMaterial; var damp := 0.0; var lampsn: Array = []; var savet := 20.0; var lit := -9.0; var calm := 0.0; var trees: PackedVector2Array
 func rf(a: float, b: float) -> float: return rng.randf_range(a, b)
 func h(x: float, z: float) -> float: return main.height(x, z)
@@ -104,6 +104,8 @@ func fresh() -> void:
 func wildlife() -> void:
 	while many("deer") < 7: add_stock("deer", {v = 1 if many("deer") % 3 == 0 else 0})
 	while many("moose") < 2: add_stock("moose")
+	if many("bear") < 1: add_stock("bear")
+	var x := rf(20, 200); var z := rf(400, 460); while many("wolf") < 3: add_stock("wolf", {x = x + rf(-5, 5), z = z + rf(-5, 5)})
 func stack(n: int) -> void: # hay in the barn
 	for i in n: main.bale(Vector3(46.6 + (i % 4) * 1.02, h(50, -8) + .24 + (i / 8) * .43, -5.4 + (.56 if i % 8 > 3 else 0.0)))
 # ---- saving
@@ -407,8 +409,8 @@ func new_day() -> void:
 	save_game()
 # ---- herd
 func add_cow(o: Dictionary) -> Dictionary:
-	S.named = (S.named + 1) % NAMES.size(); var v: int = o.get("v", rng.randi() % 3); var r := Rig.new(load("res://models/cow.glb"), main.M["cow%d" % v]); r.position = at3(o.x, o.z); r.rotation.y = rf(0, TAU); add_child(r); var b := AnimatableBody3D.new(); var c := CollisionShape3D.new(); c.shape = main.box(Vector3(.68, 1.1, 1.9)); c.position.y = .95; b.add_child(c); b.sync_to_physics = false; r.add_child(b); main.blob(r, 1.3, 2.9, .5)
-	var q := {r = r, w = o.get("w", rf(1080, 1240)), hunger = o.get("h", rf(.3, .6)), v = v, name = o.get("n", NAMES[S.named]), stray = o.get("s", false), milk = o.get("m", rf(.5, 1.2)), mode = "graze", t = rf(0, 6), go = r.position, sp = 0.0, speed = 0.0, push = 0.0, turn = 0.0}; cows.append(q); return q
+	S.named = (S.named + 1) % NAMES.size(); var v: int = o.get("v", rng.randi() % 3); var lb: float = o.get("w", rf(1080, 1240)); var r := body("cow", v, lb); r.position = at3(o.x, o.z); r.rotation.y = rf(0, TAU); add_child(r); var b := AnimatableBody3D.new(); var c := CollisionShape3D.new(); c.shape = main.box(Vector3(.68, 1.1, 1.9)); c.position.y = .95; b.add_child(c); b.sync_to_physics = false; r.add_child(b); main.blob(r, 1.3, 2.9, .5)
+	var q := {r = r, w = lb, hunger = o.get("h", rf(.3, .6)), v = v, name = o.get("n", NAMES[S.named]), stray = o.get("s", false), milk = o.get("m", rf(.5, 1.2)), mode = "graze", t = rf(0, 6), go = r.position, sp = 0.0, speed = 0.0, push = 0.0, turn = 0.0}; cows.append(q); return q
 func drop_cow(c: Dictionary) -> void: cows.erase(c); main.unblob(c.r); c.r.queue_free()
 func send(c: Dictionary, x: float, z: float, sp: float) -> void: c.go = Vector3(x, 0, z); c.sp = sp
 func herd(c: Dictionary, dt: float) -> void: # flight zone: pressure moves an animal directly away; strays lean toward the gap
@@ -430,7 +432,7 @@ func herd(c: Dictionary, dt: float) -> void: # flight zone: pressure moves an an
 	else: n.x = clampf(n.x, 25.5, 240)
 	for b: Vector3 in bunks: if absf(n.x - b.x) < 2.0 and absf(n.z - b.z) < 1.25: n.z = b.z + signf(n.z - b.z) * 1.25
 	var tq := Vector2(n.x - 62, n.z - 72); if tq.length() < 2.3: tq = tq.normalized() * 2.3; n.x = 62 + tq.x; n.z = 72 + tq.y
-	n.y = h(n.x, n.z); r.position = n; r.graze = lerpf(r.graze, {"graze": 1.0, "eat": .6, "drink": .6}.get(c.mode, 0.0) if c.speed < .25 else 0.0, dt * 1.6); var s := pow(c.w / 1180.0, .333); r.scale = Vector3.ONE * s; if n.distance_to(main.cam.global_position) < 90: r.quad(c.speed, dt, .8 * s, c.turn)
+	n.y = h(n.x, n.z); r.position = n; r.graze = lerpf(r.graze, {"graze": 1.0, "eat": .6, "drink": .6}.get(c.mode, 0.0) if c.speed < .25 else 0.0, dt * 1.6); var s := size("cow", c.w); r.scale = Vector3.ONE * s; if n.distance_to(main.cam.global_position) < 90: r.quad(c.speed, dt, .8 * s, c.turn)
 func think(c: Dictionary, p: Vector3) -> void:
 	if c.stray and Vector2(p.x - 184, p.z - 98).length() < 13: c.mode = "walk"; c.t = 4.0; send(c, 170, 98 + rf(-6, 6), 1.8)
 	elif not c.stray and S.hay > 0 and c.hunger > .25:
@@ -439,8 +441,14 @@ func think(c: Dictionary, p: Vector3) -> void:
 		else: c.mode = "walk"; c.t = 3.0; send(c, b.x + ((i % 5) - 2) * .9, b.z + (1.9 if i % 2 else -1.9), 1.5)
 	elif not c.stray and S.lv.cowwater > 0 and c.mode == "thirst" and Vector2(p.x - 62, p.z - 72).length() < 3.4: c.mode = "drink"; c.t = rf(4, 8); c.sp = 0.0; c.r.rotation.y = lerp_angle(c.r.rotation.y, atan2(62 - p.x, 72 - p.z), .7)
 	elif not c.stray and S.lv.cowwater > 0 and c.mode != "drink" and rng.randf() < .1: var q := rf(0, TAU); c.mode = "thirst"; c.t = 4 + Vector2(p.x - 62, p.z - 72).length() / 1.1; send(c, 62 + cos(q) * 2.7, 72 + sin(q) * 2.7, 1.1)
+	elif not c.stray and young("cow", c.w) and calf_far(c, p): pass
 	elif rng.randf() < .55 or c.mode == "walk": c.mode = "graze"; c.t = rf(5, 14); c.sp = 0.0
 	else: c.mode = "walk"; c.t = rf(5, 9); var y: float = c.r.rotation.y + rf(-1.2, 1.2); var l := rf(6, 18); send(c, clampf(p.x + sin(y) * l, 192 if c.stray else 29, 235 if c.stray else 179), clampf(p.z + cos(y) * l, 48, 158), .85)
+func calf_far(c: Dictionary, p: Vector3) -> bool: # a calf keeps near the closest grown cow
+	var m := cows.filter(func(o: Dictionary) -> bool: return o.w > 850 and not o.stray); if m.is_empty(): return false
+	m.sort_custom(func(a_: Dictionary, b_: Dictionary) -> bool: return a_.r.position.distance_squared_to(p) < b_.r.position.distance_squared_to(p)); var to: Vector3 = m[0].r.position
+	if to.distance_to(p) < 4.5: return false
+	c.mode = "walk"; c.t = 2.5; send(c, to.x + rf(-2, 2), to.z + rf(-2, 2), 1.5); return true
 func walk_to(c: Dictionary, dt: float, turn: float) -> void: # shared by every animal: turn first, then step
 	var r: Rig = c.r; var x: float = c.go.x - r.position.x; var z: float = c.go.z - r.position.z; if x * x + z * z < .3: c.sp = 0.0
 	c.speed = lerpf(c.speed, c.sp, minf(1.0, minf(1.0, dt * 4.0))); c.turn = 0.0; if c.speed < .05: return
@@ -455,15 +463,26 @@ func cap(k: String) -> int:
 		"goat": return 10 - many("sheep")
 		"cow", "calf": return 14 + 8 * S.built.filter(func(b: Array) -> bool: return b[0] == "shelter").size()
 	return 1
-func body(k: String, v: int) -> Rig:
-	var f: String = {"calf": "cow", "deer": "buck" if v else "doe"}.get(k, k); var n := 4 if f == "cow" else int(SKINS.get(f, 1)); return Rig.new(load("res://models/" + f + ".glb"), main.M.get(f + str(v % n), main.M.hide)) # the older models carry their colours themselves
+const YOUNG := {cow = ["calf", 500.0], calf = ["calf", 500.0], pig = ["piglet", 60.0], hen = ["chick", .5]} # its small model, and the weight at which it has grown out of it
+func young(k: String, w: float) -> bool: return YOUNG.has(k) and w > 0 and w < YOUNG[k][1]
+func size(k: String, w: float) -> float:
+	match k:
+		"cow", "calf": return pow(w / 1180.0, .333)
+		"pig": return pow(w / 230.0, .333)
+		"sheep": return .9 + .12 * minf(1.0, w)
+		"hen": return 1.0 if w <= 0 else (.10 + .62 * w if w < .5 else .24 + .76 * w) # hens carry no weight once grown
+	return 1.0
+func looks(k: String, v: int, w: float) -> Array: var f: String = YOUNG[k][0] if young(k, w) else {"calf": "cow", "deer": "buck" if v else "doe"}.get(k, k); return [load("res://models/" + f + ".glb"), main.M.get(f + str(v % int(SKINS.get(f, 1))), main.M.hide)]
+func grow(q: Dictionary, k: String, was: float) -> void: if young(k, was) and not young(k, q.w): q.r.callv("wear", looks(k, q.v, q.w))
+func body(k: String, v: int, w := 0.0) -> Rig: var l := looks(k, v, w); return Rig.new(l[0], l[1])
 
 func add_stock(k: String, o := {}) -> void:
 	var K: Dictionary = KIND[k]; var v: int = o.get("v", rng.randi() % 2); var x := 0.0; var z := 0.0
 	if K.home != "": var q: Rect2 = PEN[K.home]; x = rf(q.position.x + 2, q.end.x - 2); z = rf(16, 21) if K.home == "hen" else rf(q.position.y + 5, q.end.y - 2)
-	elif K.has("wild"): x = rf(-30, 250); z = rf(270, 465)
+	elif K.has("wild"): x = rf(-30, 250); z = rf(380 if K.has("deep") else 270, 465)
 	else: x = rf(40, 45); z = rf(6, 10)
-	var r := body(k, v); r.position = at3(x, z); r.rotation.y = rf(0, TAU); add_child(r); main.blob(r, K.k * 1.1, K.k * 2.2, .45); stock.append({kind = k, r = r, w = o.get("w", rf(90, 125) if k == "pig" else 0.0), v = v, t = rf(0, 4), go = r.position, sp = 0.0, speed = 0.0, turn = 0.0, mode = "", eat = 0, dead = 0.0})
+	var lb: float = o.get("w", rf(90, 125) if k == "pig" else 0.0); if o.has("x"): x = o.x; z = o.z
+	var r := body(k, v, lb); r.position = at3(x, z); r.rotation.y = rf(0, TAU); add_child(r); main.blob(r, K.k * 1.1, K.k * 2.2, .45); stock.append({kind = k, r = r, w = lb, v = v, t = rf(0, 4), go = r.position, sp = 0.0, speed = 0.0, turn = 0.0, mode = "", eat = 0, dead = 0.0})
 func remove_stock(q: Dictionary) -> void: stock.erase(q); main.unblob(q.r); q.r.queue_free()
 func bolt(q: Dictionary, from: Vector3) -> void: q.mode = "bolt"; q.eat = 0; q.t = rf(4, 7); var d := Vector3(q.r.position.x - from.x, 0, q.r.position.z - from.z).normalized().rotated(Vector3.UP, rf(-.5, .5)); q.go = Vector3(clampf(q.r.position.x + d.x * 80, -120, 330), 0, clampf(q.r.position.z + d.z * 80, 200, 495)); q.sp = KIND[q.kind].run
 func roam(q: Dictionary, dt: float) -> void:
@@ -482,13 +501,15 @@ func roam(q: Dictionary, dt: float) -> void:
 			q.sp = K.sp * rf(.7, 1.2)
 			if K.home != "": var a_: Rect2 = PEN[K.home]; q.go = Vector3(a_.position.x + 4.5 if rng.randf() < .3 else rf(a_.position.x + 1.2, a_.end.x - 1.2), 0, rf(15.6, a_.end.y - 1) if K.home == "hen" else rf(a_.position.y + 5, a_.end.y - 1))
 			elif q.kind == "cat": q.go = Vector3(rf(43, 57), 0, rf(3, 13))
-			else: q.go = Vector3(clampf(p.x + rf(-26, 26), -55, 280), 0, clampf(p.z + rf(-26, 26), 225, 482))
+			else: q.go = Vector3(clampf(p.x + rf(-26, 26), -55, 280), 0, clampf(p.z + rf(-26, 26), 340 if K.has("deep") else 225, 482))
+			var lead: bool = young(q.kind, q.w) or (q.kind == "wolf" and stock.filter(func(o: Dictionary) -> bool: return o.kind == "wolf")[0] != q) # young ones stay by a grown one, wolves by their leader
+			if lead: for o: Dictionary in stock: if o != q and o.kind == q.kind and not young(o.kind, o.w): var gap := 4.0 if q.kind == "wolf" else .9; q.go = o.r.position + Vector3(rf(-gap, gap), 0, rf(-gap, gap)); q.sp = K.sp * 1.4; q.t = rf(1.5, 4); break
 	walk_to(q, dt, 6.0 if q.mode == "bolt" else 3.2); p = r.position
 	if K.has("wild") and far < 120: for t: Vector2 in trees: var e := Vector2(p.x, p.z) - t; if e.length_squared() < .81: e = e.normalized() * .9; p.x = t.x + e.x; p.z = t.y + e.y
 	if K.home != "":
 		for b: Dictionary in stock: var e := Vector2(p.x - b.r.position.x, p.z - b.r.position.z); var l := e.length(); if b != q and b.kind == q.kind and l < K.r * 2 and l > .001: p.x += e.x / l * (K.r * 2 - l) * .5; p.z += e.y / l * (K.r * 2 - l) * .5
 		var a_: Rect2 = PEN[K.home]; p.x = clampf(p.x, a_.position.x + .7, a_.end.x - .7); p.z = clampf(p.z, 15.2 if K.home == "hen" else a_.position.y + .7, a_.end.y - .7)
-	p.y = maxf(h(p.x, p.z), -4.6); r.position = p; var peck = q.eat and q.speed < .1; r.graze = lerpf(r.graze, (1.1 + .3 * signf(sin(main.time * 9 + r.t)) if K.home == "hen" else (.35 if q.kind == "pig" else .85)) if peck else 0.0, minf(1.0, dt * (14.0 if K.home == "hen" else 2.0))); r.scale = Vector3.ONE * (.9 + .12 * minf(1.0, q.w) if q.kind == "sheep" else (pow(q.w / 230.0, .333) if q.kind == "pig" else 1.0)); if far < 120: r.quad(q.speed, dt, K.k, q.turn)
+	p.y = maxf(h(p.x, p.z), -4.6); r.position = p; var peck = q.eat and q.speed < .1; r.graze = lerpf(r.graze, (1.1 + .3 * signf(sin(main.time * 9 + r.t)) if K.home == "hen" else (.35 if q.kind == "pig" else .85)) if peck else 0.0, minf(1.0, dt * (14.0 if K.home == "hen" else 2.0))); var s := size(q.kind, q.w); r.scale = Vector3.ONE * s; if far < 120: r.quad(q.speed, dt, K.k * minf(1.0, s), q.turn)
 func add_muck(x: float, z: float) -> void: if S.muck.size() < 36: S.muck.append([snappedf(x, .1), snappedf(z, .1)]); draw_muck()
 func draw_muck() -> void:
 	for i in S.muck.size(): var m: Array = S.muck[i]; mucks.set_instance_transform(i, Transform3D(Basis(Vector3.UP, m[0] * 7).scaled(Vector3.ONE * (.9 + fposmod(m[1] * 13, 1) * .4)), at3(m[0], m[1])))
@@ -498,16 +519,24 @@ func tick(dt: float) -> void: # everything that happens per game hour
 	var hr := dt / HOUR; var L: Dictionary = S.lv; var pigs := many("pig"); var hens := many("hen"); S.grow = minf(1.0, S.grow + hr / 36)
 	var pumps: float = 1 + S.built.filter(func(b: Array) -> bool: return b[0] == "windpump").size() + S.built.filter(func(b: Array) -> bool: return b[0] == "tank").size() * .5; L.cowwater = clampf(L.cowwater + hr * (1.6 * pumps - cows.size() * .34), 0, 100)
 	for c: Dictionary in cows:
-		if c.w < 1150 and c.hunger < .8: c.w += hr * 2.4
+		if c.w < 1150 and c.hunger < .8: var was: float = c.w; c.w += hr * 2.4; grow(c, "cow", was)
 		if not c.stray and c.w > 850 and L.cowwater > 0 and c.hunger < .95: c.milk = minf(1.5, c.milk + hr / 20.0)
 	if cows.size() < cap("cow") and S.hay + L.cowwater > 20: S.calf -= hr; if S.calf < 0: S.calf = 60.0; var m := cows.filter(func(c: Dictionary) -> bool: return c.w > 900 and not c.stray); if m.size(): var c := add_cow({w = 95.0, h = .3, v = mini(m[0].v, 2), m = 0.0, x = m[0].r.position.x + 1.5, z = m[0].r.position.z}); say("%s had a calf. Say hello to %s" % [m[0].name, c.name]); snd("chime")
 	var pig_ok: bool = L.pigfeed > 0 and L.pigwater > 0; var hen_ok: bool = L.henfeed > 0 and L.henwater > 0; var fold: int = many("sheep") + many("goat")
 	for q: Dictionary in stock:
-		if q.kind == "pig": q.w = clampf(q.w + hr * (2.1 * clean("pig") if pig_ok else -.5), 70, 290)
+		var was: float = q.w
+		if q.kind == "pig": q.w = clampf(q.w + hr * (2.1 * clean("pig") if pig_ok else -.5), minf(q.w, 70), 290)
+		elif q.kind == "hen" and q.w > 0 and hen_ok: q.w = q.w + hr / 48.0 if q.w < 1.0 else 0.0
 		elif KIND[q.kind].home == "fold" and L.foldwater > 0: q.w = minf(1.4, q.w + hr / (34.0 if q.kind == "sheep" else 18.0) * clean("fold"))
+		grow(q, q.kind, was)
 		if KIND[q.kind].home != "" and rng.randf() < hr * (.16 if q.kind == "pig" else (.05 if KIND[q.kind].home == "fold" else .035)): add_muck(q.r.position.x, q.r.position.z)
-	L.pigfeed = maxf(0, L.pigfeed - hr * (2.0 + pigs * .9 if S.free and pigs else pigs * .9)); L.pigwater = maxf(0, L.pigwater - hr * (2.0 + pigs * .8 if S.free and pigs else pigs * .8)); L.henfeed = maxf(0, L.henfeed - hr * (2.0 + hens * .35 if S.free and hens else hens * .35)); L.henwater = maxf(0, L.henwater - hr * (2.0 + hens * .3 if S.free and hens else hens * .3)); L.foldwater = maxf(0, L.foldwater - hr * fold * .5); if hen_ok: S.eggs = minf(hens * 2.0, S.eggs + hr * hens / 20.0 * clean("hen") * (lay() if S.free else 1.0))
-	if hen_ok and many("rooster") and hens < cap("hen"): S.hatch -= hr; if S.hatch < 0: S.hatch = 40.0; add_stock("hen"); say("A chick hatched and joined the flock")
+	L.pigfeed = maxf(0, L.pigfeed - hr * (2.0 + pigs * .9 if S.free and pigs else pigs * .9)); L.pigwater = maxf(0, L.pigwater - hr * (2.0 + pigs * .8 if S.free and pigs else pigs * .8)); L.henfeed = maxf(0, L.henfeed - hr * (2.0 + hens * .35 if S.free and hens else hens * .35)); L.henwater = maxf(0, L.henwater - hr * (2.0 + hens * .3 if S.free and hens else hens * .3)); L.foldwater = maxf(0, L.foldwater - hr * fold * .5); if hen_ok: var lays := stock.filter(func(q: Dictionary) -> bool: return q.kind == "hen" and q.w <= 0).size(); S.eggs = minf(maxf(S.eggs, lays * 2.0), S.eggs + hr * lays / 20.0 * clean("hen") * (lay() if S.free else 1.0))
+	if pig_ok and pigs > 1 and pigs < cap("pig"): S.litter -= hr
+	if S.litter < 0:
+		S.litter = 96.0; var sow := nearest(stock, func(q: Dictionary) -> bool: return q.kind == "pig" and q.w > 180); var n := mini(2 + rng.randi() % 3, cap("pig") - pigs)
+		if sow: for i in n: add_stock("pig", {w = rf(11, 14), v = sow.v, x = sow.r.position.x + rf(-.6, .6), z = sow.r.position.z + rf(-.6, .6)})
+		if sow: say("%d piglets were born" % n if n > 1 else "A piglet was born"); snd("chime")
+	if hen_ok and many("rooster") and hens < cap("hen"): S.hatch -= hr; if S.hatch < 0: S.hatch = 40.0; var hen := nearest(stock, func(q: Dictionary) -> bool: return q.kind == "hen" and q.w <= 0); add_stock("hen", {w = .15, x = hen.r.position.x + .4, z = hen.r.position.z + .2} if hen else {w = .15}); say("A chick hatched. It will follow the hens")
 	if S.vat > 0: S.vat -= hr; if S.vat <= 0: S.vat = -1.0; if not S.free: say("The cheese is ready in the barn"); snd("chime")
 	if S.wild > 0: S.wild -= hr; if S.wild <= 0: wildlife()
 	for id: String in fills: var m: MeshInstance3D = fills[id]; m.position.y = h(m.position.x, m.position.z) + (.16 + L[id] * .0048 if id == "cowwater" else .13 + L[id] * .0026); m.visible = L[id] > 1
@@ -546,7 +575,7 @@ func shoot() -> void:
 	if best:
 		var K: Dictionary = KIND[best.kind]
 		best.dead = .001
-		if S.inv[K.tag] > 0: S.inv[K.tag] -= 1; say("Clean shot. One %s tag used" % K.name)
+		if S.inv.get(K.tag, 0) > 0: S.inv[K.tag] -= 1; say("Clean shot. One %s tag used" % K.name)
 		else: pay(-400); say("No %s tag. The warden fined you $400" % K.name)
 # ---- hauling animals and boxes
 func live(c: Dictionary) -> bool: return not c.has("sell")
@@ -583,9 +612,9 @@ func draw_cargo() -> void:
 	for r: Node in riders: r.queue_free()
 	riders.clear(); var big := 0; var on_ := aboard(); var at := seats(on_); var i := 0; var kg: float = on_.reduce(func(t: float, k: String) -> float: return t + slots(k) * 150.0, 0.0)
 	for c: Dictionary in S.cargo:
-		var r := body(c.k, c.get("v", 0))
+		var r := body(c.k, c.get("v", 0), c.get("w", 0.0))
 		if c.k == "cow": r.scale = Vector3.ONE * .92; r.position = Vector3(.48 if big % 2 else -.48, .66, -.7 if big > 1 else .95); big += 1; main.stocktrailer.add_child(r)
-		else: var p: Vector2 = at[i] if at[i] != null else Vector2(0, -1.6); i += 1; r.scale = Vector3.ONE * (pow(c.w / 1180.0, .333) if c.k == "calf" else (pow(c.w / 230.0, .333) if c.k == "pig" else 1.0)); r.position = Vector3(p.x, .73, p.y); main.truck.add_child(r)
+		else: var p: Vector2 = at[i] if at[i] != null else Vector2(0, -1.6); i += 1; r.scale = Vector3.ONE * size(c.k, c.get("w", 0.0)); r.position = Vector3(p.x, .73, p.y); main.truck.add_child(r)
 		r.quad(0, .01); riders.append(r)
 	for b: RigidBody3D in W.props + main.bales: if W.bearer(b) == main.truck: kg += b.mass
 	main.truck.cargo = kg; main.truck.weigh(); main.stocktrailer.cargo = big * 540.0; main.stocktrailer.weigh()

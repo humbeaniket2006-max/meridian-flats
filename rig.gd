@@ -1,8 +1,11 @@
 class_name Rig extends Node3D
 ## One skinned animal or person: bones are driven by ground speed, so feet match the ground at any pace.
 var sk: Skeleton3D; var b := {}; var rest := {}; var ph := 0.0; var graze := 0.0; var look := 0.0; var t := randf() * 9.0; var mesh: MeshInstance3D; var tw := 0.0
-func _init(scene: PackedScene, mat: Material) -> void:
-	var s := scene.instantiate(); add_child(s); sk = s.find_children("*", "Skeleton3D", true, false)[0]; mesh = s.find_children("*", "MeshInstance3D", true, false)[0]; mesh.set_surface_override_material(0, mat)
+var suit: Node
+func _init(scene: PackedScene, mat: Material) -> void: wear(scene, mat)
+func wear(scene: PackedScene, mat: Material) -> void: # called again when a young one grows up
+	if suit: suit.free()
+	suit = scene.instantiate(); add_child(suit); b.clear(); rest.clear(); sk = suit.find_children("*", "Skeleton3D", true, false)[0]; mesh = suit.find_children("*", "MeshInstance3D", true, false)[0]; mesh.set_surface_override_material(0, mat)
 	for i in sk.get_bone_count(): b[sk.get_bone_name(i)] = i; rest[sk.get_bone_name(i)] = sk.get_bone_rest(i).origin
 func rot(n: String, x: float, y := 0.0, z := 0.0) -> void: if b.has(n): sk.set_bone_pose_rotation(b[n], Basis.from_euler(Vector3(x, y, z), EULER_ORDER_XYZ).get_rotation_quaternion())
 func lift(y: float) -> void: sk.set_bone_pose_position(b.body, rest.body + Vector3(0, y, 0))

@@ -17,6 +17,7 @@ func _ready() -> void:
 		if m.args.get("test", "") == "wood": await wood_()
 		if m.args.get("test", "") == "goods": await goods_()
 		if m.args.get("test", "") == "speed": await speed_()
+		if m.args.get("test", "") == "young": await young_()
 		if m.args.get("test", "") == "prof": await prof()
 	get_tree().quit()
 func step(n: int) -> void: # undrawn while playing: the software renderer is slow; needs --fixed-fps
@@ -429,6 +430,21 @@ func goods_() -> void: # sacks, cans, eggs and boxes as real things
 	var under: Array = W.on_truck().filter(func(b: RigidBody3D) -> bool: return b.has_meta("on")); ok("What stood on them came down", under.all(func(b: RigidBody3D) -> bool: return W.space_of(b, m.truck).position.y < 1.2))
 	# a wreck
 	var v: Vehicle = m.truck; v.global_transform = Transform3D(Basis(Vector3.BACK, 1.9), Vector3(60, m.height(60, 60) + 1.6, 60)); v.reset_physics_interpolation(); await step(240); ok("A rollover throws the load off", not W.props.any(func(b: RigidBody3D) -> bool: return b.has_meta("on"))); ok("Nothing fell through the ground", W.props.all(func(b: RigidBody3D) -> bool: return b.global_position.y > m.height(b.global_position.x, b.global_position.z) - .1), str(W.props.filter(func(b: RigidBody3D) -> bool: return b.global_position.y <= m.height(b.global_position.x, b.global_position.z) - .1).map(func(b: RigidBody3D) -> Vector3: return b.global_position)))
+func young_() -> void: # born small, stay by a grown one, grow up; bears and wolves keep to the timber
+	var K: Ranch = m.ranch; var S: Dictionary = K.S; K.started = true; K.style(true); K.line.clear(); K.queue.clear(); S.storm = 0.0; S.hour = 9.0; await step(60)
+	var shape := func(r: Rig) -> String: return r.suit.scene_file_path.get_file()
+	var c := K.add_cow({w = 95.0, h = .9, v = 0, m = 0.0, x = 150.0, z = 140.0}); await step(2); var d0 := func() -> float: return K.cows.filter(func(o: Dictionary) -> bool: return o.w > 850 and not o.stray).map(func(o: Dictionary) -> float: return o.r.position.distance_to(c.r.position)).min()
+	for o: Dictionary in K.cows: if o != c and not o.stray: o.r.position = K.at3(60 + rf_(20), 100 + rf_(20)); o.go = o.r.position
+	var far: float = d0.call(); ok("A calf is a calf", shape.call(c.r) == "calf.glb", shape.call(c.r)); S.lv.cowwater = 0.0; m.hero.global_position = K.at3(20, 20); await step(60 * 80); ok("It walks to a grown cow", far > 40 and d0.call() < 12, "%.0f m, then %.1f m" % [far, d0.call()])
+	c.w = 499.5; c.hunger = 0.0; await step(60 * 90); ok("It grows into a cow", c.w > 500 and shape.call(c.r) == "cow.glb" and c.r.is_inside_tree() and c.r.sk.get_bone_count() > 8, "%.1f lb" % c.w)
+	S.huts = 2; for q: Dictionary in K.stock: if q.kind == "pig": q.w = 230.0
+	S.lv.pigfeed = 100.0; S.lv.pigwater = 100.0; S.litter = .01; var n := K.many("pig"); await step(60 * 4); var small := K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "pig" and q.w < 60); ok("A sow has a litter", small.size() > 1 and K.many("pig") == n + small.size() and shape.call(small[0].r) == "piglet.glb", str(small.size()))
+	await step(60 * 20); var near_ := small.map(func(q: Dictionary) -> float: return K.stock.filter(func(o: Dictionary) -> bool: return o.kind == "pig" and o.w > 60).map(func(o: Dictionary) -> float: return o.r.position.distance_to(q.r.position)).min()); ok("Piglets stay close", near_.max() < 6.0, "%.1f m" % near_.max())
+	small[0].w = 59.99; S.lv.pigfeed = 100.0; await step(60 * 8); ok("A piglet grows into a hog", shape.call(small[0].r) == "pig.glb", "%.2f lb" % small[0].w)
+	K.add_stock("hen"); K.add_stock("hen"); K.add_stock("rooster"); S.lv.henfeed = 100.0; S.lv.henwater = 100.0; S.hatch = .01; await step(60 * 4); var chicks := K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "hen" and q.w > 0); ok("A chick hatches", chicks.size() == 1 and shape.call(chicks[0].r) == "chick.glb")
+	if chicks: chicks[0].w = .499; await step(60 * 6); ok("Then a pullet", shape.call(chicks[0].r) == "hen.glb"); chicks[0].w = .9999; await step(60 * 6); ok("Then a hen that lays", chicks[0].w == 0.0)
+	var wild := K.stock.filter(func(q: Dictionary) -> bool: return q.kind in ["bear", "wolf"]); ok("One bear and three wolves", wild.size() == 4); ok("Deep in the timber", wild.all(func(q: Dictionary) -> bool: return q.r.position.z > 330)); var b: Dictionary = K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "bear")[0]; m.hero.global_position = b.r.position + Vector3(6, .5, 0); await step(60 * 4); ok("The bear runs from you", b.r.position.distance_to(m.hero.global_position) > 20, "%.0f m" % b.r.position.distance_to(m.hero.global_position))
+func rf_(r: float) -> float: return randf_range(-r, r)
 func speed_() -> void:
 	m.ranch.started = true; var q := Speed.new(m); q.fast = .12; m.add_child(q); q.run(); await q.tree_exited; var t: String = DisplayServer.clipboard_get() if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD) else ""; print(t); ok("Speed test finishes with six rows", Speed.out.size() == 6 and not Speed.on and not m.args.has("free")); await step(5); m.hud.layout(); ok("Results stay up until closed", m.hud.panel == "speed" and m.hud.B.has("close"))
 	m.hud.panel = "set"; m.hud.layout(); ok("Settings has the button", m.hud.B.has("speed"))
