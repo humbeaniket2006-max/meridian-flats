@@ -34,7 +34,7 @@ Y=A(Y); X=xs(Y,Zg); seam=np.max([np.exp(-((Zg-s)/.0055)**2) for s in SE],0); sea
 band=((Y>.699)&(Y<.897))[...,None]*1.; C=BLUE*(1-band)+CREAM*band; C=C*(1-seam[...,None])+DARK*seam[...,None]; both(np.stack([X,Y,Zg],-1),C,'car',True)
 lip=[]; # rolled lip and dark well inside each arch
 for q in (1.55,-1.5):
-    a=np.linspace(-.02,np.pi+.02,40)[:,None]; w=np.linspace(0,1,6)[None]; r=R-.022*ss(0,.25,w); y,z=.40+r*np.sin(a),q+r*np.cos(a); both(np.stack([xs(.40+R*np.sin(a)+0*w,q+R*np.cos(a)+0*w)-w*.42,y,z],-1),np.where(w[...,None]<.15,BLUE,DARK)+0*y[...,None],'car')
+    a=np.linspace(-.02,np.pi+.02,40)[:,None]; w=np.linspace(0,1,6)[None]; r=R-.022*ss(0,.25,w); y,z=.40+r*np.sin(a),q+r*np.cos(a); both(np.stack([xs(.40+R*np.sin(a)+0*w,q+R*np.cos(a)+0*w)-w*.42,y,z],-1),np.where(w[...,None]<.15,BLUE,DARK)+0*y[...,None],'car',True)
 # ---------- bed: rolled rail, inner wall, tailgate, front wall
 zb=np.linspace(-2.56,-.625,30)[:,None]; s=A([(.905,1.135),(.900,1.150),(.886,1.158),(.830,1.158),(.812,1.150),(.803,1.130),(.800,1.0),(.800,.86),(.800,.71)]); both(np.stack([s[None,:,0]+0*zb,s[None,:,1]+0*zb,zb+0*s[None,:,0]],-1),BLUE,'car',True)
 for zz,g in ((-.632,False),): x=np.linspace(-.80,.80,30)[:,None]; y=np.linspace(.70,1.15,9)[None]; rib=.008*np.cos(x*30); grid(np.stack([x+0*y,y+0*x,zz+rib+0*y],-1),BLUE,'car',not g)
