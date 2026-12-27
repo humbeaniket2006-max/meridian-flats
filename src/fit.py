@@ -8,7 +8,8 @@ def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 unit=lambda v: v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-12)
 def normals(p,f): n=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]); N=np.zeros_like(p); [np.add.at(N,f[:,k],n) for k in range(3)]; return unit(N)
 def load(n,height,turn,shift=(0,0)):
-    b=open(f'{SRC}{n}.mesh','rb').read(); nv,nf=np.frombuffer(b,'<u4',2); lo,hi=np.frombuffer(b,'<f4',6,8).reshape(2,3).astype(float); v=lo+(hi-lo)*np.frombuffer(b,'<u2',nv*3,32).reshape(-1,3)/65535; f=np.frombuffer(b,'<u4',nf*3,32+nv*6).reshape(-1,3).astype('i8')
+    if os.path.exists(f'{SRC}{n}.npz'): z=np.load(f'{SRC}{n}.npz'); v,f=z['p'].astype(float),z['f'].astype('i8'); nv=len(v); nf=len(f) # a model that came with its own skin
+    else: b=open(f'{SRC}{n}.mesh','rb').read(); nv,nf=np.frombuffer(b,'<u4',2); lo,hi=np.frombuffer(b,'<f4',6,8).reshape(2,3).astype(float); v=lo+(hi-lo)*np.frombuffer(b,'<u2',nv*3,32).reshape(-1,3)/65535; f=np.frombuffer(b,'<u4',nf*3,32+nv*6).reshape(-1,3).astype('i8')
     lab=sp.csgraph.connected_components(sp.csr_matrix((np.ones(nf*2),(np.r_[f[:,0],f[:,1]],np.r_[f[:,1],f[:,2]])),(nv,nv)),False)[1]; f=f[lab[f[:,0]]==np.bincount(lab).argmax()] # one body, no floating crumbs
     e=np.vstack([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]); e=np.vstack([e,e[:,::-1]]); G=sp.csr_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(nv,nv)); G.data[:]=1; G=sp.diags(1/np.maximum(A(G.sum(1)).ravel(),1))@G
     M=A([[0,0,-1.],[0,1,0],[1,0,0]]) if turn else np.eye(3); p=v@M; u=np.unique(f); k=height/np.ptp(p[u,1]); p=p*k; off=A([shift[0],-p[u,1].min(),shift[1]]); return dict(n=n,v=v,f=f,G=G,p=p+off,k=k,M=M,off=off)
@@ -42,6 +43,8 @@ def paint(m,P,N,sets,o): # P, N in the shape's own space; sets: [(pictures, cent
             for u in range(0,len(g),30000):
                 h=g[u:u+30000]; xy=x[h].reshape(-1,1),y[h].reshape(-1,1); c=cv2.remap(im,*xy,cv2.INTER_CUBIC).reshape(-1,3); a=cv2.remap(fg,*xy,cv2.INTER_LINEAR).ravel(); w=f[h]**6*(a+.002)*(lead if k==0 else .8 if k>3 else 1)*fw[h]; C[h]+=c*w[:,None]; W[h]+=w
     ok=W>1e-5; C[ok]/=W[ok,None]; t=cKDTree(P[ok]); d,i=t.query(P[~ok],k=12,workers=-1); w=1/(d+1e-4)**2; C[~ok]=(C[ok][i]*w[...,None]).sum(1)/w.sum(1,keepdims=True); print(f"  {ok.mean():.0%} seen directly"); return C
+def skin(n,P): # colour from the model's own picture, at the nearest point of its surface
+    z=np.load(f'{SRC}{n}.npz'); T=cv2.imread(f'{SRC}{n}_skin.jpg').astype('f4'); v=z['p'].astype(float)[z['f']]; k=np.random.default_rng(1).dirichlet((1,1,1),(len(v),24)); q=(v[:,None]*k[...,None]).sum(2).reshape(-1,3); uv=(z['uv'].astype(float)[:,None]*k[...,None]).sum(2).reshape(-1,2); i=cKDTree(q).query(P,k=3,workers=-1)[1]; x,y=(uv[i]*[T.shape[1]-1,T.shape[0]-1]).round().astype(int).transpose(2,0,1); return T[y,x].mean(1)
 def outlines(m,ims,mid=0.,s=None): # how well each picture's outline matches the shape from each side, to be sure of the directions
     s=s or .5/np.abs(m['v']).max(); v=(m['v'][m['f']].mean(1)-mid)*s; T=[]
     for t,d in [('y',0),('y',90),('y',180),('y',-90)]+[(t,d) for t in 'tb' for d in (0,90,180,270)]:
@@ -67,14 +70,14 @@ def save(name,m,bones,w,skins,faces,size,o=1):
     rest=blend(m['p'])+(s-blend(m['v']))@m['M']*m['k']; ws=blend(w); ws/=ws.sum(1,keepdims=True); qp=m['pose'](rest,ws,blend(m['p0'])); nq=unit(blend(normals(m['pose'](m['p'],w,m['p0']),m['f'])))
     at=xatlas.Atlas(); at.add_mesh(s.astype('f4'),t.astype('u4')); po=xatlas.PackOptions(); po.resolution=size; po.padding=4; po.bilinear=True; co=xatlas.ChartOptions(); co.max_cost=6; at.generate(co,po); vm,tt,uv=at[0]; tt=tt.astype('i8')
     P=np.zeros((size,size,3)); N=np.zeros((size,size,3)); mark=np.full((size,size),-1e9); bake(uv.astype(float)*size,tt,s[vm],size,P,N,unit(blend(normals(m['v'],m['f'])))[vm],mark); ok=mark>-1e8
-    C=paint(m,P[ok],unit(N[ok]),[(pictures(m['n']),0.,.5/np.abs(m['v']).max(),lambda q: np.ones(len(q)),1.6)]+m.get('close',[]),o); X=np.zeros((size,size,3)); X[ok]=P[ok]@m['M']*m['k']+m['off'] # texel place in game metres, unposed
+    C=skin(m['n'],P[ok]) if os.path.exists(SRC+m['n']+'_skin.jpg') else paint(m,P[ok],unit(N[ok]),[(pictures(m['n']),0.,.5/np.abs(m['v']).max(),lambda q: np.ones(len(q)),1.6)]+m.get('close',[]),o); X=np.zeros((size,size,3)); X[ok]=P[ok]@m['M']*m['k']+m['off'] # texel place in game metres, unposed
     T=np.zeros((size,size,3),'f4'); T[ok]=C; from scipy.ndimage import distance_transform_edt as edt; fill=edt(~ok,return_distances=False,return_indices=True)
     for k,fn in skins.items(): r=T.copy(); r[ok]=fn(T[ok][:,::-1].astype(float),X[ok])[:,::-1]; cv2.imwrite(f'tex/{name}{k}.jpg',np.clip(r[fill[0],fill[1]],0,255).astype('u1')[::-1],[1,90])
     z=m.get('shrink',1.); qp=qp/z; bones=[(n,p,A(j)/z) for n,p,j in bones]; si=np.argsort(-ws,axis=1)[:,:4]; sw=np.take_along_axis(ws,si,1); sw/=sw.sum(1,keepdims=True)
     np.savez(f'src/npz/{name}.npz',pos=qp[vm],nor=nq[vm],uv=uv,idx=tt.ravel(),si=si[vm],sw=sw[vm]); json.dump([[n,p,[round(float(x),4) for x in j]] for n,p,j in bones],open(f'src/npz/{name}.json','w')); print(name,len(vm),'vertices',len(tt),'faces',f'{ok.mean():.0%} of texture used',flush=True)
-def unbend(m,curve,mask): # straighten a turned neck: the centre line becomes a straight one, each slice turns with it
+def unbend(m,curve,mask,lock=None): # lock: (which points, how far along) for horns and ears, which turn with the skull; straighten a turned neck: the centre line becomes a straight one, each slice turns with it
     c=A(curve,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]; n=400; l=np.linspace(0,L[-1],n); from scipy.interpolate import PchipInterpolator as I; c=I(L,c)(l); d=np.gradient(c,l,axis=0); th=np.arctan2(d[:,0],d[:,1]); th-=th[0]
-    p=m['p']; q=p[:,[0,2]]; s=np.zeros(len(p)); i=cKDTree(c).query(q)[1]; s=l[i]
+    p=m['p']; q=p[:,[0,2]]; s=np.zeros(len(p)); i=cKDTree(c).query(q)[1]; s=l[i]; s=np.where(lock[0](*p.T),lock[1],s) if lock else s
     for _ in range(60): s=.4*s+.6*(m['G']@s)
     k=mask(*p.T); a=np.interp(s,l,th)*k; c0=np.c_[np.interp(s,l,c[:,0]),np.interp(s,l,c[:,1])]; c1=np.c_[np.full(len(s),c[0,0]),c[0,1]+s]; w=k[:,None]; o=q-c0; ca,sa=np.cos(-a),np.sin(-a); r=np.c_[ca*o[:,0]+sa*o[:,1],-sa*o[:,0]+ca*o[:,1]]
     new=(c0+(c1-c0)*w)+r; m['p']=np.c_[new[:,0],p[:,1],new[:,1]]
@@ -118,30 +121,34 @@ def beast(name,m,J,fy,fk,hy,L,neck,tail,rest,skins,faces,size):
         fx,fz,fh,hz,hk,ho=L[n]; mid=(L['L'][0]+L['R'][0])/2; g=ss(-.05,.05,s*(x-mid)); g=np.where(y<fy-.14,(s*(x-mid)>0)*1.,g); f=g*ss(fy+.06,fy-.14,y)*ss(.27,.17,np.abs(z-fz-.03))*(1-nk)*(z>-.1); k=ss(fk+.07,fk-.07,y); i=B.index('fu'+n); w[:,i]=f*(1-k); w[:,i+1]=f*k
         tx=s*J['fx']; H=A((fx,fy,fz)); K=A((fx,fk,fz)); F=A((fx,.05,fh)); T['fu'+n]=about(np.eye(3),H,(tx,fy,J['fz'])); K2=K+T['fu'+n][1]; T['fl'+n]=about(align(F-K,(0,-1,J['fh']/(fk-.05))),K,K2); P['fu'+n]=A((tx,fy,J['fz'])); P['fl'+n]=K2
         mid=(L['L'][4][0]+L['R'][4][0])/2; g=ss(-.05,.05,s*(x-mid)); g=np.where(y<fy-.1,(s*(x-mid)>0)*1.,g); H=A((s*J['bx'],hy,hz)); K=A(hk); F=A((ho[0],.05,ho[1])); line=np.where(y>K[1],H[2]+(K[2]-H[2])*(H[1]-y)/(H[1]-K[1]),K[2]+(F[2]-K[2])*(K[1]-y)/(K[1]-F[1]))
-        f=g*ss(hy+.04,hy-.30,y)*ss(.30,.18,z-line)*(1-tl)*(z<-.2)*(1-np.exp(-((z-J['ud'])/.13)**2-(x/.13)**2)*(y>.45)); k=ss(K[1]+.08,K[1]-.08,y); i=B.index('bu'+n); w[:,i]=f*(1-k); w[:,i+1]=f*k
+        f=g*ss(hy+.04,hy-.30,y)*ss(.30,.18,z-line)*(1-tl)*(z<m.get('split',-.2))*(1-np.exp(-((z-J['ud'])/.13)**2-(x/.13)**2)*(y>.45)); k=ss(K[1]+.08,K[1]-.08,y); i=B.index('bu'+n); w[:,i]=f*(1-k); w[:,i+1]=f*k
         a,b=A((s*J['bx'],*rest[0])),A((s*J['bx'],*rest[1])); H2=A((s*J['bx'],hy,J['bz'])); T['bu'+n]=about(align(K-H,a-H2),H,H2); K2=T['bu'+n][0]@K+T['bu'+n][1]; T['bl'+n]=about(align(F-K,b-a),K,K2); P['bu'+n]=H2; P['bl'+n]=K2
     w[m.get('fixed',np.zeros(len(p),bool)),1:]=0; w[:,0]=np.clip(1-w[:,1:].sum(1),0,1); w=smooth(m,w,18); tr=[T[b] for b in B]; q=pose(p,w,tr); u=np.unique(m['f']); lo=np.sort(q[u,1])[8]; m['pose']=lambda q,w,p0: pose(q,w,tr)-A([0,lo,0]); m['p0']=np.zeros((len(p),1)); P.update(body=A((0,J['top']*.66,0)),neck=A(J['neck']),head=A(J['head']),tail=A(J['tail']))
     par=dict(zip(B,[None,'body','neck','body','body','fuL','body','buL','body','fuR','body','buR'])); m['w']=w; save(name,m,[(b,par[b],P[b]-(A([0,lo,0]) if b[0] in 'fb' and b!='body' else 0)) for b in B],w,skins,faces,size)
 def feet(m,top): # follow each leg up from the ground: {L: [(y, x, z)], R: ...} for the fore and the hind pair
-    t=trimesh.Trimesh(m['p'],m['f'],process=False); C=[]; h=.05
+    t=trimesh.Trimesh(m['p'],m['f'],process=False); C=[]; h=m.get('foot',.05)
     def cut(y): s=t.section([0,1,0],[0,y,0]); return [c for c in (s.discrete if s is not None else []) if max(np.ptp(c[:,0]),np.ptp(c[:,2]))>.025]
-    c=sorted(cut(h),key=lambda c:-np.ptp(c[:,0])*np.ptp(c[:,2]))[:4]; C=[[(h,*c_[:,[0,2]].mean(0))] for c_ in c]; live=[True]*len(c)
+    c=[]; mid=lambda c: c[:,[0,2]].mean(0)
+    for q in sorted(cut(h),key=lambda c:-np.ptp(c[:,0])*np.ptp(c[:,2])): c+=[q]*all(np.hypot(*(mid(q)-mid(o)))>.1 for o in c) # an inner wall counts as the same leg
+    c=c[:4]; C=[[(h,*c_[:,[0,2]].mean(0))] for c_ in c]; live=[True]*len(c)
     for y in np.arange(h+.03,top,.03):
         S=cut(y)
         for i,l in enumerate(C):
             if not live[i] or not S: continue
-            q=min(S,key=lambda c:np.hypot(*(c[:,[0,2]].mean(0)-A(l[-1][1:])))); d=np.hypot(*(q[:,[0,2]].mean(0)-A(l[-1][1:]))); live[i]=d<.07 and np.ptp(q[:,0])<.36
+            q=min(S,key=lambda c:np.hypot(*(c[:,[0,2]].mean(0)-A(l[-1][1:])))); d=np.hypot(*(q[:,[0,2]].mean(0)-A(l[-1][1:]))); live[i]=d<.11 and np.ptp(q[:,0])<.36
             if live[i]: l.append((y,*q[:,[0,2]].mean(0)))
     C=[A(l) for l in C]; C.sort(key=lambda l:-l[0,2]); return [dict(zip('LR',sorted(p,key=lambda l:-l[0,1]))) for p in (C[:2],C[2:])]
-def animal(name,src,S,skins,faces,size=1024,neck=None,head=None,tail=None,tl=None,old=None,height=None,nk=None): # any four-legged one: fitted enlarged S times, so the cow's distances suit it, onto the skeleton it had
-    J={b:A(j)*S for b,_,j in json.load(open(f'src/npz/{old or name}.json'))}; o=np.load(f'src/npz/{old or name}.npz')['pos']; H=(height or o[:,1].max())*S; m=load(src,H,True); F,B=feet(m,J['buL'][1]*.8); at=lambda l,y,k: np.interp(y,l[:,0],l[:,k]); legs=[l for p in (F,B) for l in p.values()]
+def animal(name,src,S,skins,faces,size=1024,neck=None,head=None,tail=None,tl=None,old=None,height=None,nk=None,fix=None,turn=True,wide=1.): # any four-legged one: fitted enlarged S times, so the cow's distances suit it, onto the skeleton it had
+    J={b:A(j)*S for b,_,j in json.load(open(f'src/npz/{old or name}.json'))}; H=(height or np.load(f'src/npz/{old or name}.npz')['pos'][:,1].max())*S; m=load(src,H,turn)
+    if fix: fix(m)
+    F,B=feet(m,J['buL'][1]*.8); at=lambda l,y,k: np.interp(y,l[:,0],l[:,k]); legs=[l for p in (F,B) for l in p.values()]
     sx=-np.mean([l[-1,1] for l in legs]); sz=(J['fuL'][2]+J['buL'][2])/2-np.mean([l[-1,2] for l in legs]); m['p']+=A([sx,0,sz]); m['off']=m['off']+A([sx,0,sz])
     for l in legs: l[:,1]+=sx; l[:,2]+=sz
     fy,fk,hy,hk=J['fuL'][1],J['flL'][1],J['buL'][1],J['blL'][1]; L={n:(at(F[n],fk,1),at(F[n],fk,2),at(F[n],.05,2),(J['buL'][2]+B[n][-1,2])/2,(at(B[n],hk,1),hk,at(B[n],hk,2)),(at(B[n],.05,1),at(B[n],.05,2))) for n in 'LR'}
-    print(name,'legs',{n:[np.round(q,2).tolist() for q in v] for n,v in L.items()},'reach',[round(float(l[-1,0]),2) for l in legs]); m['shrink']=S
-    nj,hj,tj=(A((0,*neck)) if neck else J['neck']),(A((0,*head)) if head else J['head']),(A((0,*tail)) if tail else J['tail']); ax=hj-nj; n2=ax@ax; al=lambda y,z: ((y-nj[1])*ax[1]+(z-nj[2])*ax[2])/n2
+    print(name,'legs',{n:[np.round(q,2).tolist() for q in v] for n,v in L.items()},'reach',[round(float(l[-1,0]),2) for l in legs]); m['shrink']=S; m['split']=(max(v[5][1] for v in L.values())+min(v[2] for v in L.values()))/2; spot=lambda a,b: A((0,a[0]*S,a[1]*S+sz)) if a else J[b]
+    nj,hj,tj=spot(neck,'neck'),spot(head,'head'),spot(tail,'tail'); ax=hj-nj; n2=ax@ax; T_=(lambda x,y,z: tl(x/S,y/S,(z-sz)/S)) if tl else None; al=lambda y,z: ((y-nj[1])*ax[1]+(z-nj[2])*ax[2])/n2
     j=dict(fx=J['fuL'][0],fz=J['fuL'][2],fh=.03,bx=J['buL'][0],bz=J['buL'][2],ud=-9,top=J['body'][1]/.66,neck=nj,head=hj,tail=tj)
-    beast(name,m,j,fy,fk,hy,L,nk or (lambda x,y,z: (ss(-.25,.55,al(y,z))*(z>nj[2]-.12),ss(.75,1.05,al(y,z)))),tl or (lambda x,y,z: (np.abs(x)<.12)*(z<tj[2]-.02)*(y<tj[1]+.12)*1.),((hk,J['blL'][2]),(.05,J['blL'][2]+.05)),skins,faces,size); return m
+    beast(name,m,j,fy,fk,hy,L,nk or (lambda x,y,z: (ss(.15-.4*wide,.15+.4*wide,al(y,z))*(z>nj[2]-.12*wide**3),ss(.75,1.05,al(y,z)))),T_ or (lambda x,y,z: (np.abs(x)<.12)*(z<tj[2]-.02)*(y<tj[1]+.12)*1.),((hk,J['blL'][2]),(.05,J['blL'][2]+.05)),skins,faces,size); return m
 lum=lambda a: a@A([.3,.55,.15]); sat=lambda a: a.max(1)-a.min(1)
 def cow():
     m=load('cow1',1.6,True,(.32,0)); x,y,z=m['p'].T; relax(m,ss(.16,.10,np.abs(x))*ss(.82,.74,y)*ss(-.80,-.72,z)*ss(.12,.02,z),500) # a smooth belly, then a proper udder
@@ -191,5 +198,56 @@ def hand():
     def wade(a,X): # an older neighbour: oxblood jacket, dark felt hat, grey whiskers
         a=clean(a,X); x,y,z=X.T; l=lum(a)[:,None]; r=np.hypot(x,z); face=(z>.02)&(np.abs(x)<.075)&(y<1.765); hat=((y>1.785)|((y>1.70)&(r>.125)&~face)|((y>1.66)&(sat(a)<62)&(lum(a)>135)&~face))[:,None]*1.; warm=ss(8,22,a[:,0]-a[:,2]); coat=((y>.905)&(y<1.63)&~((np.abs(x)<.060)&(y>1.55)))*warm; coat=np.where((y<1.02)&(np.abs(x)>.2)&(z>.0)&(y<.940),0,coat)[:,None]; a=a*(1-coat)+l/118*A([122,38,30])*coat; return a*(1-hat)+l/190*A([84,62,46])*hat
     save('hand',m,[(b,par[b],A(J[b])-(A([0,lo,0]) if b!='body' else 0)) for b in B],w,{0:wade,1:clean},18000,2048)
+def turned(S,c,z0,z1,y0,lock,arc,side=9): # the head looks to one side in the picture; bring it round to the front
+    return lambda m: unbend(m,A(c)*S,lambda x,y,z: np.maximum(ss(z0*S,z1*S,z)*ss(y0*S,(y0+.08)*S,y),((y>lock*S)|((x>side*S)&(z>z0*S)))*1.),(lambda x,y,z: y>lock*S,arc*S))
+def dull(m,box,k): x,y,z=m['p'].T; a,b,c,d,e,f=box; relax(m,ss(a-.03,a+.03,x)*ss(b+.03,b-.03,x)*(y>c)*ss(d+.03,d-.03,y)*ss(e-.03,e+.03,z)*ss(f+.03,f-.03,z),k)
+def pig():
+    S=2.2; t=turned(S,[(-.10,-.1),(-.10,.08),(-.06,.22),(.03,.36),(.15,.48),(.28,.60)],.06,.26,.36,.78,.42,.16)
+    def fix(m): x,y,z=(m['p']/S).T; b=(np.abs(x+.10)<.09)&(y<.32)&(y>.15)&(z>-.40)&(z<-.18); m['p'][b,1]=.315*S; dull(m,A([-.19,-.01,.1,.36,-.40,-.16])*S,60); t(m)
+    def black(a,X): # a saddleback: dark, with a pale band over the shoulder
+        x,y,z=X.T/S; l=lum(a)[:,None]; w=z+.03*np.sin(9*y+4*x); b=(ss(.02,.05,w)*ss(.24,.21,w))[:,None]; return a*b+(l*.22+14)*A([1.04,1.,.98])*(1-b)
+    animal('pig','pig14',S,{0:lambda a,X: a*.86+lum(a)[:,None]*.14,1:black},9000,height=.95,fix=fix,tail=(.70,-.55),neck=(.60,.22),head=(.66,.42))
+def sheep():
+    S=1.7; t=turned(S,[(-.12,-.1),(-.12,.18),(-.07,.35),(.03,.47),(.15,.555),(.30,.63)],.18,.36,.40,1.09,.42,.24)
+    def fix(m): dull(m,A([-.2,-.02,.2,.41,-.40,-.12])*S,120); t(m)
+    def wool(a,X): y=X[:,1]/S; l=lum(a)[:,None]; k=ss(.36,.44,y)[:,None]*.55; return a*(1-k)+l*A([1.0,.955,.86])*k
+    animal('sheep','sheep11',S,{0:wool},9000,height=1.2,fix=fix,neck=(.68,.26),head=(1.0,.50),tail=(.80,-.58),wide=1.6,tl=lambda x,y,z: (np.abs(x)<.09)*(z<-.60)*(y<.8)*(y>.46)*1.)
+def goat():
+    S=1.75; t=turned(S,[(-.02,-.1),(-.02,.24),(0.,.36),(.06,.46),(.14,.55),(.20,.61)],.22,.38,.62,1.02,.44,.18)
+    def brown(a,X): # a tan coat, darker along the back and down the legs
+        x,y,z=X.T/S; l=lum(a)[:,None]; horn=(ss(1.03,1.06,y)*ss(150,110,lum(a)))[:,None]; k=(1-.45*ss(.80,.98,y)*ss(.35,.25,z)-.4*ss(.36,.24,y))[:,None]; return a*horn+(l*.80+8)*A([.98,.77,.58])*k*(1-horn)
+    animal('goat','goat13',S,{0:lambda a,X: a,1:brown},9000,height=1.2,fix=lambda m: (relax(m,(m['p'][:,1]<.62*S)&(m['p'][:,1]>.12*S),12),t(m)),neck=(.86,.28),head=(1.02,.44),tail=(.88,-.50))
+def deer(name,src,skin,h): # the doe is the buck without his antlers
+    S=1.1; t=turned(S,[(-.13,-.1),(-.13,.28),(-.10,.50),(-.02,.65),(.10,.77),(.28,.92)],.30,.50,.95,1.40,.72,.30)
+    def fix(m):
+        if h<1.7:
+            q=m['p']/S; f=m['f']; cut=q[:,1]>1.495
+            for a,b in ((A([.025,1.42,.745]),A([-.06,1.50,.785])),(A([.118,1.42,.625]),A([.165,1.50,.585]))): k=((q-a)@(b-a)/((b-a)@(b-a))).clip(0,1)[:,None]; cut|=(np.linalg.norm(q-a-k*(b-a),axis=1)<.043)&(q[:,1]>1.40)
+            f=f[~cut[f].any(1)]; m['f']=f; lab=sp.csgraph.connected_components(graph(m),False)[1]; m['f']=f[lab[f[:,0]]==np.bincount(lab[f[:,0]]).argmax()]; cap(m); y=m['p'][:,1]/S; relax(m,(y>1.385)*(np.hypot(q[:,0]-.07,q[:,2]-.69)<.115)*1.,25)
+        t(m)
+    m=animal(name,src,S,{0:skin},9000,old='buck',height=1.9,fix=fix,neck=(1.06,.40),head=(1.32,.66),tail=(1.08,-.56),tl=lambda x,y,z: (np.abs(x-.05)<.07)*(z<-.78)*(y>.64)*1.)
+def buck(): deer('buck','buck11',lambda a,X: a,1.9)
+def doe(): deer('doe','buck11',lambda a,X: a*A([1.06,.97,.88]),1.5)
+def coyote():
+    S=2.0; t=turned(S,[(-.05,-.1),(-.05,.14),(-.01,.28),(.05,.40),(.11,.49),(.165,.56)],.14,.30,.45,.86,.42,.15)
+    animal('coyote','coyote13',S,{0:lambda a,X: a},9000,height=1.0,fix=t,neck=(.66,.24),head=(.80,.40),tail=(.66,-.44),tl=lambda x,y,z: (np.hypot(x-.02,(z+np.interp(y,[.12,.25,.35,.5,.68],[.50,.48,.48,.47,.45]))*.9)<np.interp(y,[.12,.25,.35,.5,.6,.7],[.045,.085,.095,.09,.07,.05]))*(y>.11)*(y<.72)*(z<-.36)*~((x<-.02)&(z>-.495)&(y<.38))*1.)
+def bird(name,src,S,skins,faces,size=1024,neck=None,head=None,tail=None,belly=None,height=None): # two legs, fitted enlarged S times
+    J={b:A(j)*S for b,_,j in json.load(open(f'src/npz/{name}.json'))}; o=np.load(f'src/npz/{name}.npz')['pos']; m=load(src,(height or o[:,1].max())*S,True); t=trimesh.Trimesh(m['p'],m['f'],process=False); knee=J['blL'][1]; hip=J['buL'][1]
+    def legs(y): c=sorted(t.section([0,1,0],[0,y,0]).discrete,key=lambda c:-np.ptp(c[:,0])*np.ptp(c[:,2]))[:2]; return sorted([c_[:,[0,2]].mean(0) for c_ in c],key=lambda q:-q[0])
+    lo,hi=legs(.14),legs(knee); sh=A([-(hi[0][0]+hi[1][0])/2,0,-(hi[0][1]+hi[1][1])/2+J['buL'][2]]); m['p']+=sh; m['off']=m['off']+sh; lo=[q+sh[[0,2]] for q in lo]; hi=[q+sh[[0,2]] for q in hi]; print(name,'legs low',np.round(lo,2).tolist(),'knee',np.round(hi,2).tolist()); m['shrink']=S
+    p=m['p']; x,y,z=p.T; B=['body','neck','head','tail','buL','blL','buR','blR']; w=np.zeros((len(p),8)); nj,hj,tj=(A((0,*neck)) if neck else J['neck']),(A((0,*head)) if head else J['head']),(A((0,*tail)) if tail else J['tail']); ax=hj-nj; al=((y-nj[1])*ax[1]+(z-nj[2])*ax[2])/(ax@ax); nk=ss(-.25,.6,al)*(z>nj[2]-.15)*(y>hip); hd=ss(.75,1.05,al); w[:,1]=nk*(1-hd); w[:,2]=nk*hd; w[:,3]=ss(tj[2]+.10,tj[2]-.10,z)*(y>hip*.9); T=[I0]*8; P=dict(body=J['body'],neck=nj,head=hj,tail=tj); by=belly or hip*.92
+    for i,(n,s_) in enumerate((('L',1),('R',-1))):
+        q,k=lo[i],hi[i]; H=A((k[0],hip,k[1])); K=A((k[0],knee,k[1])); F=A((q[0],.14,q[1])); line=np.c_[np.interp(y,[.14,knee],[q[0],k[0]]),np.interp(y,[.14,knee],[q[1],k[1]])]; near=ss(.34,.20,np.hypot(x-line[:,0],z-line[:,1])); f=np.where(y<by-.12,(s_*(x-(lo[0][0]+lo[1][0])/2)>0)*1.,near*ss(by+.10,by-.10,y)*ss(-.03,.03,s_*x)); kk=ss(.06,-.06,y-knee); j=B.index('bu'+n); w[:,j]=f*(1-kk); w[:,j+1]=f*kk; w[:,3]*=1-f
+        H2=A((s_*J['buL'][0],hip,J['buL'][2])); T[j]=about(np.eye(3),H,H2); K2=K+T[j][1]; T[j+1]=about(align(F-K,(0,-1,.02)),K,K2); P['bu'+n]=H2; P['bl'+n]=K2
+    w[:,0]=np.clip(1-w[:,1:].sum(1),0,1); w=smooth(m,w,10); q=pose(p,w,T); lo_=np.sort(q[np.unique(m['f']),1])[8]; m['pose']=lambda q,w,p0: pose(q,w,T)-A([0,lo_,0]); m['p0']=np.zeros((len(p),1)); par=dict(zip(B,[None,'body','neck','body','body','buL','body','buR'])); m['w']=w; save(name,m,[(b,par[b],P[b]-(A([0,lo_,0]) if b[0]=='b' and b!='body' else 0)) for b in B],w,skins,faces,size); return m
+def bear():
+    S=1.7; json.dump([[b,p,j] for b,p,j in [['body',None,[0,.62,0]],['neck','body',[0,.80,.36]],['head','neck',[0,.94,.58]],['tail','body',[0,.86,-.66]]]+[r for s,n in ((1,'L'),(-1,'R')) for r in (['fu'+n,'body',[s*.17,.60,.34]],['fl'+n,'fu'+n,[s*.17,.32,.35]],['bu'+n,'body',[s*.16,.62,-.42]],['bl'+n,'bu'+n,[s*.16,.32,-.50]])]],open('src/npz/bear.json','w'))
+    animal('bear','bear1',S,{0:lambda a,X: a*A([.80,.76,.74])},10000,height=1.12,fix=lambda m: m.update(foot=.2),turn=False,old='bear',tl=lambda x,y,z: (z<-9)*1.)
+def hen():
+    S=5.
+    def white(a,X): # white, with a dark neck and tail; red comb and yellow legs kept
+        x,y,z=X.T/S; l=lum(a)[:,None]; red=((ss(40,75,a[:,0]-a[:,1])*ss(35,5,a[:,1]-a[:,2])*(y>.37)*(z>.08))+ss(.095,.085,y)).clip(0,1)[:,None]; d=(.85*ss(.24,.31,y)*ss(.03,.08,z)*ss(.40,.37,y)+.9*ss(-.10,-.14,z)*ss(.24,.30,y)).clip(0,1)[:,None]; return a*red+((l*.55+112)*A([1.,.98,.93])*(1-d)+(l*.30+14)*d)*(1-red)
+    bird('hen','hen12',S,{0:lambda a,X: a,1:white},8000,height=.46)
+def rooster(): bird('rooster','rooster11',5.,{0:lambda a,X: a},8000,height=.58)
 if __name__=='__main__':
     for n in sys.argv[1:] or ['hand','cow','horse']: globals()[n]()

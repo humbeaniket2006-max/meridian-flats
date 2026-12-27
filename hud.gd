@@ -133,6 +133,7 @@ func _input(e: InputEvent) -> void:
 				if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: tap("fire" if main.ranch.rifle else ("radio" if main.ranch.line else "none")); return
 				var n := at(e.position); who[99] = n; tap("fire" if n == "look" and main.ranch.rifle and main.ranch.aim else n)
 			else: who.erase(99)
+		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and main.ranch.W.tool == 2 and panel == "": main.ranch.W.next(-1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: scroll += 60.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -60.0
 		elif e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and main.ranch.rifle: tap("aim")
 	elif e is InputEventMouseMotion and not touching: if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or (e.button_mask and panel == ""): look(e.relative * .55 * sens)
@@ -143,7 +144,9 @@ func _input(e: InputEvent) -> void:
 			KEY_B: panel = "" if trading() else "market"
 			KEY_ENTER, KEY_KP_ENTER: tap("radio" if main.ranch.started else "begin")
 			KEY_G: main.ranch.draw_rifle()
-			KEY_Q: tap("turn" if main.ranch.ghost else "aim")
+			KEY_Q:
+				if main.ranch.W.tool == 2 or main.ranch.W.placing: main.ranch.W.turn += 1
+				else: tap("turn" if main.ranch.ghost else "aim")
 			KEY_X: tap("cancel")
 			KEY_V: main.ranch.noise()
 			KEY_M: panel = "" if panel == "map" else "map"
@@ -154,10 +157,13 @@ func _input(e: InputEvent) -> void:
 			KEY_1: tool_key(0)
 			KEY_2: tool_key(1)
 			KEY_3: tool_key(2)
+			KEY_4: tool_key(3)
 			KEY_R: tap("cruise")
 			KEY_F: tap("light" if main.mode == "drive" else "torch")
 			KEY_H: visible = not visible
-func tool_key(i: int) -> void: if main.mode == "drive": tap({"truck": ["hitch", "horn", "light"], "tractor": ["hitch", "tip", "light"], "combine": ["header", "thresh", "pipe"], "atv": ["light", "horn", "light"]}[main.veh.kind][i])
+func tool_key(i: int) -> void:
+	if main.mode == "walk": main.ranch.W.choose(i); return
+	if main.mode == "drive": tap({"truck": ["hitch", "horn", "light"], "tractor": ["hitch", "tip", "light"], "combine": ["header", "thresh", "pipe"], "atv": ["light", "horn", "light"]}[main.veh.kind][i])
 func look(r: Vector2) -> void: var k := .28 if main.ranch.aim else 1.0; main.cyaw -= r.x * .0052 * k; main.pitch -= r.y * .0042 * k; main.idle = 0.0
 func _process(dt: float) -> void:
 	VS = get_viewport_rect().size; frames.append(dt); if frames.size() > 240: frames.pop_front()
@@ -241,6 +247,9 @@ func draw_keys() -> void: # what each key does right now, listed at the lower ri
 		for i in t.size(): l.append([str(i + 1), NAME[t[i]], lit.get(t[i], false)])
 		l.append(["R", "Cruise", main.cruise > 0]); l.append(["Space", "Handbrake"])
 	else:
+		if k.W.tool == 2: l = [["Wheel", Wood.PIECE[k.W.pick].name], ["Q", "Turn"]]
+		elif k.W.placing: l = [["Q", "Turn"]]
+		if main.mode == "walk" and not k.rifle: l.append(["1-4", Wood.TOOLS[k.W.tool], k.W.tool > 0])
 		if k.rifle: l = [["LMB", "Fire, %d shells" % k.S.inv.ammo], ["RMB", "Aim"]]
 		if k.S.rifle: l.append(["G", "Rifle", k.rifle])
 		if k.night > .25 or main.torchon: l.append(["F", "Torch", main.torchon])

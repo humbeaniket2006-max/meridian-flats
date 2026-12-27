@@ -14,6 +14,7 @@ func _ready() -> void:
 			else: second = true; m.ranch.started = false; m.ranch.S.chapter = 5; m.ranch.S.money = 1.0; await step(3); m.hud.layout(); ok("Title offers both", m.hud.B.has("begin") and m.hud.B.has("fresh")); m.hud.tap("begin"); ok("Continue starts the ranch", m.ranch.started and m.ranch.line.size() == 2); m.ranch.started = false; m.hud.tap("fresh"); ok("New game asks twice", m.hud.sure); m.hud.tap("fresh"); await get_tree().create_timer(9).timeout
 		if m.args.get("test", "") == "save": await keep_()
 		if m.args.get("test", "") == "open": await open_()
+		if m.args.get("test", "") == "wood": await wood_()
 		if m.args.get("test", "") == "prof": await prof()
 	get_tree().quit()
 func step(n: int) -> void: # undrawn while playing: the software renderer is slow; needs --fixed-fps
@@ -29,6 +30,7 @@ func snap(n: String) -> void:
 func look(p: Vector3, a: Vector3, fov := 58.0) -> void: m.args["free"] = "1"; m.cam.global_position = p; m.cam.look_at(a); m.cam.fov = fov; m.field_eye(); m.ground(); m.reflect()
 func shots() -> void:
 	var w: String = m.args.shot; var y = 0.0; await step(30)
+	if "W" in w: await wood_shots()
 	if "a" in w: look(Vector3(8, m.height(8, 40) + 1.7, 41), Vector3(40, 2.5, -4)); await snap("yard")
 	if "b" in w: look(Vector3(-3.5, 1.7, 36.5), Vector3(.8, 1.4, 46)); await snap("stable")
 	if "c" in w: look(Vector3(36, 1.6, 57), Vector3(48, .8, 48), 50); await snap("cows")
@@ -96,6 +98,14 @@ func shots() -> void:
 		await at.call(K.cows[1].r, Vector3(1.9, 1.35, 2.3), .95, 42, "cow"); await at.call(K.cows[0].r, Vector3(2.9, 1.5, .3), .9, 45, "cow2"); await at.call(m.horse, Vector3(2.0, 1.6, 2.4), 1.15, 45, "horse")
 		for n: String in ["pig", "sheep", "goat", "hen", "rooster"]:
 			var q: Array = K.stock.filter(func(z: Dictionary) -> bool: return z.kind == n); if q.size(): var k := .32 if n in ["hen", "rooster"] else .72; await at.call(q[0].r, Vector3(1.7, 1.1, 1.8) * k, .55 * k, 42, n)
+	if "A" in w: # every painted animal: walking, and head down
+		S.hour = 9.5; m.args.free = "1"; m.hud.hide()
+		for row: Array in [[["pig", 0], ["pig", 1], ["sheep", 0], ["goat", 0], ["goat", 1]], [["deer", 1], ["deer", 0], ["coyote", 0]], [["hen", 0], ["hen", 1], ["rooster", 0]]]:
+			var bird: bool = row[0][0] == "hen"; var gap := .55 if bird else 1.5; var rs := []
+			for i in row.size(): var r := K.body(row[i][0], row[i][1]); add_child(r); r.position = K.at3(20 + (i - row.size() * .5 + .5) * gap, 24); r.rotation.y = .9; rs.append(r); for j in 34: r.quad(.5 if bird else 1.2, 1.0 / 60, .3 if bird else .8)
+			var c := K.at3(20, 24); var far := 1.9 if bird else 5.2; look(c + Vector3(0, .42 * far, far), c + Vector3(0, .2 if bird else .6, 0), 42); await step(4); await snap("a_" + row[0][0])
+			for r: Rig in rs: r.graze = 1.0; r.rotation.y = -1.2; r.quad(0, .02)
+			await step(2); await snap("a_" + row[0][0] + "2"); for r: Rig in rs: r.queue_free()
 	if "S" in w: # the computer screen: walking, driving and settings
 		await go(m.truck.global_position, 2.3); m.cyaw = m.face - .5; m.pitch = -.12; await play("pc_walk"); m.board(m.tractor); await step(20); m.cyaw = m.heading() + .3; await play("pc_drive"); m.hud.panel = "set"; await play("pc_set"); m.hud.panel = ""
 	if "p" in w: await step(4); await snap("play")
@@ -316,3 +326,60 @@ func open_() -> void: # open ranch: nothing is ordered, the day still has a rhyt
 	K.accept(); var was: int = S.chapter; S.step = 3; await step(20); ok("A finished job ends quietly", S.job == 0 and S.chapter > was and m.goal().text == "")
 	var c: Dictionary = K.cows[0]; await go(c.r.position, 2.0); m.face = atan2(c.r.position.x - m.hero.global_position.x, c.r.position.z - m.hero.global_position.z); var q := K.looked(); ok("Looking at an animal shows its needs", q.size() > 0 and K.needs(q).has("food"), str(K.needs(q)) if q else "")
 	K.style(false); await step(20); ok("The story can be switched on", S.free == 0 and m.goal().text != "")
+
+# ---- wood and building
+func hold_e(n: int) -> void: m.hud.who["t"] = "act"; await step(n); m.hud.who.erase("t"); await step(2)
+func stand(p: Vector3, y: float, back := 0.0) -> void: m.mode = "walk"; m.stick = Vector2.ZERO; m.hero.global_position = Vector3(p.x - sin(y) * back, m.height(p.x - sin(y) * back, p.z - cos(y) * back) + .1 if p.y == 0.0 else p.y, p.z - cos(y) * back); m.hero.velocity = Vector3.ZERO; m.face = y; m.cyaw = y; m.pitch = 0.0; m.man.rotation.y = y; await step(4)
+func raise(W: Wood, k: String, at: Vector3, y: float, tn := 0) -> bool: # mark a piece out from a spot, then nail it up
+	W.pick = k; W.turn = tn; W.tool = 2; await stand(at, y); await step(2)
+	if W.spot.is_empty() or not W.spot.ok: print("  no spot for ", k, " from ", at); return false
+	W.lay_out(); var s: Dictionary = W.sites[-1]; var q: Dictionary = s.p.values()[-1]; W.tool = 0
+	while q.n < Wood.PIECE[k].n: q.n += 1
+	W.dress(q); await step(2); return q.k == k and q.has("body")
+func hut(W: Wood, o: Vector3, y: float) -> int: # a two by one cabin with an upper floor bay and a roof
+	var b := Basis(Vector3.UP, y); var at := func(x: float, z: float, l := 0.0) -> Vector3: var p: Vector3 = o + b * Vector3(x, 0, z); p.y = 0.0 if l == 0.0 else W.sites[-1].node.global_position.y + l; return p
+	var n := 0; W.pick = "base"; W.turn = 0
+	n += int(await raise(W, "base", o - Vector3(sin(y), 0, cos(y)) * 4.2, y)); var S: Dictionary = W.sites[-1]
+	for q: Array in [["base", 1, 0, 0, 0], ["wall", 0, 0, 0, 1], ["window", 1, 0, 0, 1], ["wall", 0, -1, 0, 3], ["door", 1, -1, 0, 3], ["window", -1, 0, 0, 2], ["wall", 1, 0, 0, 0], ["roof", 0, 0, 1, 0], ["roof", 1, 0, 1, 0]]:
+		if W.stands(S, q[0], q[1], q[2], q[3], q[4]): W.put(S, q[0], q[1], q[2], q[3], q[4], Wood.PIECE[q[0]].n); n += 1
+	return n
+func wood_() -> void:
+	var K: Ranch = m.ranch; var W: Wood = K.W; m.ranch.style(1) if m.ranch.has_method("style") else null; K.started = true; K.line.clear(); K.queue.clear(); K.S.storm = 0.0; await step(90)
+	var at: Vector3 = Wood.SAW; at.y = m.height(at.x, at.z); ok("Boards and logs are laid out", W.props.size() == 9); var moved := 0.0; for b: RigidBody3D in W.props: moved = maxf(moved, b.linear_velocity.length())
+	ok("They lie still", moved < .05, "%.3f m/s" % moved)
+	var top: RigidBody3D = W.props[4]; await go(top.global_position, 1.0); await step(3); print("  prompt: ", K.action().get("label", "")); await do_("Pick up"); ok("Planks in the arms", K.held != null and K.held.get_meta("kind") == "planks")
+	await stand(Vector3(12, 0, 50), 0.0); m.hud.who["t"] = "act"; await step(40); m.hud.who.erase("t"); await step(3); var b0: RigidBody3D = W.props.filter(func(q: RigidBody3D) -> bool: return Vector2(q.position.x - 12, q.position.z - 50).length() < 4)[0] if K.held == null else K.held; await step(60); if K.held: m.hud.who["t"] = "act"; await step(20); var q_ := PhysicsShapeQueryParameters3D.new(); q_.shape = m.box(Vector3(.4, .12, 2.2)); q_.transform = W.place_at; print("  in the way: ", W.get_world_3d().direct_space_state.intersect_shape(q_, 8).map(func(z: Dictionary) -> String: return "%s %s" % [z.collider.name, z.collider.position]), " ok ", W.place_ok, " at ", W.place_at.origin); m.hud.who.erase("t")
+	ok("Hold to place sets it down flat", K.held == null and b0.global_basis.y.y > .97 and b0.linear_velocity.length() < .05, "up %.2f" % b0.global_basis.y.y)
+	await go(b0.global_position, 1.0); await do_("Pick up"); await hold_e(5); ok("A tap drops it", K.held == null)
+	# a tree
+	var w := {}; var bd := 1e9
+	for q: Dictionary in m.woods: if q.has("body"): var d: float = Vector2(q.x.origin.x + 60, q.x.origin.z - 40).length(); if d < bd: bd = d; w = q
+	W.tool = 1; await stand(Vector3(w.x.origin.x, 0, w.x.origin.z), .6, 1.6); W.tool = 1; print("  prompt: ", K.action().get("label", "")); var logs := W.props.size(); await hold_e(230); ok("Five blows bring a tree down", w.has("cut")); await step(300); ok("It breaks into logs", W.props.size() >= logs + 2, "%d logs" % (W.props.size() - logs)); ok("The log pile settles", W.props.slice(logs).all(func(q: RigidBody3D) -> bool: return q.linear_velocity.length() < .1 and q.global_position.y > m.height(q.global_position.x, q.global_position.z)))
+	# haul one home in the pickup
+	var lg: RigidBody3D = W.props[-1]; m.place(m.truck, Vector3(lg.global_position.x + 5, 0, lg.global_position.z), 0.0); await step(60); W.tool = 0; W.take(lg); var tb: Transform3D = m.truck.global_transform; lg.global_transform = tb * Transform3D(Basis(), Vector3(0, 1.45, -1.5)); K.drop(); await step(150); ok("A log settles in the pickup bed", lg.has_meta("on"), "at %s" % m.truck.to_local(lg.global_position)); ok("The pickup feels the weight", m.truck.cargo >= 69.0, "%.0f kg" % m.truck.cargo)
+	m.board(m.truck); await park(m.truck, 40, 50); ok("It stays on for the drive", lg.has_meta("on")); m.alight_(); await step(20)
+	# the saw
+	W.take(lg); ok("Off the truck again", m.truck.cargo < 1.0 and K.held == lg); await stand(Vector3(at.x - 1.6, 0, at.z), PI / 2); print("  prompt: ", K.action().get("label", "")); var n0 := W.props.size(); await hold_e(200); ok("The saw makes six planks", K.held == null and W.props.size() == n0 and W.props[-1].get_meta("n") == 6)
+	# building by hand: mark out, carry, nail
+	var o := Vector3(2, 0, 62); W.pick = "base"; W.turn = 0; W.tool = 2; await stand(o, 0.0); await step(3); ok("Foundation fits", W.spot.has("ok") and W.spot.ok); await do_("Mark out"); ok("Marked out", W.sites.size() == 1); W.tool = 0
+	var bun: RigidBody3D = W.props[-1]; W.take(bun); await stand(o, 0.0); await step(2); print("  prompt: ", K.action().get("label", "")); await hold_e(240); var S: Dictionary = W.sites[0]; var pc: Dictionary = S.p.values()[0]; ok("Six planks make a foundation", pc.n == 6 and pc.has("body") and K.held == null, "%d of 6" % pc.n)
+	ok("Walls snap to its edges", await raise(W, "wall", S.node.to_global(Vector3(0, .32, -.6)), S.node.rotation.y)); ok("No roof without a wall below", not W.stands(S, "roof", 5, 5, 1, 0)); ok("The roof rests on the wall", await raise(W, "roof", S.node.to_global(Vector3(0, .35, -1.0)), S.node.rotation.y))
+	W.tool = 3; var wl: Dictionary = S.p.values().filter(func(q: Dictionary) -> bool: return q.k == "wall")[0]; ok("A wall under a roof stays up", not W.loose(wl)); var rf: Dictionary = S.p.values().filter(func(q: Dictionary) -> bool: return q.k == "roof")[0]; var n1 := W.props.size(); W.wreck(rf); W.wreck(wl); await step(60); ok("Taken down, the planks come back", S.p.size() == 1 and W.props.size() == n1 + 2)
+	var st := await hut(W, Vector3(-14, 0, 66), .3); ok("A cabin goes up", st == 10, "%d of 10 pieces" % st)
+	# saving
+	var pk := W.pack(); var np := W.props.size(); var js: Dictionary = JSON.parse_string(JSON.stringify(pk)); for q: RigidBody3D in W.props.duplicate(): W.gone(q)
+	for q: Dictionary in W.sites: q.node.queue_free()
+	W.sites.clear(); await step(3); K.S.cut = []; W.unpack(js); await step(30); ok("Saved and loaded alike", W.props.size() == np and W.sites.size() == 2 and W.sites[1].p.size() == 10)
+	# many loose things at once: what the slow Mac has to cope with
+	var tz := Time.get_ticks_usec(); await step(120); print("  a step before the heap: %.2f ms" % ((Time.get_ticks_usec() - tz) / 120000.0))
+	for i in 60: W.item("planks" if i % 3 else "log", Transform3D(Basis(Vector3.UP, i * .7), Vector3(60 + (i % 6) * 1.1, m.height(60, 62) + 1.0 + (i / 6) * .5, 62 + (i % 5) * .6)))
+	var t0 := Time.get_ticks_usec(); await step(120); var t1 := Time.get_ticks_usec(); await step(500); var awake := W.props.filter(func(q: RigidBody3D) -> bool: return not q.sleeping and not q.freeze).size(); var t2 := Time.get_ticks_usec(); await step(120); var t3 := Time.get_ticks_usec(); ok("60 loose things come to rest", awake < 6, "%d awake; %.2f ms a step falling, %.2f ms at rest" % [awake, (t1 - t0) / 120000.0, (t3 - t2) / 120000.0])
+func wood_shots() -> void:
+	var fast_: bool = m.args.get("only", "") == "wood"
+	var K: Ranch = m.ranch; var W: Wood = K.W; m.hud.visible = false; await step(60); var at: Vector3 = Wood.SAW; look(Vector3(at.x - 5.2, m.height(at.x, at.z) + 2.0, at.z + 4.2), Vector3(at.x, m.height(at.x, at.z) + .5, at.z), 52); await snap("saw")
+	await hut(W, Vector3(-14, 0, 66), .3); var c: Vector3 = W.sites[-1].node.to_global(Vector3(1.5, 1.6, 0)); W.put(W.sites[-1], "base", 0, 1, 0, 0, 4); W.put(W.sites[-1], "rail", 0, 1, 0, 1, 0); look(W.sites[-1].node.to_global(Vector3(-4.5, 2.4, 8.5)), c, 55); await snap("cabin"); look(W.sites[-1].node.to_global(Vector3(7.5, 2.2, -7.0)), c, 55); await snap("cabin2")
+	m.hud.visible = true; m.args.erase("free"); W.tool = 2; W.pick = "wall"; await stand(W.sites[-1].node.to_global(Vector3(0, .35, 2.2)), W.sites[-1].node.rotation.y); m.snap = true; await step(10); await snap("mark")
+	var w := {}; for q: Dictionary in m.woods: if q.has("body") and q.n == "oak" and q.x.origin.length() < 160: w = q; break
+	W.tool = 1; await stand(Vector3(w.x.origin.x, 0, w.x.origin.z), .6, 1.7); m.snap = true; W.tool = 1; m.hud.who["t"] = "act"; await step(22); await snap("chop"); var tries := 0
+	while not w.has("cut") and tries < 40: m.hud.who["t"] = "act"; await step(10); tries += 1
+	m.hud.who.erase("t"); await step(80); m.hud.visible = false; look(w.x.origin + Vector3(-9, 3, -9), w.x.origin + Vector3(2, 2.5, 2), 62); await snap("fall"); await step(250); await snap("logs")

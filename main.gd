@@ -1,7 +1,7 @@
 extends Node3D
 ## Meridian Flats test scene. The land, buildings and models come from the web game; everything is placed from data/layout.json.
 var phone := OS.has_feature("mobile"); var tier := 0; var M := {}; var meshes := {}; var hts: PackedFloat32Array; var maskimg: Image; var htex: ImageTexture; var L := {}
-var env: Environment; var sun: DirectionalLight3D; var cam: Camera3D; var hud: Control; var grass: Array = []; var truck: Vehicle; var tractor: Vehicle; var combine: Vehicle; var trailer: Vehicle; var fleet: Array = []; var veh: Vehicle; var farm: Farm; var ranch: Ranch; var bales: Array = []; var stocktrailer: Vehicle; var view_ := 0; var cruise := 0.0; var lamps := false; var lampn: Array = []; var horse: Rig; var hero: CharacterBody3D; var man: Rig; var time := 0.0
+var env: Environment; var sun: DirectionalLight3D; var cam: Camera3D; var hud: Control; var grass: Array = []; var truck: Vehicle; var tractor: Vehicle; var combine: Vehicle; var trailer: Vehicle; var fleet: Array = []; var veh: Vehicle; var farm: Farm; var ranch: Ranch; var bales: Array = []; var woods: Array = []; var stocktrailer: Vehicle; var view_ := 0; var cruise := 0.0; var lamps := false; var lampn: Array = []; var horse: Rig; var hero: CharacterBody3D; var man: Rig; var time := 0.0
 var mode := "walk"; var yaw := PI * 0.5; var pitch := -0.12; var cyaw := yaw; var vel := Vector3.ZERO; var hyaw := 0.0; var hv := 0.0; var face := PI * 0.5; var snap := true; var stick := Vector2.ZERO; var run := false; var gas := 0.0; var wheel := 0.0; var idle := 9.0; var camd := 4.0
 const STALL := Vector3(2.1, 0, 46.2); const ROW := 513; var args := {}; var planks: Array = []; var ready_ := false
 func keep(k: String, v: Variant) -> void:
@@ -61,6 +61,7 @@ func mats() -> void:
 	M.leaf = sh("leaf", {tex = t("leaf.png"), nrm = t("leaf_n.png"), tint = Color(.86, .90, .74)}); M.needle = sh("leaf", {tex = t("needle.png"), nrm = t("needle_n.png"), tint = Color(1.05, 1.12, 1.0), back = .55, sway = .5}); for k: String in ["leaf", "needle"]: M[k + "f"] = M[k].duplicate(); M[k + "f"].set_shader_parameter("cut", cut)
 	M.range = sh("range", {tex = t("range.jpg"), nrm = t("range_n.jpg")}); M.hide = sh("coat", {hair = t("hair.png"), tint = Color(.88, .86, .83)})
 	M.wool = sh("coat", {hair = t("hair.png"), tint = Color(.66, .64, .60), len = 9.0, deep = .0009, streak = .30, rim = .34, shine = .10}); M.feather = sh("coat", {hair = t("hair.png"), tint = Color(.80, .78, .75), len = 7.0, deep = .0005, streak = .12, rim = .14, rough = .62, shine = .22}); M.bristle = sh("coat", {hair = t("hair.png"), tint = Color(.80, .77, .74), len = 3.4, deep = .0012, streak = .45, rim = .16, rough = .66, shine = .22}); M.nap = sh("coat", {hair = t("hair.png"), tint = Color(.74, .72, .69), len = 3.6, deep = .0018, streak = .7, rim = .18, shine = .14})
+	for k: String in ["pig0", "pig1", "sheep0", "goat0", "goat1", "hen0", "hen1", "rooster0", "buck0", "doe0", "coyote0", "bear0"].filter(func(q: String) -> bool: return ResourceLoader.exists("res://tex/" + q + ".jpg")): var o: Array = {"pig": [3.0, .0010, .005, .66, .22], "she": [7.0, .0012, .008, .95, .08], "hen": [7.0, .0004, .007, .62, .22], "roo": [7.0, .0004, .007, .55, .30]}.get(k.left(3), [3.2, .0024, .006, .88, .12]); M[k] = sh("coat", {hair = t("hair.png"), tex = t(k + ".jpg"), mapped = true, tint = Color(.90, .88, .86), len = o[0], deep = o[1], relief = o[2], rough = o[3], rim = .16, shine = o[4]})
 	for k: String in ["cow0", "cow1", "cow2", "cow3", "hand0", "hand1", "horse0"]: var man_ := k[0] == "h" and k != "horse0"; M[k] = sh("coat", {hair = t("hair.png"), tex = t(k + ".jpg"), mapped = true, tint = Color(.84, .82, .80) if k != "horse0" else Color(1.05, 1.03, 1.0), len = 9.0 if man_ else 2.4, deep = .0006 if man_ else .0032, relief = .010 if man_ else .006, rough = .88 if man_ else (.62 if k == "horse0" else .90), rim = .16, shine = .26 if man_ or k == "horse0" else .12})
 func mesh(n: String) -> Mesh:
 	if not meshes.has(n):
@@ -108,7 +109,7 @@ func land() -> void:
 	for j in 16: for i in 16:
 		for l in 2:
 			var m := MeshInstance3D.new(); m.mesh = cs[(j * 16 + i) * 2 + l]; m.material_override = M.ground; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 190.0 if l == 0 else 0.0; m.visibility_range_begin = 190.0 if l else 0.0; add_child(m)
-	var hs := HeightMapShape3D.new(); hs.map_width = 1025; hs.map_depth = 1025; hs.map_data = bk.get_meta("h"); fixed(hs, Transform3D()); var img := Image.create_from_data(ROW, ROW, false, Image.FORMAT_RF, hts.to_byte_array()); img.convert(Image.FORMAT_RH); htex = ImageTexture.create_from_image(img)
+	var hs := HeightMapShape3D.new(); hs.map_width = 1025; hs.map_depth = 1025; hs.map_data = bk.get_meta("h"); earth = fixed(hs, Transform3D()); var img := Image.create_from_data(ROW, ROW, false, Image.FORMAT_RF, hts.to_byte_array()); img.convert(Image.FORMAT_RH); htex = ImageTexture.create_from_image(img)
 	M.ground.set_shader_parameter("heights", htex); var rings := [[4.6, 184], [9.0, 128]] if phone else [[5.5, 220], [16.0, 256]] # fine ground close by, coarser further out; each ring drops out of the way of the one inside it
 	M.ground.set_shader_parameter("sink", rings[1][0]); M.close = []
 	for k in 2:
@@ -135,7 +136,7 @@ func box(v: Vector3) -> BoxShape3D: var s := BoxShape3D.new(); s.size = v; retur
 func rbody(n: String, s: Shape3D, off: Vector3, x: Transform3D, m: float, frozen := false) -> RigidBody3D:
 	var b := RigidBody3D.new(); var c := CollisionShape3D.new(); c.shape = s; c.position = off; b.add_child(c); b.add_child(inst(n)); b.mass = m; b.freeze = frozen; b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; b.transform = x; b.angular_damp = .8; add_child(b); return b
 func bale(p: Vector3) -> void: var b := rbody("bale", box(Vector3(.95, .42, .5)), Vector3.ZERO, Transform3D(Basis(), p), 22); bales.append(b)
-var spinning: Node3D
+var spinning: Node3D; var earth: StaticBody3D
 func crowd(g: Mesh, xs: Array, end := 0.0, shadow := true) -> MultiMesh: # many copies, one draw call
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = g; mm.instance_count = xs.size(); for i in xs.size(): mm.set_instance_transform(i, xs[i])
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.visibility_range_end = end; if not shadow: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -177,9 +178,9 @@ func plants() -> void:
 		for a: Array in L.inst[n]:
 			var x := Transform3D(Basis(Vector3.UP, a[3]).scaled(Vector3.ONE * a[4]), Vector3(a[0], height(a[0], a[2]) - .05, a[2])); var m := inst(n); m.transform = x; m.visibility_range_end = 62.0 if phone else 130.0; m.lod_bias = 4.0; add_child(m); m.add_to_group("near"); var c := CylinderShape3D.new(); c.radius = .28 * a[4]; c.height = 5
 			var k := Vector2i(floori(a[0] / 160.0), floori(a[2] / 160.0)); if not far.has(k): far[k] = []
-			far[k].append(x)
-			if absf(a[0]) < 260 and absf(a[2]) < 300: fixed(c, Transform3D(Basis(), x.origin + Vector3(0, 2.4, 0)))
-		for k: Vector2i in far: crowd(mesh(n + "f"), far[k], 0.0, false)
+			var w := {n = n, i = woods.size(), x = x, near = m, k = k, mi = far[k].size()}; woods.append(w); far[k].append(x)
+			if absf(a[0]) < 260 and absf(a[2]) < 300: w.body = fixed(c, Transform3D(Basis(), x.origin + Vector3(0, 2.4, 0)))
+		for k: Vector2i in far: var mm := crowd(mesh(n + "f"), far[k], 0.0, false); for w: Dictionary in woods: if w.n == n and w.k == k: w.mm = mm
 	for n: String in ["rock1", "rock2", "bush"]:
 		var cells := {}
 		for a: Array in L.inst[n]:
@@ -350,7 +351,7 @@ func view(dt: float) -> void:
 			if idle > 1.0: cyaw = lerp_angle(cyaw, heading(), 1.0 - exp(-dt * 2.6)); pitch = lerpf(pitch, -.10 if inside else (-.34 if view_ == 2 else -.20), dt)
 	pitch = clampf(pitch, -1.1, .5); var d := Vector3(sin(cyaw) * cos(pitch), sin(pitch), cos(cyaw) * cos(pitch)); var wide := clampf(maxf(hv if mode == "ride" else 0.0, absf(veh.speed) * .6 if mode == "drive" else 0.0) * .9, 0, 12)
 	if ranch.close != Vector3.ZERO: # lean in over the work, as if looking down at your own hands
-		var at := ranch.close; var o := foc - at; o.y = 0; var ep := at + o.normalized() * clampf(o.length(), .75, 1.0) + Vector3(0, .62, 0); cam.global_position = ep if snap else cam.global_position.lerp(ep, minf(1, dt * 7)); snap = false; var X2 := cam.global_transform.looking_at(at); cam.global_basis = cam.global_basis.slerp(X2.basis, minf(1, dt * 9)).orthonormalized() if not args.has("shot") else X2.basis; cam.fov = lerpf(cam.fov, 58.0, dt * 6); man.visible = false; camd = .7; field_eye(); return
+		var at = ranch.close; var o = foc - at; o.y = 0; var ep = at + o.normalized() * clampf(o.length(), .75, 1.0) + Vector3(0, .62, 0); cam.global_position = ep if snap else cam.global_position.lerp(ep, minf(1, dt * 7)); snap = false; var X2 := cam.global_transform.looking_at(at); cam.global_basis = cam.global_basis.slerp(X2.basis, minf(1, dt * 9)).orthonormalized() if not args.has("shot") else X2.basis; cam.fov = lerpf(cam.fov, 58.0, dt * 6); man.visible = false; camd = .7; field_eye(); return
 	if inside: # eyes of the driver, rider or walker
 		var eyep := X * Vector3(veh.s.eye) if mode == "drive" else foc + Vector3(0, 1.68 if mode == "walk" else 2.32 + absf(sin(horse.ph + .4)) * clampf(hv / 12.0, 0, 1) * .08, 0) + Vector3(sin(cyaw), 0, cos(cyaw)) * .12
 		cam.global_position = eyep; cam.look_at(eyep + d, X.basis.y if mode == "drive" else Vector3.UP); cam.fov = lerpf(cam.fov, 20.0 if ranch.aim else 70.0 + wide * .5, dt * 9.0); man.visible = false; field_eye(); return
