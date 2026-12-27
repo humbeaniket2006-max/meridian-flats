@@ -28,10 +28,12 @@ An original 3D open-world US ranch simulator, inspired by the ranch-sim genre. I
 | Wood and building (0.7) | Working. Carry and hold-to-place, loose cargo that freezes once settled, axe and falling trees, saw bench, planks, nine plank pieces on a 3 m grid, doors, wrecking bar, building book (T), round tool menu (hold Tab), ranch buildings nailed up from planks. All in `wood.gd` |
 | Goods (0.7.1) | Working. Feed sacks, cans of milk and goat milk, egg baskets and boxes of cheese are real things in the same list as planks (`Wood.ITEM`). Tap beside the pickup loads the first free place, hold places by hand. The store and café take what is in town; the phone sells what is at the ranch. Old saves are converted by `unbox()` in `ranch.gd` |
 | Speed test (0.7.1) | Settings, "Run the speed test". Three views and 50, 150, 300 loose boxes, under a minute, result copied to the clipboard. `speed.gd` |
-| Looks (0.7.2) | New mountains, forest edge, scanned trees, grass, surfaces and skies, longer golden hour, barn light shafts (`shaders/shaft.gdshader`), pebbles, mud after rain, road dust on the pickup, five graphics levels. Not yet done: a rebuilt pickup, seasons, new animal behaviour |
+| Looks (0.7.2) | New mountains, forest edge, scanned trees, grass, surfaces and skies, longer golden hour, barn light shafts (`shaders/shaft.gdshader`), pebbles, mud after rain, road dust on the pickup, five graphics levels. Not yet done: seasons |
 | Rancher, Wade, cow, horse, pig, sheep, goat, hen, rooster, buck, doe, coyote | New painted models, in the game |
-| Bear | Model ready (`bear`), not used yet. Must be remade before the game is sold, see `docs/LICENCES.md` |
-| Moose, cat | Still the older sculpted models |
+| Moose, calf, piglet, chick, wolf, bear, storekeeper, neighbour Walt (0.8.0) | New painted models, in the game. Calves, piglets and chicks are born, stay by a grown one and grow up (`YOUNG`, `looks()`, `grow()` in `ranch.gd`); sows have litters; one bear and three wolves live deep in the timber and run from you |
+| Pickup (0.8.0) | Rebuilt by `src/pickup.py`: two-tone paint, rust (`rust` in `shaders/worn.gdshader`), chrome, fluted headlamps |
+| Fuel, upright, shop hours (0.8.0) | `fuel.gd`. Pump at the store never closes; a five-gallon can is a real thing; Wade brings three gallons if you are stranded; store and café open 7 to 20 with a wait at the door |
+| Cat | Still the older sculpted model |
 
 Never checked on real hardware: frame rate, sound, mouse feel, and how the automatic graphics level behaves. The owner has not reported trying any PC build yet.
 
@@ -39,10 +41,10 @@ Never checked on real hardware: frame rate, sound, mouse feel, and how the autom
 
 The full plan is in the claude.ai Project "ranch sim": `Roadmap 0.7 to 1.0.md` and `playlist-mechanics-and-build-list.md`. Short form:
 
-1. **0.8 Fields, machines and town.** Cultivate, sow, spread and harvest with the tractor; corn and sunflower; fuel, pump and can; set a rolled vehicle upright; dealer with a box truck; shop hours; paint; radio; small loans.
-2. **0.9 Animals, garden and kitchen.** Males, females and young; health bar; two-key milking; well and granary; horse stats and course; beds and greenhouse; meat and kitchen; café specials; house inside.
+1. **0.8 Fields, machines and town.** Cultivate, sow, spread and harvest with the tractor; corn and sunflower; dealer with a box truck; paint; radio; small loans.
+2. **0.9 Animals, garden and kitchen.** Males and females as separate animals; health bar; two-key milking; well and granary; horse stats and course; beds and greenhouse; meat and kitchen; café specials; house inside.
 3. **1.0 Danger and life.** Player health, wolves and bear, horse auction, bees, neighbour jobs, tent, winter, cars on the county road.
-4. **Models still to make:** moose, calf, piglet, chick, wolf, storekeeper, neighbour. `src/tools/colab-models-2.ipynb` is ready to run on a free T4 (one session at a time, there is a daily limit). Clear side pictures of a moose and a storekeeper are in `src/pictures/`. A finished model that already has its own skin goes in as `src/tripo/<name>.npz` and `<name>_skin.jpg`, see `bear()` in `src/fit.py`.
+4. **Models still to make:** cat, bull, lamb, goat kid, foal, June, Ruth, café cook, auctioneer, a second young rancher; then boar, ram, billy goat, fox, turkey. `src/tools/kaggle-models-3.ipynb` makes all of them by itself on Kaggle (GPU T4 x2, internet on, Save Version, Save & Run All) and leaves `ranch-models-2.zip` in the Output tab. It has not been run yet. Put the `.mesh` and `_views.jpg` files in `src/tripo/`. A finished model that already has its own skin goes in as `src/tripo/<name>.npz` and `<name>_skin.jpg`, see `load()` in `src/fit.py`.
 5. Looks: longer and denser grass near the camera, stronger morning mist.
 6. The owner is asked to run the speed test on the Intel Mac with Chrome closed and paste the result. If "drawing at" drops to 50% and it is still slow, add a lighter level below Low.
 

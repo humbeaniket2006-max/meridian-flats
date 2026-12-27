@@ -2,7 +2,9 @@
 
 A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or follow a 17-chapter story. For Windows and Mac, with an older touch version for Android.
 
-![Meridian Flats 0.7.2: the barn, cattle by the windpump, sunset, inside the barn, the yard and the pickup](docs/pictures.jpg)
+![Meridian Flats: the barn, cattle by the windpump, sunset, inside the barn, the yard and the pickup](docs/pictures.jpg)
+
+![New in 0.8.0: moose, bear and wolf, the rebuilt pickup, Walt, calves, the storekeeper and piglets](docs/new-in-0.8.jpg)
 
 | Path | What it is |
 | --- | --- |
@@ -10,6 +12,7 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 | `ranch.gd` | Story, money, time, herd, pens, chores, dairy, market, café, building, weather, hunting, saving |
 | `vehicle.gd` | One physics model for the pickup, tractor, harvester, ATV and both trailers |
 | `wood.gd` | Carrying, loose cargo, felling, saw, building with planks |
+| `fuel.gd` | Fuel tanks, pump, fuel can, setting vehicles upright, shop hours |
 | `speed.gd` | Speed test, started from Settings |
 | `farm.gd` | Wheat field, cutting, straw, grain tank and pipe |
 | `rig.gd` | Walk, trot, canter and people's poses |
@@ -24,6 +27,8 @@ Open the folder in Godot 4.8 and press Play. PC keys: WASD, Shift, E to act (hol
     godot --headless --path . --fixed-fps 60 -- test=open    # six days of the open ranch
     godot --headless --path . --fixed-fps 60 -- test=wood    # carrying, trees, saw, building
     godot --headless --path . --fixed-fps 60 -- test=goods   # sacks, milk, eggs, loading, selling
+    godot --headless --path . --fixed-fps 60 -- test=fuel    # pump, can, upright, shop hours
+    godot --headless --path . --fixed-fps 60 -- test=young   # calves, piglets, chicks, wildlife
     godot --headless --path . --fixed-fps 60 -- test=1       # physics and touch
     godot --headless --path . --fixed-fps 60 -- test=save    # then test=load: restart check
     godot --headless --path . -- bake                        # after changing the heights
@@ -52,4 +57,4 @@ The mountains are eroded terrain with baked snow, rock and forest (`src/range.py
 
 ## Licences
 
-See `docs/LICENCES.md`. The bear must be replaced before the game is sold.
+See `docs/LICENCES.md`.

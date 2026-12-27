@@ -3,7 +3,7 @@
 | Part | Source | Can be sold? |
 | --- | --- | --- |
 | Rancher, horse, cow, pig, sheep, goat, hen, rooster, buck, doe, coyote (in `models/`, with their pictures in `tex/`) | Shapes from TripoSG (MIT), painted with MV-Adapter (Apache 2.0) on Stable Diffusion XL base (OpenRAIL++-M licence, which has use rules), then fitted by `src/fit.py` | Expected yes. Read the three licences before selling |
-| Bear (`bear`) | Picture from Z-Image Turbo, model from TRELLIS.2 (MIT weights) through the Hugging Face Space suvadityamuk/trellis2-cuda, whose program is marked non-commercial | **No. Make it again another way before selling the game** |
+| Moose, calf, piglet, chick, wolf, bear, storekeeper, neighbour | Pictures from Stable Diffusion XL 1.0 (OpenRAIL++-M), shapes from TripoSG (MIT), paint from MV-Adapter (Apache 2.0), run on Kaggle's free GPU. Fitted here with `src/fit.py` | Yes |
 | Trees, grass blades, wild plants (`models/fir*`, `pine`, `oak*`, `cotton*`, `elm*`, `bush`, `blades`, `tex/needle*`, `leaf*`, `pines*`, `turf`, `blades`, `plants`) | Cut from Poly Haven scans, CC0: fir_tree_01, fir_sapling_medium, pine_tree_01, tree_small_02, grass_medium_01, grass_medium_02, grass_bermuda_01, flower_ursinia, flower_heliophila, celandine_01, nettle_plant, weed_plant_02, shrub_03 | Yes |
 | `tex/wood*`, `siding*`, `roof*`, `corr*`, `bark*`, `dirt*`, `mud*`, `hay*` | Poly Haven photographs, CC0: brown_planks_03, weathered_plank_siding, grey_roof_01, corrugated_iron_02, worn_corrugated_iron, bark_brown_02, brown_mud_dry, brown_mud_03, thatch_roof_angled | Yes |
 | `tex/sky.hdr`, `tex/dusk.hdr` | Poly Haven skies, CC0: kloofendal_48d_partly_cloudy_puresky, belfast_sunset_puresky | Yes |

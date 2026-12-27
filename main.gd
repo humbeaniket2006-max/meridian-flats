@@ -135,7 +135,7 @@ func fixed(s: Shape3D, x: Transform3D) -> StaticBody3D: var b := StaticBody3D.ne
 func box(v: Vector3) -> BoxShape3D: var s := BoxShape3D.new(); s.size = v; return s
 func rbody(n: String, s: Shape3D, off: Vector3, x: Transform3D, m: float, frozen := false) -> RigidBody3D:
 	var b := RigidBody3D.new(); var c := CollisionShape3D.new(); c.shape = s; c.position = off; b.add_child(c); b.add_child(inst(n)); b.mass = m; b.freeze = frozen; b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; b.transform = x; b.angular_damp = .8; add_child(b); return b
-const VERSION := "0.7.2"
+const VERSION := "0.8.0"
 func bale(p: Vector3) -> void: var b := rbody("bale", box(Vector3(.95, .42, .5)), Vector3.ZERO, Transform3D(Basis(), p), 22); bales.append(b)
 var spinning: Node3D; var earth: StaticBody3D
 func crowd(g: Mesh, xs: Array, end := 0.0, shadow := true) -> MultiMesh: # many copies, one draw call
