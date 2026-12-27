@@ -311,7 +311,7 @@ func _physics_process(dt: float) -> void:
 		for i in hero.get_slide_collision_count():
 			var q := hero.get_slide_collision(i)
 			if q.get_collider() is RigidBody3D and not q.get_collider() is Vehicle: q.get_collider().apply_impulse(-q.get_normal() * 9.0 * dt * 10.0, q.get_position() - q.get_collider().global_position)
-		man.rotation.y = face; man.position = Vector3.ZERO; man.walk(minf(v, 7.0), dt, "carry" if ranch.held else ("rifle" if ranch.rifle else ("kneel" if ranch.pail.visible else ("work" if ranch.hold > 0 else ("basket" if ranch.basket.visible else "")))))
+		man.rotation.y = face; man.position = Vector3.ZERO; man.tw = ranch.hold if ranch.W.tool in [1, 3] else man.tw; man.walk(minf(v, 7.0), dt, "carry" if ranch.held else ("rifle" if ranch.rifle else ("kneel" if ranch.pail.visible else (("chop" if ranch.W.tool in [1, 3] else "work") if ranch.hold > 0 else ("basket" if ranch.basket.visible else "")))))
 	elif mode == "ride": ride(dt, dir)
 	elif mode == "drive":
 		if absf(gas) > .1 and (gas < 0 or cruise <= 0): cruise = 0.0

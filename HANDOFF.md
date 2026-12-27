@@ -1,6 +1,6 @@
 # Meridian Flats: handoff
 
-For whoever continues this project, person or AI assistant. Written 26 December 2026.
+For whoever continues this project, person or AI assistant. Updated 27 December 2026.
 
 ## Start here in a new Claude account
 
@@ -24,36 +24,36 @@ An original 3D open-world US ranch simulator, inspired by the ranch-sim genre. I
 
 | Part | State |
 | --- | --- |
-| Open ranch, story, market, milking, cheese, eggs, hunting, vehicles, harvest, building, saves | Working |
-| Pig, sheep, goats, hens, rooster | Sculpted in code, done in 0.5 |
-| Barn inside: stalls, loft, lamps, daylit windows | Done in 0.6 |
-| Rancher, Wade, cow (4 coats), horse | New TripoSG models, painted and in the game. Done in 0.6 |
-| Windows and Mac apps the owner has | 0.6, with everything above except the last tidy-up of the rancher and black cow |
+| Open ranch, story, market, milking, cheese, eggs, hunting, vehicles, harvest, saves | Working |
+| Wood and building (0.7) | Working. Carry and hold-to-place, loose cargo that freezes once settled, axe and falling trees, saw bench, planks, nine plank pieces on a 3 m grid, doors, wrecking bar, building book (T), round tool menu (hold Tab), ranch buildings nailed up from planks. All in `wood.gd` |
+| Rancher, Wade, cow, horse, pig, sheep, goat, hen, rooster, buck, doe, coyote | New painted models, in the game |
+| Bear | Model ready (`bear`), not used yet. Must be remade before the game is sold, see `docs/LICENCES.md` |
+| Moose, cat | Still the older sculpted models |
 
 Never checked on real hardware: frame rate, sound, mouse feel, and how the automatic graphics level behaves. The owner has not reported trying any PC build yet.
 
-Tests on this version, 26 December 2026: story 48 of 48, controls 38 of 38, open ranch 14 of 14, load 2 of 2, new game 4 of 4. On the packaged Windows game: story 48 of 48.
-
 ## Next steps
 
-1. **More animals, in progress.** Give the pig, sheep, goat, hen, rooster, buck and coyote the same treatment as the cow and horse. The notebook has the cells ready:
-   - Cell 8 makes four pictures of each animal. It was running when work stopped, so its files may be gone. Rerun it (about 6 minutes) and pick one clear side view per animal.
-   - Cell 9 makes shapes, paints them and packs everything. Fill in `PICK`, for example `PICK = {'pig11': 'a pink yorkshire pig', 'sheep12': 'a cream wool ewe'}`, then run it. Allow about 4 minutes per animal. It is not tested yet.
-   - Then add a function per animal in `src/fit.py`, like `horse()`. The bone positions to match are in `src/npz/<name>.json`. `beast()` is tuned for cow size, so fit small animals enlarged and scale them down at the end. Birds need their own two-leg version.
-2. Known faults in the rancher: the jacket hem is a little torn on his left, there is a small dark patch beside his right hand, and the hat and cheeks have blotches in close-up.
-3. The 0.6 apps were built before the last tidy-up of the rancher and the black cow. Build again after the new animals.
-4. Ask the owner to play on the Intel Mac with Chrome closed and send a screenshot of Settings. If "drawing at" drops to 50% and it is still slow, add a lighter level below Low.
-5. After a change, run all the tests below, look at it with `./shot.sh`, raise the version in `export_presets.cfg`, and build with `./export.sh Windows macOS`.
-6. Later ideas: attach built apps to a GitHub release, building with planks by hand, and a round baler.
+The full plan is in the claude.ai Project "ranch sim": `Roadmap 0.7 to 1.0.md` and `playlist-mechanics-and-build-list.md`. Short form:
+
+1. **0.8 Fields, machines and town.** Cultivate, sow, spread and harvest with the tractor; corn and sunflower; fuel, pump and can; set a rolled vehicle upright; dealer with a box truck; shop hours; paint; radio; small loans.
+2. **0.9 Animals, garden and kitchen.** Males, females and young; health bar; two-key milking; well and granary; horse stats and course; beds and greenhouse; meat and kitchen; café specials; house inside.
+3. **1.0 Danger and life.** Player health, wolves and bear, horse auction, bees, neighbour jobs, tent, winter, cars on the county road.
+4. **Models still to make:** moose, calf, piglet, chick, wolf, storekeeper, neighbour. `src/tools/colab-models-2.ipynb` is ready to run on a free T4 (one session at a time, there is a daily limit). Clear side pictures of a moose and a storekeeper are in `src/pictures/`. A finished model that already has its own skin goes in as `src/tripo/<name>.npz` and `<name>_skin.jpg`, see `bear()` in `src/fit.py`.
+5. Looks: longer and denser grass near the camera, stronger morning mist.
+6. Ask the owner to play on the Intel Mac with Chrome closed and send a screenshot of Settings. If "drawing at" drops to 50% and it is still slow, add a lighter level below Low.
+
+Decided: single player only, no dog, no oil, the horse lives in its stable.
 
 ## Run, test, picture, build
 
 ```
 godot --path .                                              # play
 godot --headless --path . --import                          # after changing models or textures
-godot --headless --path . --fixed-fps 60 -- test=story      # 48 checks
+godot --headless --path . --fixed-fps 60 -- test=story      # 51 checks
 godot --headless --path . --fixed-fps 60 -- test=1 phone    # 38 checks
 godot --headless --path . --fixed-fps 60 -- test=open       # 14 checks
+godot --headless --path . --fixed-fps 60 -- test=wood       # 32 checks: carrying, trees, saw, building
 godot --headless --path . --fixed-fps 60 -- test=save       # 0 checks is normal; then:
 godot --headless --path . --fixed-fps 60 -- test=load       # 2 checks
 godot --headless --path . --fixed-fps 60 -- test=new        # 4 checks
@@ -61,7 +61,7 @@ godot --headless --path . --fixed-fps 60 -- test=new        # 4 checks
 ./export.sh Windows macOS                                   # apps in build/
 ```
 
-Picture letters: 0 title, 1 and 2 market, 3 milking, 4 pens, 5 night, 6 storm, 7 build, 8 rifle, 9 cheese and eggs, S screens, C close-ups of people and animals, O open ranch, B barn inside, Z tour. The second word is `lite` (Intel look) or `full` (M1 look, very slow without a GPU).
+Picture letters: 0 title, 1 and 2 market, 3 milking, 4 pens, 5 night, 6 storm, 7 build, 8 rifle, 9 cheese and eggs, S screens, C close-ups of people and animals, O open ranch, B barn inside, A all animals, W wood and building, Z tour. The second word is `lite` (Intel look) or `full` (M1 look, very slow without a GPU).
 
 ## Files
 
@@ -70,6 +70,7 @@ Picture letters: 0 title, 1 and 2 market, 3 milking, 4 pens, 5 night, 6 storm, 7
 | `main.gd` | World, player, camera, materials, graphics levels |
 | `ranch.gd` | Rules: animals, jobs, clock, weather, trade, open and story modes |
 | `hud.gd` | Screens, menus, touch controls |
+| `wood.gd` | Loose items, trees, saw, plank buildings, frames of the ranch's own buildings |
 | `vehicle.gd`, `farm.gd`, `rig.gd` | Driving, crops, bones and walking |
 | `test.gd` | Tests and picture viewpoints |
 | `src/fit.py` | TripoSG shapes and painted views to rigged, textured models. Reads `src/tripo/` |

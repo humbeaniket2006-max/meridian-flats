@@ -38,6 +38,11 @@ func layout() -> void:
 	if panel == "book":
 		rows = main.ranch.book(); var x := s.x / 2 - 470; B["close"] = Rect2(x + 880, 34, 54, 50); for i in rows.size(): B["pin%d" % i] = Rect2(x, 104 + i * 40, 940, 37)
 		B["job"] = Rect2(x + 680, s.y - 86, 260, 50); B["style"] = Rect2(x + 408, s.y - 86, 260, 50); return
+	if panel == "plans":
+		var x := s.x / 2 - 600; var y := s.y / 2 - 340; B["close"] = Rect2(x + 1130, y + 14, 54, 50); var i := 0
+		for k: String in Wood.PIECE: B["plan:" + k] = Rect2(x + 28 + (i % 3) * 190, y + 118 + (i / 3) * 182, 178, 170); i += 1
+		for j in Ranch.BUILD.size(): B["site:%d" % j] = Rect2(x + 622 + (j % 2) * 278, y + 118 + (j / 2) * 109, 266, 98)
+		return
 	if panel == "set":
 		B["close"] = Rect2(s.x / 2 + 236, s.y / 2 - 176, 54, 50); for i in 3: B["tier%d" % i] = Rect2(s.x / 2 - 260 + i * 176, s.y / 2 - 74, 164, 56)
 		if not touching:
@@ -75,6 +80,8 @@ func at(p: Vector2) -> String:
 func tap(n: String) -> void:
 	if n.begins_with("tab:"): tab = n.substr(4); scroll = 0.0; return
 	if n.begins_with("row:"): trade(n); return
+	if n.begins_with("plan:"): var w: Wood = main.ranch.W; w.tool = 2; w.pick = n.substr(5); main.ranch.rifle = false; panel = ""; say("%s. Aim with the mouse, Q turns it" % Wood.PIECE[w.pick].name); return
+	if n.begins_with("site:"): main.ranch.start_build(1, int(n.substr(5))); panel = ""; return
 	if n.begins_with("go:"): panel = ""; main.travel(n.substr(3)); return
 	if n.begins_with("tier"): var q := int(n.substr(4)); main.auto = q == 3; main.keep("auto", main.auto); main.tier = q if q < 3 else main.tier; main.apply(); frames.clear(); return
 	if n.begins_with("rend"): var k := "fast" if n == "rend0" else "full"; if (k == "fast") != main.lite: main.renderer(k)
@@ -136,6 +143,7 @@ func _input(e: InputEvent) -> void:
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and main.ranch.W.tool == 2 and panel == "": main.ranch.W.next(-1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: scroll += 60.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -60.0
 		elif e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and main.ranch.rifle: tap("aim")
+	elif e is InputEventMouseMotion and ring: ringv = (ringv + e.relative).limit_length(110)
 	elif e is InputEventMouseMotion and not touching: if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or (e.button_mask and panel == ""): look(e.relative * .55 * sens)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
@@ -152,7 +160,10 @@ func _input(e: InputEvent) -> void:
 			KEY_M: panel = "" if panel == "map" else "map"
 			KEY_ESCAPE: panel = "" if panel != "" else "set"
 			KEY_C: tap("camera")
-			KEY_TAB: tap("swap")
+			KEY_TAB:
+				if main.mode == "walk" and panel == "": ring = true; ringv = Vector2.ZERO
+				else: tap("swap")
+			KEY_T: panel = "" if panel == "plans" or main.mode != "walk" else "plans"
 			KEY_SPACE: if main.mode == "walk": main.jump()
 			KEY_1: tool_key(0)
 			KEY_2: tool_key(1)
@@ -161,6 +172,16 @@ func _input(e: InputEvent) -> void:
 			KEY_R: tap("cruise")
 			KEY_F: tap("light" if main.mode == "drive" else "torch")
 			KEY_H: visible = not visible
+	elif e is InputEventKey and not e.pressed and e.keycode == KEY_TAB and ring: ring = false; ring_pick()
+var ring := false; var ringv := Vector2.ZERO; var plan := {}
+func ring_list() -> Array: return Wood.TOOLS + (["Rifle"] if main.ranch.S.rifle else []) + ["Building book"]
+func ring_at() -> int: var n := ring_list().size(); return -1 if ringv.length() < 26 else posmod(roundi((ringv.angle() + PI / 2) / TAU * n), n)
+func ring_pick() -> void:
+	var i := ring_at(); if i < 0: return
+	match ring_list()[i]:
+		"Rifle": if not main.ranch.rifle: main.ranch.draw_rifle()
+		"Building book": panel = "plans"
+		_: if main.ranch.W.tool != i: main.ranch.W.choose(i)
 func tool_key(i: int) -> void:
 	if main.mode == "walk": main.ranch.W.choose(i); return
 	if main.mode == "drive": tap({"truck": ["hitch", "horn", "light"], "tractor": ["hitch", "tip", "light"], "combine": ["header", "thresh", "pipe"], "atv": ["light", "horn", "light"]}[main.veh.kind][i])
@@ -225,6 +246,8 @@ func draw_all(h: Array) -> void:
 	draw_act(h); draw_radio(); if banner > 0: draw_banner()
 	if panel == "set": draw_set()
 	if panel == "book": draw_book()
+	if panel == "plans": draw_plans()
+	if ring: draw_ring()
 	if panel == "": draw_needs()
 	if not touching and panel == "": draw_keys()
 func draw_foot(h: Array) -> void:
@@ -256,7 +279,7 @@ func draw_keys() -> void: # what each key does right now, listed at the lower ri
 		if k.coyotes.size(): l.append(["V", "Shout"])
 		l.append(["Shift", "Gallop" if main.mode == "ride" else "Run"])
 	for i in l.size(): cap_(l[i][0], Vector2(VS.x - 188, VS.y - 34 - (l.size() - 1 - i) * 35), l[i][1], l[i].size() > 2 and l[i][2])
-	var x := 24.0; if main.time < 45 or panel != "": for q: Array in [["WASD", "Move"], ["J", "Ranch book"], ["B", "Market"], ["M", "Map"], ["Tab", "Next vehicle"], ["C", "View"], ["Esc", "Settings"]]: x += cap_(q[0], Vector2(x, VS.y - 26), q[1]) + 18
+	var x := 24.0; if (main.time < 45 and k.S.day < 2) or panel != "": for q: Array in [["WASD", "Move"], ["J", "Ranch book"], ["B", "Market"], ["M", "Map"]] + ([["Tab", "Hold for tools"], ["T", "Building book"]] if main.mode == "walk" else [["Tab", "Next vehicle"]]) + [["C", "View"], ["Esc", "Settings"]]: x += cap_(q[0], Vector2(x, VS.y - 26), q[1]) + 18
 	if main.mode == "walk" and not k.rifle: draw_circle(VS / 2, 2.4, Color(INK, .75), true, -1, true)
 func draw_act(h: Array) -> void: # one button does the job in front of you; a ring fills while you hold it
 	if not B.has("act") or panel != "": return
@@ -340,6 +363,30 @@ func draw_book() -> void: # the day at a glance; click a line to mark it on the 
 		var r: Rect2 = B["pin%d" % i]; var q: Dictionary = rows[i]; var y := r.get_center().y; plate(r, false, Color(.30, .22, .08, .9) if q.hot else Color(.16, .195, .22, .9)); txt(q.when, Vector2(x + 16, y), 17, DIM, null, -1); txt(q.name, Vector2(x + 200, y), 20, INK, f7, -1); txt(q.state, Vector2(x + 480, y), 19, GOLD if q.hot else INK, null, -1); txt("Mark", Vector2(r.end.x - 16, y), 16, DIM, null, 1)
 	var more: bool = k.S.chapter < Ranch.STORY.size() - 1; txt(("Working for Wade: %s" % Ranch.STORY[maxi(1, k.S.chapter)][0]) if k.S.job else ("Wade pays $200 a job, if you want one" if more and k.S.free else ""), Vector2(x, VS.y - 61), 19, INK, null, -1)
 	plate(B.style); txt("Play the story" if k.S.free else "Play open ranch", B.style.get_center(), 20); if k.S.free and more: plate(B.job, k.S.job > 0); txt("Drop the job" if k.S.job else "Ask for a job", B.job.get_center(), 20)
+func iso(k: String) -> Array: # a small drawing of a plank piece, made from its own boards
+	if plan.has(k): return plan[k]
+	var b := Basis(Vector3.RIGHT, .42) * Basis(Vector3.UP, 2.5 if k == "roof" else -.62); var l := []; var box_ := Rect2(); var first := true; var g := RandomNumberGenerator.new(); g.seed = 5
+	for q: Array in main.ranch.W.shape(k):
+		var bb: Basis = q[2] if q.size() > 2 else Basis(); var h: Vector3 = q[0] * .5; var sh := g.randf_range(.86, 1.06)
+		for f: Array in [[Vector3(0, h.y, 0), Vector3(h.x, 0, 0), Vector3(0, 0, h.z), 1.0], [Vector3(0, 0, h.z), Vector3(h.x, 0, 0), Vector3(0, h.y, 0), .80], [Vector3(h.x, 0, 0), Vector3(0, h.y, 0), Vector3(0, 0, h.z), .60], [Vector3(-h.x, 0, 0), Vector3(0, h.y, 0), Vector3(0, 0, h.z), .60]]:
+			var c: Vector3 = b * (q[1] + bb * f[0]); if (b * (bb * f[0])).z < 0: continue
+			var p := PackedVector2Array(); for e: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1]]: var v: Vector3 = b * (q[1] + bb * (f[0] + f[1] * e[0] + f[2] * e[1])); var o := Vector2(v.x, -v.y); p.append(o); box_ = Rect2(o, Vector2.ZERO) if first else box_.expand(o); first = false
+			l.append([p, Color(.80, .62, .42) * (f[3] * sh), c.z])
+	l.sort_custom(func(a: Array, z: Array) -> bool: return a[2] < z[2]); plan[k] = [l, box_]; return plan[k]
+func draw_plans() -> void: # the building book: plank pieces on the left, the ranch's own buildings on the right
+	draw_rect(Rect2(Vector2.ZERO, VS), Color(0, 0, 0, .5)); var o := Vector2(VS.x / 2 - 600, VS.y / 2 - 340); plate(Rect2(o, Vector2(1200, 680)), false, Color(.12, .15, .17, .97)); txt("Building book", o + Vector2(30, 40), 30, INK, f7, -1); txt("$%s" % commas(int(main.ranch.S.money)), o + Vector2(1116, 40), 26, GREEN, f7, 1); Icons.draw(self, "close", B.close.get_center(), 24, INK, 2.6); var bp: Vector2 = get_local_mouse_position()
+	txt("Plank pieces. Free to mark out", o + Vector2(30, 92), 18, DIM, null, -1); txt("Ranch buildings. Hardware is paid now, planks are nailed on", o + Vector2(624, 92), 18, DIM, null, -1)
+	for k: String in Wood.PIECE:
+		var r: Rect2 = B["plan:" + k]; var on := r.has_point(bp); plate(r, false, Color(.24, .31, .30, 1) if on else Color(.17, .21, .235, 1)); var d := iso(k); var bx: Rect2 = d[1]; var z := minf((r.size.x - 34) / bx.size.x, 92.0 / bx.size.y); draw_set_transform(Vector2(r.get_center().x, r.position.y + 60) - bx.get_center() * z, 0, Vector2(z, z))
+		for f: Array in d[0]: draw_colored_polygon(f[0], Color(f[1], 1))
+		draw_set_transform(Vector2.ZERO); txt(Wood.PIECE[k].name, Vector2(r.get_center().x, r.end.y - 42), 20, INK, f7); txt("%d planks" % Wood.PIECE[k].n, Vector2(r.get_center().x, r.end.y - 19), 16, GOLD)
+	for j in Ranch.BUILD.size():
+		var r: Rect2 = B["site:%d" % j]; var b: Array = Ranch.BUILD[j]; plate(r, false, Color(.24, .31, .30, 1) if r.has_point(bp) else Color(.17, .21, .235, 1)); picture(b[0], Rect2(r.position + Vector2(10, 11), Vector2(76, 76))); txt(b[1], r.position + Vector2(98, 28), 20, INK, f7, -1); txt(main.ranch.usd(b[2]), r.position + Vector2(98, 54), 18, INK if main.ranch.S.money >= b[2] else RED, null, -1); if Wood.FRAME.has(b[0]): txt("+ %d planks" % Wood.FRAME[b[0]], r.position + Vector2(98, 76), 16, GOLD, null, -1)
+func draw_ring() -> void: # hold Tab, move the mouse toward a tool, let go
+	var l := ring_list(); var c := VS / 2; var on := ring_at(); var n := l.size(); draw_circle(c, 172, Color(.07, .09, .105, .82), true, -1, true); draw_arc(c, 172, 0, TAU, 96, Color(INK, .35), 2, true)
+	for i in n:
+		var a := i * TAU / n - PI / 2; var h := TAU / n * .5 - .03; var cur: bool = l[i] == ("Rifle" if main.ranch.rifle else Wood.TOOLS[main.ranch.W.tool]); draw_arc(c, 124, a - h, a + h, 24, Color(.35, .56, .30, .95) if i == on else (Color(.30, .36, .38, .95) if cur else Color(.17, .21, .235, .95)), 84, true); var wd: PackedStringArray = (l[i] as String).split(" "); for j in wd.size(): txt(wd[j].capitalize() if j == 0 else wd[j], c + Vector2.RIGHT.rotated(a) * 122 + Vector2(0, (j - (wd.size() - 1) * .5) * 21), 19, INK, f7)
+	draw_circle(c, 62, Color(.09, .11, .125, 1), true, -1, true); txt(l[on] if on >= 0 else "Tools", c, 19, GOLD if on >= 0 else DIM, f7); if on >= 0: draw_circle(c + ringv.normalized() * 72, 5, GOLD, true, -1, true)
 func draw_needs() -> void: # name, food and water over the animal in front of you
 	var q: Dictionary = main.ranch.looked(); if q.is_empty(): return
 	var n: Dictionary = main.ranch.needs(q); if n.is_empty(): return

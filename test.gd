@@ -241,7 +241,7 @@ func story() -> void:
 		var c: Dictionary = K.nearest(K.coyotes, func(q: Dictionary) -> bool: return q.mode == "stalk")
 		if c.is_empty(): break
 		else: await go(c.r.position, 5.0); await step(10); t += 1
-	await at_ch(12); S.money = maxf(S.money, 3600); await go(Vector3(100, 0, 70), 8.0); await deal("Ranch", "Pole shelter"); ok("Placing shows the building first", K.ghost != null); await step(5); ok("Spot is clear", K.ghostok); m.tool("turn"); m.tool("turn"); await step(3); await do_("Place pole shelter"); await at_ch(13); ok("Room for more cattle", K.cap("cow") == 22)
+	await at_ch(12); S.money = maxf(S.money, 3600); await go(Vector3(100, 0, 70), 8.0); await deal("Ranch", "Pole shelter"); ok("Placing shows the building first", K.ghost != null); await step(5); ok("Spot is clear", K.ghostok); m.tool("turn"); m.tool("turn"); await step(3); await do_("Place pole shelter"); ok("It starts as a frame", S.frames.size() == 1 and S.chapter == 12); ok("Four bundles finish it", await finish()); await at_ch(13); ok("Room for more cattle", K.cap("cow") == 22)
 	await step(180); ok("Storm darkens the sky and rains", K.rain.emitting and m.sun.light_energy < 1.2, "%.2f" % m.sun.light_energy); await step(70 * 60); await at_ch(14); S.money = maxf(S.money, 800); await deal("Buy", "Hunting rifle"); await deal("Buy", "Deer tag"); S.hour = 9.0; K.coyotes.clear()
 	var d: Dictionary = K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "deer")[0]; var dp: Vector3 = d.r.position; await go(dp, 12.0); d.r.position = dp; d.mode = "still"; d.sp = 0.0; d.speed = 0.0; d.t = 99.0; m.tool("rifle"); m.tool("aim"); var shots_ := 0
 	while d.dead == 0 and shots_ < 5: var v: Vector3 = d.r.position + Vector3(0, .9, 0) - m.hero.global_position - Vector3(0, 1.68, 0); m.cyaw = atan2(v.x, v.z); m.pitch = asin(v.normalized().y); m.view(.016); m.tool("fire"); shots_ += 1; await step(80)
@@ -251,6 +251,7 @@ func story() -> void:
 	for tb: String in ["Buy", "Sell", "Livestock", "Ranch"]:
 		m.hud.tab = tb; for it: Dictionary in K.goods(tb): if not Icons.I.has(it.icon) and not ResourceLoader.exists("res://tex/t-%s.png" % it.icon): bad.append(it.icon)
 	ok("Every product has a picture", bad.is_empty(), str(bad)); for i in Ranch.BUILD.size(): K.start_build(1, i); await go(Vector3(-30 + i * 14, 0, 215), 0); await step(3); K.place_ghost(); K.stop_build()
+	ok("Marked-out buildings can all be nailed up", await finish())
 	ok("Every building can be placed", Ranch.BUILD.all(func(b: Array) -> bool: return S.built.any(func(q: Array) -> bool: return q[0] == b[0])), "%d placed" % S.built.size()); await deal("Ranch", "ATV"); var q: Vehicle = m.fleet.filter(func(v: Vehicle) -> bool: return v.kind == "atv")[0]; m.board(q); await park(q, 60, -92, -PI / 2); m.gas = 1.0; await step(300); ok("ATV drives", q.speed > 9.0 and q.global_basis.y.y > .9, "%.0f km/h" % (q.speed * 3.6)); m.gas = 0; m.alight_()
 	var full := JSON.stringify(S).length(); m.args.erase("test"); K.save_game(); m.args["test"] = "x"; var o: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Ranch.SAVE)); ok("Game saves", o.chapter == 16 and o.cows.size() == K.cows.size() and o.built.size() == S.built.size(), "%d KB" % (FileAccess.get_file_as_string(Ranch.SAVE).length() / 1024)); var k2 = K.load_game(); ok("Game loads", k2 and S.chapter == 16)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Ranch.SAVE))
@@ -343,6 +344,14 @@ func hut(W: Wood, o: Vector3, y: float) -> int: # a two by one cabin with an upp
 	for q: Array in [["base", 1, 0, 0, 0], ["wall", 0, 0, 0, 1], ["window", 1, 0, 0, 1], ["wall", 0, -1, 0, 3], ["door", 1, -1, 0, 3], ["window", -1, 0, 0, 2], ["wall", 1, 0, 0, 0], ["roof", 0, 0, 1, 0], ["roof", 1, 0, 1, 0]]:
 		if W.stands(S, q[0], q[1], q[2], q[3], q[4]): W.put(S, q[0], q[1], q[2], q[3], q[4], Wood.PIECE[q[0]].n); n += 1
 	return n
+func finish() -> bool: # carry bundles to every marked-out ranch building and nail them on
+	var K: Ranch = m.ranch; var W: Wood = K.W; m.mode = "walk"; var tries := 0
+	while W.works.size() and tries < 60:
+		tries += 1; var w: Dictionary = W.works[0]; var o: Vector3 = w.node.to_global(Vector3(w.bb.get_center().x, 0, w.bb.end.z + 1.1)); if not K.held: W.take(W.item("planks", Transform3D(Basis(), o + Vector3(0, 1, 0))))
+		var y := atan2(w.node.position.x - o.x, w.node.position.z - o.z); await stand(Vector3(o.x, 0, o.z), y); await step(2); if not "nail" in K.action().get("label", ""): print("  prompt at the frame: ", K.action().get("label", "")); return false
+		await hold_e(180)
+	if K.held: W.gone(K.held)
+	return W.works.is_empty()
 func wood_() -> void:
 	var K: Ranch = m.ranch; var W: Wood = K.W; m.ranch.style(1) if m.ranch.has_method("style") else null; K.started = true; K.line.clear(); K.queue.clear(); K.S.storm = 0.0; await step(90)
 	var at: Vector3 = Wood.SAW; at.y = m.height(at.x, at.z); ok("Boards and logs are laid out", W.props.size() == 9); var moved := 0.0; for b: RigidBody3D in W.props: moved = maxf(moved, b.linear_velocity.length())
@@ -366,10 +375,17 @@ func wood_() -> void:
 	ok("Walls snap to its edges", await raise(W, "wall", S.node.to_global(Vector3(0, .32, -.6)), S.node.rotation.y)); ok("No roof without a wall below", not W.stands(S, "roof", 5, 5, 1, 0)); ok("The roof rests on the wall", await raise(W, "roof", S.node.to_global(Vector3(0, .35, -1.0)), S.node.rotation.y))
 	W.tool = 3; var wl: Dictionary = S.p.values().filter(func(q: Dictionary) -> bool: return q.k == "wall")[0]; ok("A wall under a roof stays up", not W.loose(wl)); var rf: Dictionary = S.p.values().filter(func(q: Dictionary) -> bool: return q.k == "roof")[0]; var n1 := W.props.size(); W.wreck(rf); W.wreck(wl); await step(60); ok("Taken down, the planks come back", S.p.size() == 1 and W.props.size() == n1 + 2)
 	var st := await hut(W, Vector3(-14, 0, 66), .3); ok("A cabin goes up", st == 10, "%d of 10 pieces" % st)
+	# doors, the book, the ring and a frame of the ranch's own
+	var dq: Dictionary = W.sites[-1].p.values().filter(func(q: Dictionary) -> bool: return q.k == "door")[0]; W.tool = 0; await stand(dq.node.to_global(Vector3(0, .32, 1.1)), dq.node.global_rotation.y + PI); await do_("Open the door"); await step(40); ok("The door swings open", dq.leaf.rotation.y > 1.6); await do_("Close the door"); await step(40); ok("And shut", absf(dq.leaf.rotation.y) < .05)
+	m.hud.panel = "plans"; m.hud.layout(); var ov := []; for x: String in m.hud.B: for y: String in m.hud.B: if x < y and m.hud.B[x].intersects(m.hud.B[y]): ov.append(x + "/" + y)
+	ok("Building book has every plan, none overlapping", ov.is_empty() and m.hud.B.keys().filter(func(q: String) -> bool: return ":" in q).size() == Wood.PIECE.size() + Ranch.BUILD.size(), str(ov)); m.hud.tap("plan:stairs"); ok("A plan goes into the hand", W.tool == 2 and W.pick == "stairs" and m.hud.panel == "")
+	m.hud.ring = true; m.hud.ringv = Vector2(80, 0); var rl: Array = m.hud.ring_list(); var want: String = rl[m.hud.ring_at()]; m.hud.ring = false; m.hud.ring_pick(); ok("The ring picks a tool", Wood.TOOLS[W.tool] == want, want)
+	W.tool = 0; K.S.money = 5000.0; m.hud.panel = "plans"; m.hud.layout(); m.hud.tap("site:5"); await stand(Vector3(-40, 0, 66), 0.0); await step(3); var coops: int = K.S.coops; await do_("Place hen house"); K.stop_build(); var hd := W.props.size(); var b6 := W.item("planks", Transform3D(Basis(), Vector3(0, 40, 0))); W.take(b6); var wk: Dictionary = W.works[0]; for i in 5: W.nail_work(wk)
+	ok("A frame remembers its planks", K.S.frames[0][4] == 5 and K.S.coops == coops); W.gone(b6)
 	# saving
 	var pk := W.pack(); var np := W.props.size(); var js: Dictionary = JSON.parse_string(JSON.stringify(pk)); for q: RigidBody3D in W.props.duplicate(): W.gone(q)
 	for q: Dictionary in W.sites: q.node.queue_free()
-	W.sites.clear(); await step(3); K.S.cut = []; W.unpack(js); await step(30); ok("Saved and loaded alike", W.props.size() == np and W.sites.size() == 2 and W.sites[1].p.size() == 10)
+	W.sites.clear(); await step(3); K.S.cut = []; W.unpack(js); await step(30); ok("The frame comes back too", W.works.size() == 2); W.works[1].node.queue_free(); W.works.remove_at(1); ok("Twelve planks finish the hen house", await finish() and K.S.coops == coops + 1); ok("Saved and loaded alike", W.props.size() == np and W.sites.size() == 2 and W.sites[1].p.size() == 10, "%d of %d loose, %s" % [W.props.size(), np, W.sites.map(func(z: Dictionary) -> int: return z.p.size())])
 	# many loose things at once: what the slow Mac has to cope with
 	var tz := Time.get_ticks_usec(); await step(120); print("  a step before the heap: %.2f ms" % ((Time.get_ticks_usec() - tz) / 120000.0))
 	for i in 60: W.item("planks" if i % 3 else "log", Transform3D(Basis(Vector3.UP, i * .7), Vector3(60 + (i % 6) * 1.1, m.height(60, 62) + 1.0 + (i / 6) * .5, 62 + (i % 5) * .6)))
@@ -380,6 +396,8 @@ func wood_shots() -> void:
 	await hut(W, Vector3(-14, 0, 66), .3); var c: Vector3 = W.sites[-1].node.to_global(Vector3(1.5, 1.6, 0)); W.put(W.sites[-1], "base", 0, 1, 0, 0, 4); W.put(W.sites[-1], "rail", 0, 1, 0, 1, 0); look(W.sites[-1].node.to_global(Vector3(-4.5, 2.4, 8.5)), c, 55); await snap("cabin"); look(W.sites[-1].node.to_global(Vector3(7.5, 2.2, -7.0)), c, 55); await snap("cabin2")
 	m.hud.visible = true; m.args.erase("free"); W.tool = 2; W.pick = "wall"; await stand(W.sites[-1].node.to_global(Vector3(0, .35, 2.2)), W.sites[-1].node.rotation.y); m.snap = true; await step(10); await snap("mark")
 	var w := {}; for q: Dictionary in m.woods: if q.has("body") and q.n == "oak" and q.x.origin.length() < 160: w = q; break
+	m.hud.panel = "plans"; await step(3); await snap("plans"); m.hud.panel = ""; m.hud.ring = true; m.hud.ringv = Vector2(0, 90); await step(2); await snap("ring"); m.hud.ring = false; m.hud.visible = false; W.tool = 0; for z: Array in [["shelter", -34, 70, 10], ["coop", -46, 66, 9]]: var fr := [z[0], float(z[1]), float(z[2]), .4, z[3]]; K.S.frames.append(fr); W.work(fr)
+	look(Vector3(-39, m.height(-39, 84) + 3.0, 84), Vector3(-39, m.height(-39, 68) + 1.0, 68), 60); await snap("frames"); m.hud.visible = true; m.args.erase("free")
 	W.tool = 1; await stand(Vector3(w.x.origin.x, 0, w.x.origin.z), .6, 1.7); m.snap = true; W.tool = 1; m.hud.who["t"] = "act"; await step(22); await snap("chop"); var tries := 0
 	while not w.has("cut") and tries < 40: m.hud.who["t"] = "act"; await step(10); tries += 1
 	m.hud.who.erase("t"); await step(80); m.hud.visible = false; look(w.x.origin + Vector3(-9, 3, -9), w.x.origin + Vector3(2, 2.5, 2), 62); await snap("fall"); await step(250); await snap("logs")

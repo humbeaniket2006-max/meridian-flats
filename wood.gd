@@ -17,7 +17,7 @@ func _ready() -> void:
 	main.M.timber = main.hard({map = "wood", size = 1 / 1.6, rough = .84, dirt = .08, moss = 0.0, fibre = .5, chip = 0.0}); main.M.endgrain = main.std(Color(.66, .47, .28), .9)
 	aqua = clear(Color(.30, .78, .74, .34)); red = clear(Color(.95, .16, .10, .42)); ghost = MeshInstance3D.new(); ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ghost.visible = false; add_child(ghost)
 	bench(); chips = main.puff(self, Vector3.ZERO); chips.emitting = false
-	head = Node3D.new(); part(head, boxes([[Vector3(.035, .72, .035), Vector3(0, .30, 0)]]), main.M.timber); part(head, boxes([[Vector3(.03, .11, .20), Vector3(0, .62, .07)]]), main.M.screw); head.visible = false; add_child(head)
+	head = Node3D.new(); part(head, boxes([[Vector3(.035, .72, .035), Vector3(0, .30, 0)]]), main.M.timber); part(head, boxes([[Vector3(.03, .11, .20), Vector3(0, .62, .07)]], Color(.46, .49, .53)), main.M.screw); head.visible = false; add_child(head)
 func clear(c: Color) -> StandardMaterial3D: var m := StandardMaterial3D.new(); m.albedo_color = c; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.emission_enabled = true; m.emission = Color(c.r, c.g, c.b); m.emission_energy_multiplier = .25; return m
 func part(p: Node3D, g: Mesh, m: Material, at := Vector3.ZERO) -> MeshInstance3D: var q := MeshInstance3D.new(); q.mesh = g; q.material_override = m; q.position = at; p.add_child(q); return q
 func boxes(parts: Array, tint := Color(.86, .60, .36)) -> ArrayMesh: # [size, centre, basis] each; every board gets its own shade
@@ -77,11 +77,14 @@ func aim_place(b: RigidBody3D) -> void: # a spot in front, on the ground, on a s
 	(b.get_child(1) as GeometryInstance3D).material_overlay = aqua if place_ok else red
 func set_down() -> void: # let go of it exactly where the ghost shows
 	var b := R.held; b.global_transform = place_at; R.drop(); b.linear_velocity = Vector3.ZERO; b.angular_velocity = Vector3.ZERO; R.snd("thud")
+var stale := false
 func hands(dt: float, act: Dictionary, pressed: bool) -> void: # tap to drop, hold to place
 	var b := R.held
 	if not b or not act.has("place"):
 		if placing: unghost()
-		pressed_for = 0.0; return
+		pressed_for = 0.0; stale = pressed; return
+	stale = stale and pressed
+	if stale: return # still holding from the last job; let go first
 	if pressed:
 		pressed_for += dt
 		if pressed_for > .22: placing = true; aim_place(b)
@@ -234,7 +237,38 @@ func dress(q: Dictionary) -> void: # solid boards for the planks used so far, a 
 	q.wood.mesh = meshes[id][0]; q.air.mesh = meshes[id][1]; q.air.visible = q.n < m
 	if q.n >= m and not q.has("body"):
 		var b := StaticBody3D.new(); for z: Array in solid(q.k): var cs := CollisionShape3D.new(); cs.shape = main.box(z[0]); cs.transform = Transform3D(z[2] if z.size() > 2 else Basis(), z[1]); b.add_child(cs)
-		q.node.add_child(b); q.body = b
+		q.node.add_child(b); q.body = b; if q.k == "door": hang(q)
+func hang(q: Dictionary) -> void: # a plank door on its hinges
+	var l := AnimatableBody3D.new(); l.sync_to_physics = false; l.position = Vector3(-.575, 0, .02); var P := []; for i in 5: P.append([Vector3(.222, 2.06, .035), Vector3(.117 + i * .23, 1.05, 0)])
+	for y: float in [.45, 1.65]: P.append([Vector3(1.10, .12, .03), Vector3(.575, y, .03)])
+	P.append([Vector3(.09, .05, .06), Vector3(1.06, 1.05, -.05)]); part(l, boxes(P, Color(.62, .40, .25)), main.M.timber); var cs := CollisionShape3D.new(); cs.shape = main.box(Vector3(1.15, 2.06, .06)); cs.position = Vector3(.575, 1.05, 0); l.add_child(cs); q.node.add_child(l); q.leaf = l
+func swing_(q: Dictionary) -> void: q.open = not q.get("open", false); var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_trans(Tween.TRANS_SINE); tw.tween_property(q.leaf, "rotation:y", 1.75 if q.open else 0.0, .45); R.snd("thud")
+
+# ---- the ranch's own buildings, bought as hardware and drawings: they stand as a frame until the planks are nailed on
+const FRAME := {fence = 2, bunk = 6, shelter = 24, coop = 12, hoghut = 18}
+var works: Array = []
+func work(a: Array) -> void: # a: kind, x, z, turn, planks used
+	var n := Node3D.new(); n.transform = Transform3D(Basis(Vector3.UP, a[3]), R.at3(a[1], a[2])); add_child(n); var g: MeshInstance3D = main.inst(a[0]); g.material_override = aqua; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(g)
+	var w := {a = a, node = n, wood = part(n, null, main.M.timber), bb = main.mesh(a[0]).get_aabb()}; works.append(w); studs(w)
+func studs(w: Dictionary) -> void: # uprights around the edge first, then rails between them
+	var n: int = FRAME[w.a[0]]; var bb: AABB = w.bb; var hh := minf(bb.size.y * .92, 2.6); var up := int(n * .6) if n > 2 else 0; var P := []; var c := bb.get_center(); var X := bb.size.x * .5 - .1; var Z := bb.size.z * .5 - .1
+	for i in int(w.a[4]):
+		if i < up:
+			var t := fposmod((i + .5) / up * 4.0, 4.0); var s := int(t); var f := (t - s) * 2.0 - 1.0; P.append([Vector3(.09, hh, .09), Vector3(c.x, hh * .5, c.z) + [Vector3(X * f, 0, Z), Vector3(X, 0, -Z * f), Vector3(-X * f, 0, -Z), Vector3(-X, 0, Z * f)][s]])
+		else: var j := i - up; var s := j % 4; var y := hh * (1.0 - .32 * (j / 4)) - .06; P.append([Vector3(X * 2, .12, .05), Vector3(c.x, y if n > 2 else .5 + .5 * j, c.z + (0.0 if n == 2 else (Z if s == 0 else -Z)))] if s % 2 == 0 or n == 2 else [Vector3(.05, .12, Z * 2), Vector3(c.x + (X if s == 1 else -X), y, c.z)])
+	w.wood.mesh = boxes(P, Color(.80, .55, .33))
+func near_work(r := 1.9) -> Dictionary:
+	var best := {}; var bd := r
+	for w: Dictionary in works: var o: Vector3 = w.node.global_transform.affine_inverse() * main.hero.global_position; var lo: Vector3 = w.bb.position; var hi: Vector3 = w.bb.end; var d := Vector2(o.x - clampf(o.x, lo.x, hi.x), o.z - clampf(o.z, lo.z, hi.z)).length(); if d < bd: bd = d; best = w; best.inside = d < .32
+	return best
+func nail_work(w: Dictionary) -> void:
+	w.a[4] = int(w.a[4]) + 1; if R.held: count(R.held, R.held.get_meta("n") - 1)
+	R.snd("thud"); studs(w); if w.a[4] < FRAME[w.a[0]]: return
+	var a: Array = w.a; works.erase(w); w.node.queue_free(); R.S.frames.erase(a); R.S.built.append([a[0], a[1], a[2], a[3]]); R.construct(a[0], a[1], a[2], a[3]); burst(R.at3(a[1], a[2]) + Vector3(0, 1, 0)); R.snd("chime"); R.say(R.BUILD.filter(func(b: Array) -> bool: return b[0] == a[0])[0][1] + " finished"); R.save_game()
+func scrap(w: Dictionary) -> void: # changed your mind: planks and money back
+	works.erase(w); w.node.queue_free(); R.S.frames.erase(w.a); var n: int = w.a[4]; var i := 0
+	while n > 0: item("planks", Transform3D(Basis(), main.hero.global_position + Vector3(sin(main.face), .6 + i * .2, cos(main.face)) * 1.1), mini(6, n)); n -= 6; i += 1
+	R.pay(R.BUILD.filter(func(b: Array) -> bool: return b[0] == w.a[0])[0][2])
 func aim_piece() -> void: # where the chosen piece would go
 	var p: Vector3 = main.hero.global_position; var f := Vector3(sin(main.cyaw), 0, cos(main.cyaw)); var t := p + f * (3.2 if pick == "base" else 2.0); spot = {}; var bd := G * 1.6
 	for s: Dictionary in sites:
@@ -297,6 +331,9 @@ func action() -> Dictionary:
 	if b and b.has_meta("kind"):
 		if b.get_meta("kind") == "log" and R.near(SAW, 2.9): return R.a("Hold to saw the log", saw_log, 2.6)
 		var q := near_piece(func(o: Dictionary) -> bool: return o.n < PIECE[o.k].n) if b.get_meta("kind") == "planks" else {}
+		var w_ := near_work() if b.get_meta("kind") == "planks" else {}
+		if w_ and w_.inside and w_.a[0] in ["coop", "hoghut", "bunk"]: return R.a("Step outside the frame to nail", R.none)
+		if w_: return R.a("Hold to nail planks, %d of %d" % [w_.a[4], FRAME[w_.a[0]]], nail_work.bind(w_), .45).merged({again = 1})
 		if q: return R.a("Hold to nail planks, %s %d of %d" % [PIECE[q.k].name.to_lower(), q.n, PIECE[q.k].n], nail.bind(q), .45).merged({again = 1})
 	if b: return R.a("Drop. Hold to place", R.none).merged({place = 1})
 	var w := tree() if tool == 1 else {}
@@ -304,6 +341,8 @@ func action() -> Dictionary:
 	if tool == 2 and spot: return R.a("Mark out: %s, %d planks" % [PIECE[pick].name.to_lower(), PIECE[pick].n], lay_out)
 	var t := near_piece(func(_o: Dictionary) -> bool: return true) if tool == 3 else {}
 	if t: mark(t); return R.a("Hold to take down the %s" % PIECE[t.k].name.to_lower(), wreck.bind(t), 1.1)
+	if tool == 3: var w2 := near_work(); if w2: return R.a("Hold to take down the frame", scrap.bind(w2), 1.1)
+	if tool == 0: var dr := near_piece(func(o: Dictionary) -> bool: return o.has("leaf"), .8); if dr: return R.a("Close the door" if dr.get("open", false) else "Open the door", swing_.bind(dr))
 	var r := reach()
 	if r: return R.a(label(r), take.bind(r)).merged({node = r.get_child(1)})
 	return {}
@@ -322,7 +361,7 @@ func step(dt: float, act: Dictionary, pressed: bool) -> void:
 	hands(dt, act, pressed); topple(dt); ride(dt); var working: bool = R.hold > 0 and "chop" in R.holding; var sawing: bool = R.hold > 0 and "saw" in R.holding; blade.rotation.x += dt * (60.0 if sawing else 0.0)
 	if sawing and R.held: R.held.global_transform = Transform3D(Basis(), R.at3(SAW.x, SAW.z) + Vector3(.1, 1.06, 1.5 - R.hold * 3.0)); if not chips.emitting: burst(R.at3(SAW.x, SAW.z) + Vector3(.1, 1.0, 0))
 	head.visible = tool in [1, 3] and main.mode == "walk"; swing = R.hold if working else 0.0
-	if head.visible: var y: float = main.face; var lift := sin(swing * PI) * .9; head.global_transform = Transform3D(Basis(Vector3.UP, y) * Basis(Vector3.RIGHT, .5 - lift * 1.6), main.hero.global_position + Basis(Vector3.UP, y) * Vector3(-.26, .92 + lift * .45, .30))
+	if head.visible: var sk: Skeleton3D = main.man.sk; var arm: Transform3D = sk.global_transform * sk.get_bone_global_pose(main.man.b.flR); head.global_transform = Transform3D(arm.basis.orthonormalized() * Basis(Vector3.RIGHT, PI * .5), arm * Vector3(0, -.31, .03)) # in the right hand
 
 # ---- saving
 func pack() -> Dictionary: return {props = props.filter(func(b: RigidBody3D) -> bool: return is_instance_valid(b)).map(func(b: RigidBody3D) -> Array: var x := b.global_transform; var q := x.basis.get_rotation_quaternion(); return [b.get_meta("kind"), b.get_meta("n"), x.origin.x, x.origin.y + .03, x.origin.z, q.x, q.y, q.z, q.w]), sites = sites.map(func(s: Dictionary) -> Array: var o: Vector3 = s.node.position; return [o.x, o.y, o.z, s.node.rotation.y, s.p.values().map(func(q: Dictionary) -> Array: return [q.k, q.i, q.j, q.l, q.d, q.n])])}
@@ -331,6 +370,7 @@ func unpack(o: Dictionary) -> void:
 	for a: Array in o.get("sites", []):
 		var s := site(Transform3D(Basis(Vector3.UP, a[3]), Vector3(a[0], a[1], a[2])))
 		for q: Array in a[4]: put(s, q[0], int(q[1]), int(q[2]), int(q[3]), int(q[4]), int(q[5]))
+	for a: Array in R.S.frames: work(a)
 	for c: Array in R.S.cut: var w: Dictionary = main.woods[int(c[1])]; hide_tree(w); stump(w)
 func starter() -> void: # a few boards and logs to begin with
 	var p := R.at3(SAW.x, SAW.z)

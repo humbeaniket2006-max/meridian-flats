@@ -40,6 +40,7 @@ func walk(v: float, dt: float, pose := "") -> void:
 		rot("bu" + n, w * a - sw * a * 0.3); rot("bl" + n, sw * a * 1.75 + 0.03 + maxf(0.0, w) * a * 0.25)
 		if pose == "carry": rot("fu" + n, -.75, 0, s * .1); rot("fl" + n, -.95); continue
 		if pose == "basket" and n == "R": rot("fu" + n, -.35, 0, -.05); rot("fl" + n, -.95); continue
+		if pose == "chop": var up := sin(clampf(tw * 1.5, 0, 1) * PI * .5) * (1.0 - smoothstep(.82, 1.0, tw)); rot("fu" + n, -.75 - up * 1.75, 0, -s * .38); rot("fl" + n, -.45 - up * .5); rot("body", .16 - up * .22, (.35 * up)); continue
 		if pose == "work": rot("fu" + n, -.95 + sin(t * 3.0 + (0.0 if n == "L" else 1.2)) * .16, 0, s * -.12); rot("fl" + n, -.70); continue
 		if pose == "rifle": rot("fu" + n, -.7 if n == "R" else -1.0, 0, -s * .28); rot("fl" + n, -.95); continue
 		rot("fu" + n, -w * a * 0.8, 0, s * (0.05 + 0.02 * sin(t * 1.6))); rot("fl" + n, -0.16 - a * 0.35 - run * 0.95)

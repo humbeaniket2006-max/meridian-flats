@@ -9,6 +9,7 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 | `main.gd` | Land, buildings, plants, walking, riding, camera, map route, graphics levels |
 | `ranch.gd` | Story, money, time, herd, pens, chores, dairy, market, café, building, weather, hunting, saving |
 | `vehicle.gd` | One physics model for the pickup, tractor, harvester, ATV and both trailers |
+| `wood.gd` | Carrying, loose cargo, felling, saw, building with planks |
 | `farm.gd` | Wheat field, cutting, straw, grain tank and pipe |
 | `rig.gd` | Walk, trot, canter and people's poses |
 | `hud.gd`, `icons.gd` | Key hints, touch controls, market cards, map, settings |
@@ -32,10 +33,14 @@ The save is `user://ranch.json`.
 
 There is no task card or route line. A game hour lasts two minutes. Cows are ready to milk each morning, hens lay before noon, troughs last about a day, and coyotes, storms and café orders come and go. Look at an animal to see its food and water. J opens the ranch book, which lists what is due and marks a place on the map. Wade has paid jobs if you ask him.
 
+## Wood and building
+
+Hold Tab for tools, or press 1 to 4. Fell a tree with the axe, carry or drive the logs to the saw, and nail the planks onto pieces you mark out from the building book (T). Tap E to drop what you carry, hold E to place it. The wrecking bar gives the planks back.
+
 ## Graphics
 
 On first start the game checks the graphics chip. Built-in Intel and AMD graphics use the Mobile renderer, Apple and separate cards use Forward+. While playing, `pace()` in `main.gd` lowers the drawing resolution and then the graphics level when frames are slow. Frame rates on real hardware have not been measured yet.
 
 ## Licences
 
-See `docs/LICENCES.md`. Three models must be replaced before the game is sold.
+See `docs/LICENCES.md`. The bear must be replaced before the game is sold.
