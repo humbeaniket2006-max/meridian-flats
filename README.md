@@ -2,7 +2,7 @@
 
 A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or follow a 17-chapter story. For Windows and Mac, with an older touch version for Android.
 
-![Meridian Flats 0.7.1: the yard, a loaded pickup, a plank cabin, the building book, the dairy corner, pigs, sheep and goats](docs/pictures.jpg)
+![Meridian Flats 0.7.2: the barn, cattle by the windpump, sunset, inside the barn, the yard and the pickup](docs/pictures.jpg)
 
 | Path | What it is |
 | --- | --- |
@@ -46,7 +46,9 @@ Feed sacks, cans of milk and goat milk, egg baskets and boxes of cheese are real
 
 ## Graphics
 
-On first start the game checks the graphics chip. Built-in Intel and AMD graphics use the Mobile renderer, Apple and separate cards use Forward+. While playing, `pace()` in `main.gd` lowers the drawing resolution and then the graphics level when frames are slow. Frame rates on real hardware have not been measured yet. Settings has a speed test that takes under a minute and copies its result.
+Five levels in Settings: Low, Medium, High, Ultra and Cinematic. Auto picks one and changes it to suit the computer, up to Ultra. Built-in Intel and AMD graphics start with the Mobile renderer, which goes up to High. Apple and separate cards use Forward+, which has all five.
+
+The mountains are eroded terrain with baked snow, rock and forest (`src/range.py`). The forest edge has about 41,000 trees: real geometry close by, photographs of scanned trees beyond (`src/forest.py`, `src/trees.py`). Surfaces, skies, grass and wild plants come from Poly Haven scans (`src/photo.py`). Frame rates on real hardware have not been measured yet. Settings has a speed test that takes under a minute and copies its result.
 
 ## Licences
 

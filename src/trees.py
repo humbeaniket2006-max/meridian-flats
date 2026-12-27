@@ -1,64 +1,30 @@
-"""Leaf, needle and bark pictures plus branching tree meshes. Everything is generated here."""
-import numpy as np, cv2, math
-try: import cairo
-except ImportError: import cairocffi as cairo
-import sys; sys.path.insert(0,'src'); from glb import write
-T='tex/'; r=np.random.default_rng(4)
-def surf(n): s=cairo.ImageSurface(cairo.FORMAT_ARGB32,n,n); return s,cairo.Context(s)
-def arr(s,n): a=np.frombuffer(bytes(s.get_data()),'u1').reshape(n,n,4).astype(float); al=a[...,3:]/255; return np.dstack([a[...,:3]/np.maximum(al,1e-3),a[...,3]])
-def bleed(rgb,a): # colour behind the cut-out, so mipmaps do not fringe
-    m=(a>60).astype('u1'); f=rgb.astype('f4')*m[...,None]; w=m.astype('f4'); out=f.copy(); 
-    for s in (3,9,27,81,243): b=cv2.blur(f,(s,s)); bw=cv2.blur(w,(s,s)); k=(out.sum(2)==0)&(bw>1e-4); out[k]=(b/np.maximum(bw,1e-5)[...,None])[k]
-    return out
-def leaves(n=1024):
-    A,a=surf(n); N,b=surf(n); L=[]
-    def twig(x,y,an,l,d):
-        k=int(l/9); 
-        for i in range(k):
-            t=i/k; an+=r.normal(0,.05); x2=x+math.cos(an)*9; y2=y+math.sin(an)*9
-            for c in (a,b): c.set_source_rgb(*((.27,.21,.15) if c is a else (.5,.5,1))); c.set_line_width(max(1.5,(4.5-d*1.3)*(1-t))); c.move_to(x,y); c.line_to(x2,y2); c.stroke()
-            x,y=x2,y2
-            if d<2 and i>2 and r.random()<.085: twig(x,y,an+r.choice([-1,1])*r.uniform(.45,1.05),l*(1-t)*.75+40,d+1)
-            if t>.12 or d:
-                for s in (-1,1):
-                    if r.random()<.8: L.append((x,y,an+s*r.uniform(.5,1.3),r.uniform(38,66)*(1-.25*t),r.random()))
-    for q in (-2.35,-1.95,-1.57,-1.15,-.8): twig(n/2+r.normal(0,8),n-14,q+r.normal(0,.06),n*(.78 if abs(q+1.57)<.5 else .6),0)
-    r.shuffle(L); L.sort(key=lambda q:q[4])
-    for x,y,an,l,z in L:
-        w=l*r.uniform(.27,.36); h=r.random(); base=np.array([.20,.31,.09])*(1-h)+np.array([.37,.44,.13])*h; base=base*(.42+.68*z)*r.uniform(.85,1.12); tilt=np.array([r.normal(0,.38),r.normal(0,.38)])
-        for c in (a,b): c.save(); c.translate(x,y); c.rotate(an)
-        for side in (-1,1):
-            col=np.clip(base*(1.13 if side>0 else .87),0,1); nx,ny=tilt+np.array([-math.sin(an),math.cos(an)])*side*.22; nz=math.sqrt(max(.05,1-min(.94,nx*nx+ny*ny)))
-            for c,k in((a,col),(b,(nx*.5+.5,-ny*.5+.5,nz*.5+.5))):
-                c.set_source_rgb(*k[:3]); c.move_to(0,0); c.curve_to(l*.25,side*w,l*.65,side*w*.95,l,0); c.line_to(0,0); c.fill_preserve(); c.set_line_width(.8); c.stroke()
-        a.set_source_rgba(.50,.56,.30,.6); a.set_line_width(1.1); a.move_to(0,0); a.line_to(l*.94,0); a.stroke()
-        for c in (a,b): c.restore()
-    p=arr(A,n); q=arr(N,n); return p,q
-def needles(n=1024):
-    A,a=surf(n); N,b=surf(n)
-    def tw(x,y,an,l,d):
-        k=int(l/5)
-        for i in range(k):
-            t=i/k; an+=r.normal(0,.02); x2=x+math.cos(an)*5; y2=y+math.sin(an)*5
-            for s in (-1,1,-1,1):
-                q=an+s*r.uniform(.35,1.0); L=r.uniform(26,46)*(1-.3*t); g=r.random(); c=np.array([.13,.24,.10])*(.55+.7*g)+np.array([.02,.05,.05])*r.random(); a.set_source_rgb(*c); a.set_line_width(2.1); a.move_to(x,y); a.line_to(x+math.cos(q)*L,y+math.sin(q)*L); a.stroke()
-                b.set_source_rgb(.5+r.normal(0,.13),.5+r.normal(0,.13),.9); b.set_line_width(2.1); b.move_to(x,y); b.line_to(x+math.cos(q)*L,y+math.sin(q)*L); b.stroke()
-            a.set_source_rgb(.22,.16,.1); a.set_line_width(3*(1-t)+1); a.move_to(x,y); a.line_to(x2,y2); a.stroke(); x,y=x2,y2
-            if d<2 and i>6 and i%(9 if d==0 else 11)==0:
-                for s in (-1,1): tw(x,y,an+s*r.uniform(.6,.85),(l*(1-t)*.55+50)*(1 if d==0 else .6),d+1)
-    tw(n/2,n-8,-math.pi/2,n*.9,0); return arr(A,n),arr(N,n)
-for nm,(p,q) in (('leaf',leaves()),('needle',needles())):
-    cv2.imwrite(T+nm+'.png',np.dstack([np.clip(bleed(p[...,:3],p[...,3]),0,255),p[...,3]]).astype('u1')); f=bleed(q[...,:3],q[...,3]); cv2.imwrite(T+nm+'_n.png',np.clip(f,0,255).astype('u1'))
-# bark: vertical plates split by dark furrows, with a matching normal map
-n=1024; yy,xx=np.mgrid[0:n,0:n]/n; F=np.zeros((n,n))
-def tn(fx,fy,s): q=np.random.default_rng(s).random((fy,fx)); q=np.tile(q,(3,3)); return cv2.resize(q.astype('f4'),(3*n,3*n),interpolation=cv2.INTER_CUBIC)[n:2*n,n:2*n]
-g=np.random.default_rng(8); gx_,gy_=14,5; J=g.random((gy_,gx_,2)); d1=np.full((n,n),9.); d2=d1.copy(); u_=xx*gx_+(tn(5,7,1)-.5)*.9+(tn(26,14,2)-.5)*.35; v_=yy*gy_+(tn(12,5,3)-.5)*.8
-ci=np.floor(u_).astype(int); cj=np.floor(v_).astype(int)
-for a in (-1,0,1):
-    for b in (-1,0,1):
-        q=J[(cj+b)%gy_,(ci+a)%gx_]; d=np.hypot(ci+a+q[...,0]-u_,(cj+b+q[...,1]-v_)*1.1); d2=np.where(d<d1,d1,np.minimum(d2,d)); d1=np.minimum(d,d1)
-ht=np.clip((d2-d1)*2.6,0,1)**.6*(.72+.28*tn(120,26,4))+.10*tn(256,64,5); ht=cv2.GaussianBlur(ht.astype('f4'),(0,0),1.3)
-c=np.array([66,82,98])[None,None]*(.35+.85*ht[...,None])*(.85+.3*tn(5,5,6)[...,None]); cv2.imwrite(T+'bark.jpg',np.clip(c,0,255).astype('u1'),[1,92]); gx=np.roll(ht,-1,1)-np.roll(ht,1,1); gy=np.roll(ht,-1,0)-np.roll(ht,1,0); m=np.dstack([-gx*7,gy*7,np.ones_like(gx)]); m/=np.linalg.norm(m,axis=2,keepdims=True); cv2.imwrite(T+'bark_n.jpg',((m*.5+.5)*255)[...,::-1].astype('u1'),[1,92])
+"""Trees. Branches and whole trees are photographed from Poly Haven scans (CC0) with src/snap.py, then hung on generated trunks. Needs the scans in /opt/ph (src/tools/ph.py)."""
+import numpy as np, cv2, math, sys; sys.path.insert(0,'src'); from glb import write; from snap import *
+r=np.random.default_rng(4)
+def fit(c,a,n,W,H,base=True): # crop to the plant, keep its proportions, stand it on the bottom edge
+    ys,xs=np.where(a>.3); x0,x1,y0,y1=xs.min(),xs.max()+1,ys.min(),ys.max()+1; k=min((W-12)/(x1-x0),(H-12)/(y1-y0)); w,h=int((x1-x0)*k),int((y1-y0)*k); out=[]
+    for q in (c,a[...,None],n): z=cv2.resize(q[y0:y1,x0:x1],(w,h),interpolation=cv2.INTER_AREA if k<1 else cv2.INTER_CUBIC).reshape(h,w,-1); o=np.zeros((H,W,z.shape[2]),'f4'); X=(W-w)//2; Y=H-h-2; o[Y:Y+h,X:X+w]=z; out.append(o)
+    A=np.clip(out[1][...,0],0,1); return bleed(out[0],A),A,bleed(out[2],A)
+def tiles(L,cols): R=[[np.concatenate([L[i+j][k] for j in range(cols)],1) for k in range(3)] for i in range(0,len(L),cols)]; return [np.concatenate([q[k] for q in R],0) for k in range(3)]
+def branch(P,y,which,size,ln,dy=.42):
+    q=np.concatenate([p[1][::50] for p in P if 'twig' in p[0]]); rr=np.hypot(q[:,0],q[:,2]); m=(np.abs(q[:,1]-y)<.35)&(rr>1); h,e=np.histogram(np.arctan2(q[m,0],-q[m,2]),72,(-np.pi,np.pi)); h=np.convolve(np.r_[h[-2:],h,h[:2]],np.ones(5),'same')[2:-2]
+    for t in range(which+1): k=h.argmax(); th=(e[k]+e[k+1])/2; h[np.arange(k-9,k+10)%72]=0
+    keep=lambda p:(np.abs(p[:,1]-y)<dy)&(np.abs(np.angle(np.exp(1j*(np.arctan2(p[:,0],-p[:,2])-th))))<np.maximum(.33,.25/np.maximum(np.hypot(p[:,0],p[:,2]),.1)))&(np.hypot(p[:,0],p[:,2])>.12)
+    return shoot(P,UP@ry(th),(-ln*.3,-.05,ln*.3,ln*1.05),size,keep,.5)
+def pictures():
+    F_=parts('fir_tree_01',lambda n:'_a_' in n); S_=parts('fir_sapling_medium',lambda n:'_a_' in n); P_=parts('pine_tree_01',lambda n:'_a_' in n); nt=lambda P:[p for p in P if 'trunk' not in p[0]]; z=(620,1140)
+    L=[branch(nt(P),y,w,z,l) for P,y,w,l in ((F_,8.6,0,3.3),(F_,10.2,0,3.3),(F_,10.2,1,3.3),(F_,12,0,3.3),(S_,1.6,0,2.6),(S_,2.6,0,2.6),(P_,10,0,3.6),(P_,12,0,3.6))]; save('tex/needle',*tiles([fit(*q,512,1024) for q in L],4))
+    T=parts('tree_small_02'); lf=np.concatenate([p[1][::40] for p in T if 'leaves' in p[0]]); g=np.random.default_rng(3); C=[]
+    for c in lf[g.permutation(len(lf))]: # four sprays from the outside of the crown
+        if len(C)<4 and all(np.linalg.norm(c-d)>1.0 for d in C) and np.linalg.norm(c-lf.mean(0))>1.15: C.append(c)
+    out=[]
+    for c in C:
+        d=c-lf.mean(0); d/=np.linalg.norm(d); f=np.cross(d,[.2,1,.3]); f/=np.linalg.norm(f); M=np.array([np.cross(d,f),d,f]); o=M@c; out.append(fit(*shoot([p for p in T if 'leaves' in p[0]],M,(o[0]-.62,o[1]-.75,o[0]+.62,o[1]+.55),(1240,1300),lambda p,c=c,d=d:(np.linalg.norm(p-c+d*.12,axis=1)<.52),.55),1024,1024))
+    save('tex/leaf',*tiles(out,2))
+    I=[]
+    for a,s,t in (('fir_tree_01','a',.4),('fir_tree_01','b',2),('fir_tree_01','a',3.3),('pine_tree_01','a',.4),('pine_tree_01','b',1.2),('pine_tree_01','c',.4),('fir_sapling_medium','a',.4),('fir_sapling_medium','b',2.)):
+        P=parts(a,lambda n:f'_{s}_' in n); h=max(p[1][:,1].max() for p in P)+.05; w=h*.26 if 'tree' in a else h*.33; c,al,n=shoot(P,ry(t),(-w,-.05,w,h),(512,1024),None,.75); I.append((c,al,n)); print(a,s,round(h,1),round(w,2))
+    save('tex/pines',*tiles(I,8))
 U=lambda v:v/max(1e-9,np.linalg.norm(v))
 class Mesh:
     def __init__(s): s.p=[];s.n=[];s.u=[];s.c=[];s.i=[]
@@ -69,14 +35,22 @@ class Mesh:
             for q in range(k+1): a=q/k*2*math.pi; o=x*math.cos(a)+y*math.sin(a); s.p.append(P[j]+o*Rr[j]); s.n.append(o); s.u.append([q/k*max(1,round(Rr[0]*4)),v]); s.c.append([1,min(1,P[j][1]/14)**2*.5,0])
         for j in range(len(P)-1):
             for q in range(k): a=b+j*(k+1)+q; s.i+=[a,a+1,a+k+1,a+1,a+k+2,a+k+1]
-    def card(s,o,d,up,w,h,cen,R,bend=.18):
+    def card(s,o,d,up,w,h,cen,R,bend=.18,T=(0,0,1,1)):
         x=U(np.cross(d,up)); z=np.cross(x,d); b=len(s.p)
         for v in (0,.5,1):
             for u in (-.5,.5):
-                p=o+x*u*w+d*v*h-z*bend*h*(abs(u)*2*.35+v*v*.9); q=(p-cen)/R; ln=np.linalg.norm(q); s.p.append(p); s.n.append(U(q*np.array([1,.9,1])+np.array([0,.25,0])+z*.25)); s.u.append([u+.5,1-v]); s.c.append([np.clip(.28+.72*ln**1.6,0,1)*np.clip(.7+.35*(p[1]-cen[1])/R[1],.5,1),min(1,p[1]/14)**2*.5,.25+.75*v])
+                p=o+x*u*w+d*v*h-z*bend*h*(abs(u)*2*.35+v*v*.9); q=(p-cen)/R; ln=np.linalg.norm(q); s.p.append(p); s.n.append(U(q*np.array([1,.9,1])+np.array([0,.25,0])+z*.25)); s.u.append([T[0]+(u+.5)*T[2],T[1]+(1-v)*T[3]]); s.c.append([np.clip(.28+.72*ln**1.6,0,1)*np.clip(.7+.35*(p[1]-cen[1])/R[1],.5,1),min(1,p[1]/14)**2*.5,.25+.75*v])
         for v in (0,2): s.i+=[b+v,b+v+1,b+v+2,b+v+1,b+v+3,b+v+2]
+    def bough(s,o,d,w,h,cen,R,T,droop,sag): # one branch: arched along its length, roof-shaped across it
+        x=U(np.cross(d,[0,1.,0])); b=len(s.p); K=4
+        for j in range(K+1):
+            v=j/K
+            for u in (-1,0,1):
+                p=o+x*u*w*.5+d*v*h-np.array([0,1,0])*(droop*h*v*v+abs(u)*sag*w*(.35+.65*v)); q=(p-cen)/R; ln=np.linalg.norm(q); s.p.append(p); out=np.array([p[0]-cen[0],0,p[2]-cen[2]]); s.n.append(U(np.array([0,.95,0])+U(out+1e-6)*.55+x*u*.45)); s.u.append([T[0]+(u*.5+.5)*T[2],T[1]+(1-v)*T[3]]); s.c.append([np.clip(.34+.66*v,0,1)*np.clip(.72+.3*(p[1]-cen[1])/R[1],.55,1),min(1,p[1]/18)**2*.5,.15+.85*v])
+        for j in range(K):
+            for k in (0,1): a=b+j*3+k; s.i+=[a,a+1,a+3,a+1,a+4,a+3]
     def prim(s,mat): return dict(mat=mat,pos=np.array(s.p),nor=np.array(s.n),uv=np.array(s.u),col=np.array(s.c),idx=np.array(s.i))
-def broad(name,seed,H,spread,lean=0,cards=1000,far=False):
+def broad(name,seed,H,spread,lean=0,cards=1000,big=1.25,far=False):
     g=np.random.default_rng(seed); w=Mesh(); f=Mesh(); tips=[]
     def grow(p,d,l,rad,dep):
         k=5 if dep<2 else 3; P=[p]; q=p.copy(); 
@@ -100,27 +74,28 @@ def broad(name,seed,H,spread,lean=0,cards=1000,far=False):
     for c in C:
         rad=np.array([1.25,.85,1.25])*s*g.uniform(.8,1.25); hue=g.uniform(.86,1.1)
         for _ in range(per):
-            d=U(g.normal(0,1,3)+np.array([0,.25,0])); o=c+d*rad*g.uniform(.25,.8); up=U(g.normal(0,1,3)+np.array([0,.9,0])); k=g.uniform(.95,1.5)*s*(1 if not far else 1.75); b=len(f.p); f.card(o-d*k*.3,d,up,k,k,cen,R)
+            d=U(g.normal(0,1,3)+np.array([0,.25,0])); o=c+d*rad*g.uniform(.25,.8); up=U(g.normal(0,1,3)+np.array([0,.9,0])); k=g.uniform(.95,1.5)*s*big*(1 if not far else 1.75); b=len(f.p); q_=int(g.integers(4)); f.card(o-d*k*.3,d,up,k,k,cen,R,.18,((q_%2)*.5,(q_//2)*.5,.5,.5))
             for q in range(b,len(f.p)):
                 p=f.p[q]; l=(p-c)/rad; crown=(p-cen)/R; f.n[q]=U(U(l)*.75+U(crown)*.55+np.array([0,.2,0])); in_=np.clip(np.linalg.norm(l),0,1.2)/1.2; f.c[q][0]=np.clip((.30+.70*in_)*(.72+.30*np.clip(l[1],-1,1))*(.62+.42*np.clip(np.linalg.norm(crown),0,1))*hue,.12,1)
     write(name,[w.prim('bark'),f.prim('leaf')]); a=np.array(w.p+f.p); print(name,a.min(0).round(1),a.max(0).round(1))
-def pine(name,seed,H,far=False):
-    g=np.random.default_rng(seed); w=Mesh(); f=Mesh(); ys=np.linspace(-.4,H,8); P=[np.array([math.sin(y*.5+seed)*.06,y,math.cos(y*.4)*.06]) for y in ys]; w.tube(P,np.linspace(H*.022,.03,8),8 if not far else 5); y=H*.14; cen=np.array([0,H*.35,0]); R=np.array([H*.24,H*.7,H*.24])
-    while y<H*.985:
-        t=(y-H*.14)/(H*.85); L=(H*.235*(1-t)**.85+.35)*g.uniform(.85,1.1); k=max(4,int((9 if not far else 5)*(1-t*.55))); a0=g.random()*6.3
+def conifer(name,seed,H,bare,wide,kinds,top=.0,step=.055,far=False): # whorls of photographed boughs; dead lower trunk
+    g=np.random.default_rng(seed); w=Mesh(); f=Mesh(); ys=np.linspace(-.4,H*.985,9); P=[np.array([math.sin(y*.35+seed)*.10,y,math.cos(y*.3)*.10]) for y in ys]; w.tube(P,np.r_[H*.0215,np.linspace(H*.0165,.025,8)],9 if not far else 5); cen=np.array([0,H*(bare*.5+.3),0]); R=np.array([H*wide,H*.6,H*wide]); y=H*bare; at=lambda y:np.array([math.sin(y*.35+seed)*.10,y,math.cos(y*.3)*.10])
+    while y<H*.98:
+        t=(y/H-bare)/(1-bare); L=H*wide*min(1,.62+1.6*t)*max(.0,1-t)**(.72 if top==0 else top)+.45; k=max(3,int(round((8 if not far else 5)*(1-.45*t)))); a0=g.random()*6.3
         for i in range(k):
-            a=a0+i/k*6.283+g.normal(0,.15); dr=-.18-.25*(1-t)+t*.75+g.normal(0,.08); d=U(np.array([math.cos(a),dr,math.sin(a)])); l=L*g.uniform(.8,1.12); f.card(np.array([0,y+g.normal(0,.1),0])+d*.05,d,U(np.array([g.normal(0,.35),1,g.normal(0,.35)])),l*(.75 if not far else 1.1),l,cen,R,.12)
-        y+=(H*.036*(1-t*.45)+.05)*(1 if not far else 1.9)
-    write(name,[w.prim('bark'),f.prim('needle')])
-broad('oak',11,11.5,1.15); broad('oakf',11,11.5,1.15,cards=230,far=True); broad('cotton',23,14.5,.8,.05,1150); broad('cottonf',23,14.5,.8,.05,260,True); broad('elm',5,9.5,1.0,-.06,850); broad('elmf',5,9.5,1.0,-.06,200,True)
-pine('fir',2,15); pine('firf',2,15,True); pine('fir2',7,11.5); pine('fir2f',7,11.5,True)
-
+            a=a0+i/k*6.283+g.normal(0,.22); rise=-.12-.30*(1-t)+.95*t**2+g.normal(0,.07); d=U(np.array([math.cos(a),rise,math.sin(a)])); l=L*g.uniform(.78,1.14); q=int(g.choice(kinds)); T=((q%4)*.25+.004,(q//4)*.5,.242,.5); f.bough(at(y+g.normal(0,H*step*.25)),d,l*.66,l,cen,R,T,.16*(1-t),.14)
+        y+=H*step*(1-.45*t)*(1 if not far else 1.7)
+    q=int(kinds[0]); f.card(at(H*.93),np.array([0,1.,0]),np.array([1.,0,0]),H*.055,H*.085,cen,R,0,((q%4)*.25,(q//4)*.5,.25,.5)); f.card(at(H*.93),np.array([0,1.,0]),np.array([0.,0,1]),H*.055,H*.085,cen,R,0,((q%4)*.25,(q//4)*.5,.25,.5))
+    write(name,[w.prim('bark'),f.prim('needle')]); print(name,len(f.i)//3)
 def shrub(name,seed):
     g=np.random.default_rng(seed); w=Mesh(); f=Mesh(); cen=np.array([0,.35,0]); R=np.array([1.2,.8,1.2])
     for i in range(7):
         a=i*2.4; r_=g.uniform(.1,.75); c=np.array([math.cos(a)*r_,g.uniform(.35,.85)*(1.1-r_*.5),math.sin(a)*r_]); w.tube([np.zeros(3)-[0,.1,0],c*.5,c],[.04,.03,.015],4); rad=np.array([.5,.4,.5])*g.uniform(.8,1.2)
         for _ in range(12):
-            d=U(g.normal(0,1,3)+np.array([0,.4,0])); o=c+d*rad*g.uniform(.2,.7); k=g.uniform(.5,.8); b=len(f.p); f.card(o-d*k*.3,d,U(g.normal(0,1,3)+np.array([0,.9,0])),k,k,cen,R)
+            d=U(g.normal(0,1,3)+np.array([0,.4,0])); o=c+d*rad*g.uniform(.2,.7); k=g.uniform(.5,.8); b=len(f.p); f.card(o-d*k*.3,d,U(g.normal(0,1,3)+np.array([0,.9,0])),k,k,cen,R,.18,((_%2)*.5,(_//2%2)*.5,.5,.5))
             for q in range(b,len(f.p)): l=(f.p[q]-c)/rad; f.n[q]=U(U(l)+np.array([0,.5,0])); f.c[q][0]=np.clip(.42+.5*np.linalg.norm(l)*.7+.25*l[1],.25,1); f.c[q][1]*=.2
     write(name,[w.prim('bark'),f.prim('leaf')])
+if 'pics' in sys.argv or len(sys.argv)<2: pictures()
+broad('oak',11,11.5,1.15,cards=900); broad('oakf',11,11.5,1.15,cards=230,far=True); broad('cotton',23,14.5,.8,.05,1000); broad('cottonf',23,14.5,.8,.05,260,True); broad('elm',5,9.5,1.0,-.06,760); broad('elmf',5,9.5,1.0,-.06,200,True)
+conifer('fir',2,18,.24,.17,[0,1,2,3]); conifer('fir2',7,9.5,.05,.25,[4,5,2,3],.9,.05); conifer('pine',5,18.5,.30,.19,[6,7],.45,.062)
 shrub('bush',3)

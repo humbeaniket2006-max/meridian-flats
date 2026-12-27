@@ -1,6 +1,6 @@
 """npz models from the web game -> .glb with named materials, so Godot builds LODs, shadow meshes and skeletons on import."""
 import numpy as np, json, struct, os, sys, cv2
-G='/home/claude/game/build/'; OUT='/home/claude/ranch/models/'
+G='/home/claude/game/build/'; OUT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/models/'
 def write(name,prims,joints=None,ibm=None,nodes=None,tex=None):
     buf=bytearray(); views=[]; acc=[]
     def add(a,ct,ty,tgt=None,mm=False):

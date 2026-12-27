@@ -5,7 +5,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D straw_a : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D straw_n : filter_linear_mipmap_anisotropic; uniform sampler2D tracks : filter_linear, repeat_disable;
 uniform sampler2D grass_a : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D grass_n : filter_linear_mipmap_anisotropic;
 uniform sampler2D moss_a : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D moss_n : filter_linear_mipmap_anisotropic;
-uniform sampler2D dirt_a : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D dirt_n : filter_linear_mipmap_anisotropic;
+uniform sampler2D dirt_a : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D dirt_n : filter_linear_mipmap_anisotropic; uniform sampler2D mud_a : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D mud_n : filter_linear_mipmap_anisotropic;
 uniform sampler2D mask : filter_linear, repeat_disable; uniform sampler2D ruts : filter_linear_mipmap, repeat_disable;
 uniform vec4 home; uniform float grow = 0.0; global uniform float wet; // patch: a fine sheet of ground around the camera with real bumps; sink: the coarse land drops out of its way
 uniform sampler2D relief : filter_linear_mipmap, repeat_enable; uniform sampler2D heights : filter_linear, repeat_disable; uniform vec3 eye = vec3(0.0); uniform float patch = 0.0; uniform float cell = 0.1; uniform float sink = 0.0; uniform float amp = 1.0; uniform float fade = 1.0; varying float bumpy;
@@ -26,8 +26,9 @@ void fragment() {
 	vec3 ga = texture(grass_a, p * 0.42).rgb * 1.5, gb = texture(grass_a, q * 0.087).rgb * 1.5; vec4 m = texture(moss_a, q * 0.31);
 	vec3 md = meadow(p), g = mix(ga, gb, 0.45); float gl = dot(g, vec3(0.33)); g = md * (0.35 + gl * 7.5); float k = smoothstep(0.45, 0.8, n * 0.6 + m.a * 0.5); g = mix(g, m.rgb * 0.62 * mix(vec3(1.0), md * 5.0, 0.5), k * 0.55 * (1.0 - far * 0.7)); g = mix(g, md * (0.9 + 0.3 * vn(p * 1.7)), far * 0.6);
 	{ vec3 th = texture(straw_a, q * 0.62).rgb; float tl = dot(th, vec3(0.33)), tm = smoothstep(0.40, 0.72, vn(p * 1.1 + 7.0) * 0.6 + vn(p * 0.23) * 0.5) * (1.0 - far * 0.5); g = mix(g, mix(th, vec3(tl), 0.45) * vec3(0.60, 0.58, 0.50) * (0.5 + tl * 1.1), tm * smoothstep(0.16, 0.42, tl) * 0.72); } // dead stems matted into the turf
+	g *= mix(vec3(0.80, 0.86, 0.68), vec3(0.52, 0.64, 0.40), far) * mix(1.0, 0.62, smoothstep(252.0, 275.0, p.y) * smoothstep(-75.0, -55.0, p.x) * smoothstep(305.0, 285.0, p.x)); // as dark as the grass that would stand on it, darker under the timber
 	float w = texture(mask, (p + 512.0) / 1024.0).r; vec4 rt = texture(ruts, (p - home.xy) / home.z); vec2 hq = (p - home.xy) / home.z; rt *= step(0.0, hq.x) * step(hq.x, 1.0) * step(0.0, hq.y) * step(hq.y, 1.0);
-	vec3 da = texture(dirt_a, p * 0.33).rgb, db = texture(dirt_a, q * 0.11).rgb, dc = mix(da, db, 0.4); float dh = dot(da, vec3(0.5));
+	vec3 da = texture(dirt_a, p * 0.33).rgb, db = texture(dirt_a, q * 0.11).rgb, dc = mix(da, db, 0.4); float dh = dot(da, vec3(0.5)); float mw = clamp(smoothstep(0.35, 0.62, vn(p * 0.11 + 3.0) * 0.55 + vn(p * 0.5) * 0.25 + rt.r * 0.45) * 0.45 + wet * 0.9, 0.0, 1.0); { vec3 mu = texture(mud_a, p * 0.29).rgb; dc = mix(dc, mix(mu, texture(mud_a, q * 0.10).rgb, 0.35), mw); } // churned mud: patches when dry, everywhere after rain
 	float e = smoothstep(0.32, 0.62, w + (dh - 0.32) * 0.55 + (n - 0.5) * 0.35 + (vn(p * 2.3) - 0.5) * 0.22);
 	dc *= vec3(1.02, 0.97, 0.88) * (0.80 + 0.32 * vn(p * 0.12)); dc = mix(dc, dc * vec3(0.66, 0.60, 0.55), clamp(rt.r * 1.3, 0.0, 1.0)); dc = mix(dc, vec3(dot(dc, vec3(0.36))) * vec3(1.25, 1.2, 1.1), rt.b * 0.8); e = max(e, smoothstep(0.25, 0.6, rt.r) * 0.75);
 	float f = in_field(p), rough = 0.0; vec3 sn = vec3(0.5, 0.5, 1.0);
@@ -37,7 +38,7 @@ void fragment() {
 	ALBEDO = mix(g, dc, e) * (1.0 - rt.g * 0.45);
 	float tk = texture(tracks, (p + 512.0) / 1024.0).r * step(d, 160.0); ALBEDO *= 1.0 - tk * 0.42 * max(e, 0.55);
 	{ float cs = vn(p * 0.0075 + vec2(TIME * 0.012, TIME * 0.007)) * 0.65 + vn(p * 0.019 + vec2(TIME * 0.02, 0.0)) * 0.35; ALBEDO *= mix(0.80, 1.08, smoothstep(0.36, 0.56, cs)); } // cloud shadows drift across the land
-	NORMAL_MAP = mix(mix(texture(grass_n, p * 0.42).rgb, texture(moss_n, q * 0.31).rgb, k), texture(dirt_n, p * 0.33).rgb, e); NORMAL_MAP = mix(NORMAL_MAP, sn, rough); NORMAL_MAP_DEPTH = mix(1.1, 0.0, smoothstep(30.0, 120.0, d));
+	NORMAL_MAP = mix(mix(texture(grass_n, p * 0.42).rgb, texture(moss_n, q * 0.31).rgb, k), mix(texture(dirt_n, p * 0.33).rgb, texture(mud_n, p * 0.29).rgb, mw), e); NORMAL_MAP = mix(NORMAL_MAP, sn, rough); NORMAL_MAP_DEPTH = mix(1.1, 0.0, smoothstep(30.0, 120.0, d));
 	float rl = mix(texture(relief, p * 0.42).g, texture(relief, p * 0.33).r, e), pud = wet * smoothstep(0.42, 0.20, rl + (n - 0.5) * 0.6) * max(e, 0.35); // roughness map: packed ground and stones are smoother, and rain fills the low spots
-	ALBEDO *= mix(1.0, 0.55, wet * mix(0.6, 1.0, e)); ROUGHNESS = mix(mix(0.98 - rl * 0.10, 1.0 - rl * 0.34, e), 0.06, pud); ROUGHNESS = mix(ROUGHNESS, ROUGHNESS * 0.7, wet); NORMAL_MAP = mix(NORMAL_MAP, vec3(0.5, 0.5, 1.0), pud); SPECULAR = mix(0.25, 0.5, pud); AO = mix(mix(0.72, 1.0, far), 1.0, e) * mix(1.0, 0.55 + 0.55 * smoothstep(0.05, 0.5, rl), 1.0 - far); AO_LIGHT_AFFECT = 0.35;
+	ALBEDO *= mix(1.0, 0.55, wet * mix(0.6, 1.0, e)); ROUGHNESS = mix(mix(0.98 - rl * 0.10, 1.0 - rl * 0.34, e), 0.06, pud); ROUGHNESS = mix(ROUGHNESS, ROUGHNESS * 0.7, wet); NORMAL_MAP = mix(NORMAL_MAP, vec3(0.5, 0.5, 1.0), pud); SPECULAR = mix(mix(0.0, 0.16, e) * (1.0 - far), 0.5, pud); AO = mix(mix(0.72, 1.0, far), 1.0, e) * mix(1.0, 0.55 + 0.55 * smoothstep(0.05, 0.5, rl), 1.0 - far); AO_LIGHT_AFFECT = 0.35;
 }
