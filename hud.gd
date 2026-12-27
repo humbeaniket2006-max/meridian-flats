@@ -57,7 +57,7 @@ func layout() -> void:
 	for i in 6: B[top[i]] = Rect2(s.x - 24 - (6 - i) * 72, 18, 68, 64)
 	var a: String = main.near_action(); var drive: bool = main.mode == "drive"; var R := s.x - 24.0
 	if drive:
-		var v: Vehicle = main.veh; var tiles: Array = {"truck": ["light", "horn", "hitch"], "tractor": ["light", "hitch", "tip"], "combine": ["header", "thresh", "pipe", "light"], "atv": ["light", "horn"]}[v.kind]; tiles = ["cruise"] + tiles
+		var v: Vehicle = main.veh; var tiles: Array = {"truck": ["light", "horn", "hitch"], "tractor": ["light", "gear", "lower", "seed"] if main.farm.gear == "drill" else (["light", "gear", "lower"] if main.farm.gear != "" else ["light", "hitch", "tip", "gear"]), "combine": ["header", "thresh", "pipe", "light"], "atv": ["light", "horn"]}[v.kind]; tiles = ["cruise"] + tiles
 		for i in tiles.size(): B[tiles[i]] = Rect2(R - 208 - (i / 3) * 104 * 1.0, s.y - 130 - (i % 3) * 106, 98, 98)
 		B["exit"] = Rect2(R - 88, s.y - 440, 88, 72) if absf(v.speed) < 2.5 else Rect2(-200, -200, 1, 1); B["lever"] = Rect2(R - 88, s.y - 356, 88, 326)
 		if a != "" and a != "Get out": B["act"] = Rect2(R - 440, s.y - 126, 100, 100)
@@ -122,7 +122,7 @@ func tap(n: String) -> void:
 		"camera": main.next_view()
 		"swap": main.next_vehicle()
 		"jump": main.jump()
-		"header", "thresh", "pipe", "hitch", "tip", "light", "cruise", "horn", "torch": main.tool(n)
+		"header", "thresh", "pipe", "hitch", "tip", "gear", "lower", "seed", "light", "cruise", "horn", "torch": main.tool(n)
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		touching = true
@@ -189,9 +189,10 @@ func ring_pick() -> void:
 		"Rifle": if not main.ranch.rifle: main.ranch.draw_rifle()
 		"Building book": panel = "plans"
 		_: if main.ranch.W.tool != i: main.ranch.W.choose(i)
+func tractor_keys() -> Array: return ["hitch", "tip", "gear", "light"] if main.farm.gear == "" else ["lower", "seed" if main.farm.gear == "drill" else "light", "gear", "light"]
 func tool_key(i: int) -> void:
 	if main.mode == "walk": main.ranch.W.choose(i); return
-	if main.mode == "drive": tap({"truck": ["hitch", "horn", "light"], "tractor": ["hitch", "tip", "light"], "combine": ["header", "thresh", "pipe"], "atv": ["light", "horn", "light"]}[main.veh.kind][i])
+	if main.mode == "drive": tap({"truck": ["hitch", "horn", "light"], "tractor": tractor_keys(), "combine": ["header", "thresh", "pipe"], "atv": ["light", "horn", "light"]}[main.veh.kind][mini(i, 2 if main.veh != main.tractor else 3)])
 func look(r: Vector2) -> void: var k := .28 if main.ranch.aim else 1.0; main.cyaw -= r.x * .0052 * k; main.pitch -= r.y * .0042 * k; main.idle = 0.0
 func _process(dt: float) -> void:
 	VS = get_viewport_rect().size; frames.append(dt); if frames.size() > 240: frames.pop_front()
@@ -227,9 +228,9 @@ func plate(r: Rect2, on := false, col := SLATE) -> void:
 	var s := StyleBoxFlat.new(); s.bg_color = Color(.24, .42, .22, .92) if on else col; s.set_corner_radius_all(12); s.border_color = Color(GREEN, .9) if on else EDGE; s.set_border_width_all(2); s.shadow_color = Color(0, 0, 0, .28); s.shadow_size = 5; s.shadow_offset = Vector2(0, 2); draw_style_box(s, r)
 func bar(r: Rect2, v: float, col: Color) -> void:
 	var s := StyleBoxFlat.new(); s.bg_color = Color(.05, .06, .07, .8); s.set_corner_radius_all(6); draw_style_box(s, r); if v > .01: var q := StyleBoxFlat.new(); q.bg_color = col; q.set_corner_radius_all(5); draw_style_box(q, Rect2(r.position + Vector2(2, 2), Vector2(maxf(8, (r.size.x - 4) * v), r.size.y - 4)))
-const NAME := {torch = "Torch", market = "Market", rifle = "Rifle", shout = "Shout", map = "Map", swap = "Switch", camera = "View", set = "Settings", header = "Header", thresh = "Thresher", pipe = "Pipe", hitch = "Hitch", tip = "Unload", light = "Lights", cruise = "Cruise", horn = "Horn", exit = "Get out", book = "Book"}
+const NAME := {torch = "Torch", market = "Market", rifle = "Rifle", shout = "Shout", map = "Map", swap = "Switch", camera = "View", set = "Settings", header = "Header", thresh = "Thresher", pipe = "Pipe", hitch = "Hitch", tip = "Unload", light = "Lights", cruise = "Cruise", horn = "Horn", exit = "Get out", book = "Book", gear = "Field tool", lower = "Lower", seed = "Seed"}
 func tile(n: String, r: Rect2, on: bool, lit: bool) -> void:
-	plate(r, lit, SLATE.lightened(.16) if on else SLATE); var ic: String = {"set": "gear"}.get(n, n); var c := r.get_center(); Icons.draw(self, ic, c - Vector2(0, r.size.y * .11), r.size.y * .46, INK, 2.4); txt(NAME[n], Vector2(c.x, r.end.y - r.size.y * .17), int(clampf(r.size.y * .185, 13, 17)), INK)
+	plate(r, lit, SLATE.lightened(.16) if on else SLATE); var ic: String = {"set": "gear", "lower": "header", "seed": "wheat"}.get(n, n); var c := r.get_center(); Icons.draw(self, ic, c - Vector2(0, r.size.y * .11), r.size.y * .46, INK, 2.4); txt(NAME[n], Vector2(c.x, r.end.y - r.size.y * .17), int(clampf(r.size.y * .185, 13, 17)), INK)
 func _draw() -> void:
 	if B.is_empty(): return
 	draw_all(who.values()); if fade > 0: draw_rect(Rect2(Vector2.ZERO, VS), Color(0, 0, 0, minf(1, fade)))
@@ -274,7 +275,7 @@ func draw_keys() -> void: # what each key does right now, listed at the lower ri
 	var k: Ranch = main.ranch; var f: Farm = main.farm; var l: Array = []
 	if k.ghost: l = [["Q", "Turn"], ["X", "Cancel"]]
 	elif main.mode == "drive":
-		var v: Vehicle = main.veh; var lit := {header = f.down, thresh = f.thresh, pipe = f.out, hitch = v.towing != null, light = main.lamps, tip = f.tipping}; var t: Array = {"truck": ["hitch", "horn", "light"], "tractor": ["hitch", "tip", "light"], "combine": ["header", "thresh", "pipe"], "atv": ["light", "horn"]}[v.kind]
+		var v: Vehicle = main.veh; var lit := {header = f.down, thresh = f.thresh, pipe = f.out, hitch = v.towing != null, light = main.lamps, tip = f.tipping, gear = f.gear != "", lower = f.low}; var t: Array = {"truck": ["hitch", "horn", "light"], "tractor": tractor_keys(), "combine": ["header", "thresh", "pipe"], "atv": ["light", "horn"]}[v.kind]
 		for i in t.size(): l.append([str(i + 1), NAME[t[i]], lit.get(t[i], false)])
 		l.append(["R", "Cruise", main.cruise > 0]); l.append(["Space", "Handbrake"])
 	else:
@@ -344,8 +345,8 @@ func draw_fuel(v: Vehicle) -> void: # an upright bar beside the dial
 	var k: float = v.fuel / v.s.tank; var r := Rect2(VS.x / 2 + (0 if touching else 290) + 76, VS.y - 118, 12, 84); var bad := k < .15; draw_rect(r.grow(4), Color(.09, .11, .13, .92)); draw_rect(r, Color(.3, .34, .37)); draw_rect(Rect2(r.position.x, r.end.y - 84 * k, 12, 84 * k), RED if bad else GREEN)
 	if not bad or fposmod(main.time, 1.0) < .65: Icons.draw(self, "fuel", Vector2(r.get_center().x, r.end.y + 17), 20, RED if bad else INK, 1.8)
 func draw_drive(h: Array) -> void:
-	var v: Vehicle = main.veh; var f: Farm = main.farm; var lit := {header = f.down, thresh = f.thresh, pipe = f.out, hitch = v.towing != null, light = main.lamps, cruise = main.cruise > 0.0, tip = f.tipping}
-	if touching: for n: String in ["header", "thresh", "pipe", "hitch", "tip", "light", "cruise", "horn", "exit"]: if B.has(n): tile(n, B[n], n in h, lit.get(n, false))
+	var v: Vehicle = main.veh; var f: Farm = main.farm; var lit := {header = f.down, thresh = f.thresh, pipe = f.out, hitch = v.towing != null, light = main.lamps, cruise = main.cruise > 0.0, tip = f.tipping, gear = f.gear != "", lower = f.low}
+	if touching: for n: String in ["header", "thresh", "pipe", "hitch", "tip", "gear", "lower", "seed", "light", "cruise", "horn", "exit"]: if B.has(n): tile(n, B[n], n in h, lit.get(n, false))
 	dial(absf(v.speed), v.s.top * 1.05, "R" if v.speed < -.3 else str(v.gear + 1)); draw_fuel(v); if v == main.combine: var on: bool = f.cutting > .3; var c := Vector2(VS.x / 2 + (-190 if touching else 290), VS.y - (36 if touching else 156)); plate(Rect2(c - Vector2(104, 18), Vector2(208, 36))); draw_circle(c - Vector2(84, 0), 6, GREEN if on else DIM, true, -1, true); txt("Cutting" if on else "Tank full" if f.tank >= f.TANK else "Not cutting", c + Vector2(8, 0), 18)
 	if B.has("lever"):
 		var r: Rect2 = B.lever; plate(r); var c := r.get_center(); txt("Forward", Vector2(c.x, r.position.y + 19), 16, DIM); txt("Reverse", Vector2(c.x, r.end.y - 32), 16, DIM); txt("Brake", Vector2(c.x, r.end.y - 15), 16, DIM)

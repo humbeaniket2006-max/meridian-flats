@@ -18,6 +18,7 @@ func _ready() -> void:
 		if m.args.get("test", "") == "goods": await goods_()
 		if m.args.get("test", "") == "speed": await speed_()
 		if m.args.get("test", "") == "young": await young_()
+		if m.args.get("test", "") == "field": await field_()
 		if m.args.get("test", "") == "fuel": await fuel_()
 		if m.args.get("test", "") == "prof": await prof()
 	get_tree().quit()
@@ -36,6 +37,7 @@ func shots() -> void:
 	var w: String = m.args.shot; var y = 0.0; await step(30)
 	if "V" in w: await views()
 	if "N" in w: await samples()
+	if "O" in w: await crops_()
 	if "W" in w: await wood_shots()
 	if "F" in w: # the pump, the can and the gauge
 		var K: Ranch = m.ranch; m.time = 90.0; K.S.hour = 10.0; K.style(true); K.line.clear(); K.queue.clear(); K.W.item("fuel", Transform3D(Basis(Vector3.UP, .5), K.at3(178.5, -105.2) + Vector3(0, .3, 0))); m.place(m.truck, Vector3(169, 0, -103.4), PI / 2); m.truck.fuel = 2.2; await step(60); m.hud.visible = false; var o := K.at3(177.3, -106.2)
@@ -437,6 +439,22 @@ func goods_() -> void: # sacks, cans, eggs and boxes as real things
 	var under: Array = W.on_truck().filter(func(b: RigidBody3D) -> bool: return b.has_meta("on")); ok("What stood on them came down", under.all(func(b: RigidBody3D) -> bool: return W.space_of(b, m.truck).position.y < 1.2))
 	# a wreck
 	var v: Vehicle = m.truck; v.global_transform = Transform3D(Basis(Vector3.BACK, 1.9), Vector3(60, m.height(60, 60) + 1.6, 60)); v.reset_physics_interpolation(); await step(240); ok("A rollover throws the load off", not W.props.any(func(b: RigidBody3D) -> bool: return b.has_meta("on"))); ok("Nothing fell through the ground", W.props.all(func(b: RigidBody3D) -> bool: return b.global_position.y > m.height(b.global_position.x, b.global_position.z) - .1), str(W.props.filter(func(b: RigidBody3D) -> bool: return b.global_position.y <= m.height(b.global_position.x, b.global_position.z) - .1).map(func(b: RigidBody3D) -> Vector3: return b.global_position)))
+func strip(x0: float, x1: float, z: float) -> void: # the tractor crosses the field with its tool down
+	var T: Vehicle = m.tractor; m.place(T, Vector3(x0, 0, z), PI / 2 if x1 > x0 else -PI / 2); await step(10); m.gas = 1.0
+	for i in 60 * 40: await get_tree().physics_frame; if (T.position.x - x1) * signf(x1 - x0) > 0: break
+	m.gas = 0.0
+func field_() -> void: # work the soil, sow, grow, cut: each crop by itself, and what must be refused
+	var K: Ranch = m.ranch; var S: Dictionary = K.S; var F: Farm = m.farm; K.started = true; K.style(true); K.line.clear(); K.queue.clear(); S.storm = 0.0; S.hour = 9.0; S.money = 20000.0; S.day = 2; m.hud.touching = false; await step(60)
+	ok("The field starts ripe", F.stand.min() > 50000 and F.left == 238080 and F.planted(2) == "wheat", str(F.stand)); m.board(m.tractor); if m.tractor.towing: m.tool("hitch")
+	m.tool("gear"); ok("No tool until you buy one", F.gear == ""); m.alight_(); await park(m.truck, 165, -101); m.alight_(); await go(Ranch.COUNTER, 2.0); m.hud.panel = "shop"; ok("Bought the tools and seed", await deal("Buy", "Cultivator", 1) and await deal("Buy", "Seed drill", 1) and await deal("Buy", "Corn seed", 1) and S.own.has("drill") and S.seeds.corn > 14000, "$%.0f left" % S.money); m.hud.panel = ""
+	m.board(m.tractor); m.tool("gear"); await step(3); ok("Cultivator on, wings folded up", F.gear == "cultivator" and F.parts.cultivator[1].rotation.z > 1.4 and F.parts.cultivator[0].visible); m.tool("lower"); await step(150); ok("They fold down", F.parts.cultivator[1].rotation.z < .05 and F.sunk > .99)
+	var n0 := F.left; await strip(-365, -330, 60); ok("It leaves standing wheat alone", F.left > n0 - 900 and F.img.get_pixelv(F.px(-350, 60)).b < .1, "%d cells" % (n0 - F.left))
+	F.img.fill_rect(Rect2i(0, 0, 248, 240), Color(0, .4, 0)); F.recount(); await strip(-365, -300, 60); var P := F.img.get_pixelv(F.px(-330, 60)); ok("It works stubble into soil", absf(P.b - .5) < .02 and P.g == 0); var wide: int = range(40).filter(func(i: int) -> bool: return F.img.get_pixelv(F.px(-330, 50 + i * .5)).b > .3).size(); ok("A strip 8 m wide with no gaps", wide >= 16 and wide <= 18, "%d half metres" % wide); print("note  speed at work ", snappedf(m.tractor.speed * 3.6, .1), " km/h")
+	m.tool("gear"); await step(3); ok("Then the drill", F.gear == "drill" and not F.parts.cultivator[0].visible); F.seed_ = "wheat"; m.tool("seed"); ok("Corn picked", F.seed_ == "corn"); m.tool("lower"); await step(150); var s0: float = S.seeds.corn; await strip(-365, -300, 60); P = F.img.get_pixelv(F.px(-330, 60)); ok("Corn is sown where the soil was worked", P.r > .9 and F.sort(P.a) == "corn" and S.crops[0] == "corn" and S.plots[0] < .1 and S.seeds.corn < s0 - 300, "%d m2 of seed used" % int(s0 - S.seeds.corn)); await strip(-365, -330, 120); ok("Not on hard ground", F.img.get_pixelv(F.px(-350, 120)).r < .1)
+	var g0: float = S.plots[0]; for i in 24: K.tick(120.0)
+	ok("Only that plot grows", S.plots[0] > g0 + .4 and S.plots[1] == 1.0, "%.2f" % S.plots[0]); m.tool("lower"); await step(120); m.tool("gear"); m.alight_(); var C: Vehicle = m.combine; m.board(C); m.place(C, Vector3(-300, 0, 60), -PI / 2); F.down = true; F.thresh = true; await step(120); var c0: int = F.stand[0]; m.gas = 1.0; await step(300); m.gas = 0.0; ok("Green corn is left alone", F.stand[0] > c0 - 200, str(c0 - F.stand[0])); for i in 30: K.tick(120.0)
+	m.place(C, Vector3(-300, 0, 60), -PI / 2); F.tank = 40.0; F.kind = "wheat"; m.gas = 1.0; await step(240); ok("No mixing in the tank", F.kind == "wheat" and F.tank < 41); F.tank = 0.0; m.gas = 1.0; await step(420); m.gas = 0.0; ok("Ripe corn goes in the tank", F.kind == "corn" and F.tank > 20, "%.0f bu" % F.tank); var t0 := F.tank; await park(C, 77, -24, PI); ok("Into the bins as corn", await do_("Unload") and S.bin.corn > t0 - 1 and S.grain == 0.0); m.alight_()
+	var cash: float = S.money; ok("And sells", await deal("Sell", "Corn", 20) and S.money > cash + 60, "$%.0f" % (S.money - cash)); S.plots[0] = .5; F.recount(); var o := F.stand.duplicate(); var png := F.img.save_png_to_buffer(); var J := Image.new(); J.load_png_from_buffer(png); J.convert(Image.FORMAT_RGBA8); ok("The save keeps every cell", J.get_data() == F.img.get_data(), str(o))
 func young_() -> void: # born small, stay by a grown one, grow up; bears and wolves keep to the timber
 	var K: Ranch = m.ranch; var S: Dictionary = K.S; K.started = true; K.style(true); K.line.clear(); K.queue.clear(); S.storm = 0.0; S.hour = 9.0; await step(60)
 	var shape := func(r: Rig) -> String: return r.suit.scene_file_path.get_file()
@@ -488,6 +506,12 @@ func goods_views(K: Ranch, W: Wood) -> void:
 	for k: String in ["milk", "milk", "feed", "feed", "crate", "goatmilk", "eggs"]: W.hand(k, 11); W.load_it()
 	await step(20); var X: Transform3D = m.truck.global_transform; m.hero.global_position = X * Vector3(1.4, .1, -1.8); W.hand("feed"); m.hud.visible = false; look(X * Vector3(2.4, 2.5, -4.2), X * Vector3(0, .8, -1.4), 50); await snap("bed"); m.args.erase("free"); m.hud.visible = true
 	await stand(X * Vector3(1.4, 0, -1.6) * Vector3(1, 0, 1), -PI / 2); m.pitch = -.3; W.placing = true; W.aim_place(K.held); W.carry(K.held); await play("placing"); W.placing = false; W.gone(K.held)
+func crops_() -> void: # the four quarters at different ages, and the tools at work
+	var K: Ranch = m.ranch; var F: Farm = m.farm; var S: Dictionary = K.S; m.hud.visible = false; m.args.free = "1"; S.hour = 9.5; K.lit = -9.0; S.own.append_array(["cultivator", "drill"]); F.img.fill_rect(Rect2i(0, 0, 248, 240), Color(0, .5, 0)); F.img.fill_rect(Rect2i(0, 0, 120, 240), Color(0, 0, .5)); F.img.fill_rect(Rect2i(248, 0, 248, 240), Color(1, 0, 0, .66)); F.img.fill_rect(Rect2i(248, 240, 248, 240), Color(1, 0, 0, .33)); S.crops = ["wheat", "corn", "wheat", "sunflower"]; S.plots = [1.0, .8, .35, .8]; F.recount(); F.tex.update(F.img); m.tractor.unhook(); m.board(m.tractor); F.gear = "cultivator"; F.low = true; F.sunk = 1.0
+	for q: Array in [["till", -309, 100, -300, 92, 3.0, "cultivator", 1.0], ["drill", -309, 100, -302, 91, 2.2, "drill", 1.0], ["folded", -309, 100, -301, 93, 2.0, "drill", 0.0], ["corn", -220, 100, -250.5, 96, 1.7, "", 0.0], ["sun", -220, 200, -250.5, 196, 1.7, "", 0.0], ["air", -240, 150, -150, 60, 38.0, "", 0.0]]:
+		if m.args.has("only") and not q[0] in (m.args.only as String).split(","): continue
+		F.gear = q[6]; F.low = q[7] > 0; F.sunk = q[7]; if q[6] != "": m.place(m.tractor, Vector3(q[1], 0, q[2]), 0.0)
+		await step(12); F.gear = q[6]; F.sunk = q[7]; await step(2); var a := Vector3(q[3], m.height(q[3], q[4]) + q[5], q[4]); var b := Vector3(q[1], m.height(q[1], q[2]) + (1.1 if q[0] in ["till", "drill", "folded"] else (1.2 if q[0] != "air" else -10.0)), q[2] - (3.0 if q[6] != "" else 0.0)); look(a, b, 52); await step(3); look(a, b, 52); await snap("o_" + q[0])
 func samples() -> void: # the animals in their places, for the README and the owner; only=<name>
 	var K: Ranch = m.ranch; m.hud.visible = false; m.args.free = "1"; m.hero.global_position = K.at3(0, 60); await step(20)
 	var put := func(k: String, v: int, w: float, x: float, z: float, y: float, sp := 0.0, head := 0.0) -> void: var r := K.body(k, v, w); add_child(r); r.position = K.at3(x, z); r.rotation.y = y; r.scale = Vector3.ONE * K.size(k, w); r.graze = head; for j in 30: r.quad(sp, 1.0 / 60, .8)

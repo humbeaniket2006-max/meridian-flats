@@ -155,15 +155,17 @@ func barn_inside(x: Transform3D) -> void: # drawn only when near; the stall divi
 	for s: float in [-1.0, 1.0]:
 		for z: float in [-6.0, -2.0, 2.0, 6.0]: fixed(box(Vector3(2.7, 1.5, .08)), x * Transform3D(Basis(), Vector3(s * 4.5, .75, z)))
 	for w: Array in [[3.0, 0.0, 15.0], [-3.0, -2.7, 9.6], [-3.0, 5.6, 3.8]]: fixed(box(Vector3(.1, 1.2, w[2])), x * Transform3D(Basis(), Vector3(w[0], .6, w[1])))
-	for z: float in [-5.0, 0.0, 5.0]:
-		var l := OmniLight3D.new(); l.position = x * Vector3(0, 3.55, z); l.omni_range = 8.5; l.omni_attenuation = 1.1; l.light_energy = 1.5; l.light_color = Color(1, .84, .60); l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; l.light_volumetric_fog_energy = .2; add_child(l)
-		var b := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = .05; sp.height = .11; sp.radial_segments = 10; sp.rings = 5; b.mesh = sp; var e := StandardMaterial3D.new(); e.emission_enabled = true; e.emission = Color(1, .86, .62); e.emission_energy_multiplier = 5.0; b.material_override = e; b.position = x * Vector3(0, 3.70, z); b.visibility_range_end = 75.0; add_child(b)
+	for z: float in [-5.0, 0.0, 5.0]: bulb(x * Vector3(0, 3.70, z), 1.5, 8.5)
+func bulb(p: Vector3, e: float, r: float) -> void: # a bare bulb and the light it gives, both gone from far away
+	var l := OmniLight3D.new(); l.position = p - Vector3(0, .15, 0); l.omni_range = r; l.omni_attenuation = 1.1; l.light_energy = e; l.light_color = Color(1, .84, .60); l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; l.light_volumetric_fog_energy = .2; add_child(l)
+	var b := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = .05; sp.height = .11; sp.radial_segments = 10; sp.rings = 5; b.mesh = sp; var m := StandardMaterial3D.new(); m.emission_enabled = true; m.emission = Color(1, .86, .62); m.emission_energy_multiplier = 5.0; b.material_override = m; b.position = p; b.visibility_range_end = 75.0; add_child(b)
 func build() -> void:
 	for q: Array in L.put:
 		var x := Transform3D(Basis(Vector3.UP, q[4]), Vector3(q[1], q[2], q[3])); var m := inst(q[0]); m.transform = x; add_child(m)
 		if q[0] == "light": lampm.append(m)
 		for b: Array in q[5]: fixed(box(Vector3(b[3], b[4], b[5]) * 2.0), x * Transform3D(Basis(), Vector3(b[0], b[1], b[2])))
 		if q[0] == "barn": M.shaft = sh("shaft", {}); barn_inside(x); shafts(x)
+		if q[0] == "store": for v: Vector3 in [Vector3(-3.6, 2.75, -2.6), Vector3(3.4, 2.75, 0), Vector3(-1.2, 2.75, 3.6)]: bulb(x * v, 2.2, 7.5)
 		if q[0] == "windpump":
 			var hd := Node3D.new(); hd.position = Vector3(q[1], q[2] + 11.1, q[3]); hd.rotation.y = 2.4; add_child(hd); spinning = inst("rotor"); spinning.position.z = .35; hd.add_child(spinning); hd.add_child(inst("vane"))
 	var fc := {} # panels are solid and break loose when the pickup hits them hard; until then each block of land draws its panels in one go
@@ -462,7 +464,15 @@ func tool(n: String) -> void:
 		"tip":
 			if veh.towing != trailer or not at_bins(): hud.say("Drive the grain trailer to the bins to unload")
 			else: farm.tipping = not farm.tipping and farm.box > 0
-		"hitch": couple()
+		"hitch":
+			if farm.gear != "" and veh == tractor: hud.say("Take the field tool off first")
+			else: couple()
+		"gear":
+			if veh == tractor: farm.swap_gear()
+		"lower":
+			if veh == tractor and farm.gear != "": farm.low = not farm.low; hud.say("Lowering" if farm.low else "Lifting and folding")
+		"seed":
+			if farm.gear == "drill": farm.next_seed()
 func couple() -> void:
 	if veh.towing: veh.unhook(); hud.say("Trailer dropped"); return
 	if veh.kind in ["combine", "atv"]: hud.say("No drawbar on this one"); return
@@ -520,9 +530,9 @@ func reflect() -> void: # the mirror camera is the player's camera flipped under
 func at_bins() -> bool: return Vector2(trailer.position.x - 80, trailer.position.z + 31).length() < 24
 func sell(dt: float) -> void: # the trailer empties into the bins; the Market sells it from there
 	if not farm.tipping: return
-	var room: float = ranch.S.bins * 1500.0 - ranch.S.grain
+	var room: float = ranch.S.bins * 1500.0 - ranch.in_bins()
 	if farm.box <= 0 or room <= 0 or not at_bins(): farm.tipping = false; hud.say("Trailer empty" if farm.box <= 0 else ("The bins are full. Sell some wheat" if room <= 0 else "Too far from the bins")); ranch.save_game(); return
-	var g := minf(minf(farm.box, room), dt * 40.0); farm.box -= g; ranch.S.grain += g; farm.set_load(trailer, farm.box)
+	var g := minf(minf(farm.box, room), dt * 40.0); farm.box -= g; ranch.store(farm.bkind, g); farm.set_load(trailer, farm.box)
 var goalt := -9.0; var goal_ := {}
 func goal() -> Dictionary: # the current job, where it is, and how far
 	if absf(time - goalt) > .2: goalt = time; goal_ = ranch.job()
