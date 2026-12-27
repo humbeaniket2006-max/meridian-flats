@@ -262,7 +262,7 @@ func add_vehicle(k: String, x: float, z: float, y: float) -> Vehicle:
 	return v
 func restore(f: Dictionary, me: Array) -> void:
 	tractor.unhook()
-	for v: Vehicle in fleet: if f.has(v.kind): var q: Array = f[v.kind]; place(v, Vector3(q[0], 0, q[1]), q[2])
+	for v: Vehicle in fleet: if f.has(v.kind): var q: Array = f[v.kind]; place(v, Vector3(q[0], 0, q[1]), q[2]); if q.size() > 4 and v.s.has("tank"): v.fuel = q[4]
 	for v: Vehicle in fleet: if f.has(v.kind) and f[v.kind][3] != "": for t: Vehicle in fleet: if t.kind == f[v.kind][3]: t.hook(v)
 	hero.global_position = Vector3(me[0], height(me[0], me[1]) + .2, me[1])
 var blobs := []
@@ -290,7 +290,7 @@ func steps(ph: float, per: int, n: String, db: float) -> void: # one sound each 
 func hear(dt: float) -> void:
 	if mode == "ride" and hv > .3: steps(horse.ph + .8, 4 if hv < 7.0 else 3, "hoof", -13.0 + hv * .5)
 	elif mode == "walk" and hero.velocity.length() > .6: steps(man.ph + 1.0, 2, "boot", -20.0 + hero.velocity.length())
-	var e: AudioStreamPlayer = au.engine; var on := mode == "drive"; var low: float = {"truck": 1.0, "tractor": .74, "combine": .66, "atv": 1.35}[veh.kind]; e.pitch_scale = lerpf(e.pitch_scale, low * (.60 + veh.rpm * .78 + absf(gas) * .10 + (.25 if farm.thresh and veh == combine else 0.0)), dt * 5.0); e.volume_db = lerpf(e.volume_db, (-12.0 + absf(veh.throttle) * 5.0) if on else -70.0, dt * (6.0 if on else 3.0))
+	var e: AudioStreamPlayer = au.engine; var on: bool = mode == "drive" and not veh.dry(); var low: float = {"truck": 1.0, "tractor": .74, "combine": .66, "atv": 1.35}[veh.kind]; e.pitch_scale = lerpf(e.pitch_scale, low * (.60 + veh.rpm * .78 + absf(gas) * .10 + (.25 if farm.thresh and veh == combine else 0.0)), dt * 5.0); e.volume_db = lerpf(e.volume_db, (-12.0 + absf(veh.throttle) * 5.0) if on else -70.0, dt * (6.0 if on else 3.0))
 	au.grain.volume_db = lerpf(au.grain.volume_db, -9.0 if farm.pouring or farm.tipping else (-16.0 if farm.cutting > .3 else -70.0), dt * 6.0)
 func puff(p: Node3D, o: Vector3, k := 1.0) -> GPUParticles3D:
 	var g := GPUParticles3D.new(); g.amount = 40; g.lifetime = 1.8; g.local_coords = false; g.position = o; g.emitting = true; g.amount_ratio = 0.0; var m := ParticleProcessMaterial.new(); m.direction = Vector3(0, 1, 0); m.spread = 50; m.initial_velocity_min = .4; m.initial_velocity_max = 1.4; m.gravity = Vector3(.5, .15, .3); m.damping_min = .6; m.damping_max = 1.2; m.scale_min = .7 * k; m.scale_max = 1.5 * k; m.angle_min = 0; m.angle_max = 360
@@ -316,7 +316,12 @@ func board(v: Vehicle) -> void:
 	mode = "drive"; veh = v; v.driven = true; v.sleeping = false; cruise = 0; hero.get_child(0).disabled = true; snap = true; cyaw = heading(); hero.global_position = v.global_position
 	hud.say({"truck": "Pickup", "tractor": "Tractor. Hitch drops or picks up the trailer", "combine": "Harvester. Header down, thresher on, drive into the wheat", "atv": "ATV"}[v.kind])
 func alight() -> void:
-	mode = "walk"; veh.driven = false; veh.throttle = 0; veh.steer = 0; veh.hand = false; cruise = 0; man.visible = true; man.top_level = false; hero.get_child(0).disabled = false; var B := veh.global_basis; hero.global_position = veh.global_position + B.x * (absf(veh.s.wheels[0][0]) + .95); hero.global_position.y = height(hero.position.x, hero.position.z) + .15; face = atan2(B.z.x, B.z.z); hero.velocity = Vector3.ZERO
+	mode = "walk"; veh.driven = false; veh.throttle = 0; veh.steer = 0; veh.hand = false; cruise = 0; man.visible = true; man.top_level = false; hero.get_child(0).disabled = false; var B := veh.global_basis; hero.global_position = step_out(B); hero.global_position.y = height(hero.position.x, hero.position.z) + .15; face = atan2(B.z.x, B.z.z); hero.velocity = Vector3.ZERO
+func step_out(B: Basis) -> Vector3: # the driver's side, or the first side with nothing in the way
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = box(Vector3(.6, 1.2, .6)); q.exclude = [hero.get_rid(), earth.get_rid()]; var w: float = absf(veh.s.wheels[0][0]) + .95
+	for o: Vector3 in [B.x * w, -B.x * w, -B.z * 3.8, B.z * 3.8]:
+		var p := veh.global_position + o; q.transform = Transform3D(Basis(), Vector3(p.x, height(p.x, p.z) + 1.0, p.z)); if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty(): return p
+	return veh.global_position + B.x * w
 func heading() -> float:
 	if mode == "drive": return atan2(veh.global_basis.z.x, veh.global_basis.z.z)
 	return hyaw if mode == "ride" else cyaw
@@ -415,6 +420,8 @@ func place_name() -> String:
 func travel(n: String) -> void:
 	if ranch.held: hud.say("Put that down first"); return
 	for c: Dictionary in ranch.coyotes: if c.mode == "stalk" and ranch.near(c.r.position, 60): hud.say("Not with coyotes this close"); return
+	if mode == "drive" and veh.dry(): hud.say("Out of fuel"); return
+	if mode == "drive": veh.fuel = minf(veh.fuel, maxf(.3, veh.fuel - veh.s.burn * .5 * focus().distance_to(PLACES[n]) / veh.s.top))
 	ranch.S.hour += minf(1.5, .1 + Vector2(focus().x - PLACES[n].x, focus().z - PLACES[n].z).length() / 400.0); hud.fade = 1.0
 	var p: Vector3 = PLACES[n]; var y: float = {"Grain bins": PI, "Wheat field": -PI / 2}.get(n, 0.0)
 	if mode == "drive": place(veh, p, y)
