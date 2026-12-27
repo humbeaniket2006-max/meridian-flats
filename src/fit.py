@@ -249,5 +249,12 @@ def hen():
         x,y,z=X.T/S; l=lum(a)[:,None]; red=((ss(40,75,a[:,0]-a[:,1])*ss(35,5,a[:,1]-a[:,2])*(y>.37)*(z>.08))+ss(.095,.085,y)).clip(0,1)[:,None]; d=(.85*ss(.24,.31,y)*ss(.03,.08,z)*ss(.40,.37,y)+.9*ss(-.10,-.14,z)*ss(.24,.30,y)).clip(0,1)[:,None]; return a*red+((l*.55+112)*A([1.,.98,.93])*(1-d)+(l*.30+14)*d)*(1-red)
     bird('hen','hen12',S,{0:lambda a,X: a,1:white},8000,height=.46)
 def rooster(): bird('rooster','rooster11',5.,{0:lambda a,X: a},8000,height=.58)
+def like(name,other,k,**at): # a skeleton borrowed from a relative, scaled, with some joints moved
+    J=json.load(open(f'src/npz/{other}.json')); json.dump([[b,p,at.get(b,[q*k for q in j])] for b,p,j in J],open(f'src/npz/{name}.json','w'))
+def person(name,src,height,skin=lambda a,X:a,faces=14000): # townsfolk with hands on hips: they breathe, sway and look round, arms and legs stay as modelled
+    m=load(src,height,False); x,y,z=m['p'].T; mid=m['p'][(y<.12*height)].mean(0); m['p']-=A([mid[0],0,mid[2]]); m['off']=m['off']-A([mid[0],0,mid[2]]); x,y,z=m['p'].T; B=['body','head']; w=np.zeros((len(x),2)); w[:,1]=ss(.835*height,.875*height,y); w[:,0]=1-w[:,1]; w=smooth(m,w,14); m['p0']=np.zeros((len(x),1)); m['pose']=lambda q,w,p0: q
+    save(name,m,[('body',None,A([0,.55*height,0])),('head','body',A([0,.845*height,-.01]))],w,{0:skin},faces,2048)
+def keeper(): person('keeper','keeper21',1.70)
+def neighbour(): person('neighbour','neighbour21',1.80)
 if __name__=='__main__':
     for n in sys.argv[1:] or ['hand','cow','horse']: globals()[n]()
