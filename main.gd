@@ -55,14 +55,14 @@ func hard(o: Dictionary) -> ShaderMaterial: # one shader for every solid surface
 	return sh("worn", o)
 func mats() -> void:
 	M.wood = hard({map = "wood", size = 1 / 1.6, rough = .80, dirt = .55, moss = .45, fibre = 1.0, chip = 1.0}); M.siding = hard({map = "siding", size = 1 / 1.5, rough = .62, dirt = .5}); M.roof = hard({map = "roof", size = 1 / 2.4, rough = .80, dirt = .3, moss = .8}); M.corr = hard({map = "corr", size = 1 / 1.2, rough = .42, metal = .55, dirt = .7}); M.hay = hard({map = "hay", size = 1 / 1.1, rough = .95, dirt = .0}); M.rust = hard({map = "rust", size = 1 / 2.6, rough = .60, metal = .35, dirt = .6}); M.rock = hard({map = "boulder", size = 1 / 2.2, rough = .88, dirt = .15, moss = .9})
-	M.metal = hard({rough = .42, metal = .6, dirt = .4, still = 0.0}); M.paint = hard({rough = .48, dirt = .35, still = 0.0}); M.plaster = hard({rough = .92, dirt = .5}); M.brick = hard({rough = .92, dirt = .6}); M.cloth = hard({rough = .93, dirt = .1}); M.car = hard({rough = .34, metal = .12, shine = .9, dirt = .30, dust = .85, still = 0.0, rim = .2}); M.tyre = hard({rough = .9, dirt = .75, still = 0.0})
+	M.metal = hard({rough = .42, metal = .6, dirt = .4, still = 0.0}); M.paint = hard({rough = .48, dirt = .35, still = 0.0}); M.plaster = hard({rough = .92, dirt = .5}); M.brick = hard({rough = .92, dirt = .6}); M.cloth = hard({rough = .93, dirt = .1}); M.car = hard({rough = .36, metal = .05, shine = .7, dirt = .30, dust = .75, still = 0.0, rim = .15, rust = 1.0}); M.chrome = hard({rough = .16, metal = 1.0, dirt = .25, dust = .35, still = 0.0, rust = .1}); M.gel = hard({rough = .10, shine = 1.0, dirt = .1, dust = .3, still = 0.0}); M.tyre = hard({rough = .9, dirt = .75, still = 0.0})
 	M.glass = std(Color(.55, .62, .64, .42), .04, .5); M.glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; M.glass.cull_mode = BaseMaterial3D.CULL_DISABLED; M.glass.rim_enabled = true; M.glass.rim = .6; M.window = std(Color(.5, .55, .6), .24, .2); M.pane = std(Color(.42, .42, .38), .0, .7); M.pane.emission_enabled = true; M.pane.emission = Color(.80, .84, .80); M.lamp = sh("lamp", {}); M.screw = std(Color.WHITE, .4, .5); M.screw.cull_mode = BaseMaterial3D.CULL_DISABLED; M.grain = StandardMaterial3D.new(); M.grain.albedo_texture = t("straw.jpg"); M.grain.albedo_color = Color(1.0, .80, .48); M.grain.uv1_scale = Vector3(5, 5, 5); M.grain.roughness = 1.0; M.water = StandardMaterial3D.new(); M.water.albedo_color = Color(.10, .17, .19); M.water.roughness = .05; M.water.metallic_specular = .7; M.ghost = StandardMaterial3D.new(); M.ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; M.ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; M.ghost.albedo_color = Color(.4, .9, .5, .5)
 	M.bark = hard({map = "bark", rough = .92, dirt = .0, moss = .9, vc = 0.0}); M.bark.set_shader_parameter("bump", 1.6); var cut := 62.0 if phone else 130.0; M.barkf = M.bark.duplicate(); M.barkf.set_shader_parameter("cut", cut)
 	M.leaf = sh("leaf", {tex = t("leaf.png"), nrm = t("leaf_n.png"), tint = Color(.86, .90, .74)}); M.needle = sh("leaf", {tex = t("needle.png"), nrm = t("needle_n.png"), tint = Color(1.05, 1.12, 1.0), back = .55, sway = .5}); for k: String in ["leaf", "needle"]: M[k + "f"] = M[k].duplicate(); M[k + "f"].set_shader_parameter("cut", cut)
 	M.range = sh("range", {tex = t("range.jpg"), nrm = t("range_n.jpg")}); M.hide = sh("coat", {hair = t("hair.png"), tint = Color(.88, .86, .83)})
 	M.wool = sh("coat", {hair = t("hair.png"), tint = Color(.66, .64, .60), len = 9.0, deep = .0009, streak = .30, rim = .34, shine = .10}); M.feather = sh("coat", {hair = t("hair.png"), tint = Color(.80, .78, .75), len = 7.0, deep = .0005, streak = .12, rim = .14, rough = .62, shine = .22}); M.bristle = sh("coat", {hair = t("hair.png"), tint = Color(.80, .77, .74), len = 3.4, deep = .0012, streak = .45, rim = .16, rough = .66, shine = .22}); M.nap = sh("coat", {hair = t("hair.png"), tint = Color(.74, .72, .69), len = 3.6, deep = .0018, streak = .7, rim = .18, shine = .14})
-	for k: String in ["pig0", "pig1", "sheep0", "goat0", "goat1", "hen0", "hen1", "rooster0", "buck0", "doe0", "coyote0", "bear0"].filter(func(q: String) -> bool: return ResourceLoader.exists("res://tex/" + q + ".jpg")): var o: Array = {"pig": [3.0, .0010, .005, .66, .22], "she": [7.0, .0012, .008, .95, .08], "hen": [7.0, .0004, .007, .62, .22], "roo": [7.0, .0004, .007, .55, .30]}.get(k.left(3), [3.2, .0024, .006, .88, .12]); M[k] = sh("coat", {hair = t("hair.png"), tex = t(k + ".jpg"), mapped = true, tint = Color(.90, .88, .86), len = o[0], deep = o[1], relief = o[2], rough = o[3], rim = .16, shine = o[4]})
-	for k: String in ["cow0", "cow1", "cow2", "cow3", "hand0", "hand1", "horse0"]: var man_ := k[0] == "h" and k != "horse0"; M[k] = sh("coat", {hair = t("hair.png"), tex = t(k + ".jpg"), mapped = true, tint = Color(.84, .82, .80) if k != "horse0" else Color(1.05, 1.03, 1.0), len = 9.0 if man_ else 2.4, deep = .0006 if man_ else .0032, relief = .010 if man_ else .006, rough = .88 if man_ else (.62 if k == "horse0" else .90), rim = .16, shine = .26 if man_ or k == "horse0" else .12})
+	for k: String in ["pig0", "pig1", "sheep0", "goat0", "goat1", "hen0", "hen1", "rooster0", "buck0", "doe0", "coyote0", "bear0", "wolf0", "moose0", "calf0", "calf1", "calf2", "calf3", "piglet0", "piglet1", "chick0"].filter(func(q: String) -> bool: return ResourceLoader.exists("res://tex/" + q + ".jpg")): var o: Array = {"pig": [3.0, .0010, .005, .66, .22], "she": [7.0, .0012, .008, .95, .08], "hen": [7.0, .0004, .007, .62, .22], "chi": [7.0, .0004, .004, .80, .10], "roo": [7.0, .0004, .007, .55, .30]}.get(k.left(3), [3.2, .0024, .006, .88, .12]); M[k] = sh("coat", {hair = t("hair.png"), tex = t(k + ".jpg"), mapped = true, tint = Color(.90, .88, .86), len = o[0], deep = o[1], relief = o[2], rough = o[3], rim = .16, shine = o[4]})
+	for k: String in ["cow0", "cow1", "cow2", "cow3", "hand0", "hand1", "keeper0", "neighbour0", "horse0"]: var man_ := k[0] != "c" and k != "horse0"; M[k] = sh("coat", {hair = t("hair.png"), tex = t(k + ".jpg"), mapped = true, tint = Color(.84, .82, .80) if k != "horse0" else Color(1.05, 1.03, 1.0), len = 9.0 if man_ else 2.4, deep = .0006 if man_ else .0032, relief = .010 if man_ else .006, rough = .88 if man_ else (.62 if k == "horse0" else .90), rim = .16, shine = .26 if man_ or k == "horse0" else .12})
 func mesh(n: String) -> Mesh:
 	if not meshes.has(n):
 		var s: Node = load("res://models/" + n + ".glb").instantiate(); var g: Mesh = s.find_children("*", "MeshInstance3D", true, false)[0].mesh if not s is MeshInstance3D else s.mesh
@@ -135,7 +135,7 @@ func fixed(s: Shape3D, x: Transform3D) -> StaticBody3D: var b := StaticBody3D.ne
 func box(v: Vector3) -> BoxShape3D: var s := BoxShape3D.new(); s.size = v; return s
 func rbody(n: String, s: Shape3D, off: Vector3, x: Transform3D, m: float, frozen := false) -> RigidBody3D:
 	var b := RigidBody3D.new(); var c := CollisionShape3D.new(); c.shape = s; c.position = off; b.add_child(c); b.add_child(inst(n)); b.mass = m; b.freeze = frozen; b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; b.transform = x; b.angular_damp = .8; add_child(b); return b
-const VERSION := "0.7.2"
+const VERSION := "0.8.0"
 func bale(p: Vector3) -> void: var b := rbody("bale", box(Vector3(.95, .42, .5)), Vector3.ZERO, Transform3D(Basis(), p), 22); bales.append(b)
 var spinning: Node3D; var earth: StaticBody3D
 func crowd(g: Mesh, xs: Array, end := 0.0, shadow := true) -> MultiMesh: # many copies, one draw call
@@ -262,7 +262,7 @@ func add_vehicle(k: String, x: float, z: float, y: float) -> Vehicle:
 	return v
 func restore(f: Dictionary, me: Array) -> void:
 	tractor.unhook()
-	for v: Vehicle in fleet: if f.has(v.kind): var q: Array = f[v.kind]; place(v, Vector3(q[0], 0, q[1]), q[2])
+	for v: Vehicle in fleet: if f.has(v.kind): var q: Array = f[v.kind]; place(v, Vector3(q[0], 0, q[1]), q[2]); if q.size() > 4 and v.s.has("tank"): v.fuel = q[4]
 	for v: Vehicle in fleet: if f.has(v.kind) and f[v.kind][3] != "": for t: Vehicle in fleet: if t.kind == f[v.kind][3]: t.hook(v)
 	hero.global_position = Vector3(me[0], height(me[0], me[1]) + .2, me[1])
 var blobs := []
@@ -290,7 +290,7 @@ func steps(ph: float, per: int, n: String, db: float) -> void: # one sound each 
 func hear(dt: float) -> void:
 	if mode == "ride" and hv > .3: steps(horse.ph + .8, 4 if hv < 7.0 else 3, "hoof", -13.0 + hv * .5)
 	elif mode == "walk" and hero.velocity.length() > .6: steps(man.ph + 1.0, 2, "boot", -20.0 + hero.velocity.length())
-	var e: AudioStreamPlayer = au.engine; var on := mode == "drive"; var low: float = {"truck": 1.0, "tractor": .74, "combine": .66, "atv": 1.35}[veh.kind]; e.pitch_scale = lerpf(e.pitch_scale, low * (.60 + veh.rpm * .78 + absf(gas) * .10 + (.25 if farm.thresh and veh == combine else 0.0)), dt * 5.0); e.volume_db = lerpf(e.volume_db, (-12.0 + absf(veh.throttle) * 5.0) if on else -70.0, dt * (6.0 if on else 3.0))
+	var e: AudioStreamPlayer = au.engine; var on: bool = mode == "drive" and not veh.dry(); var low: float = {"truck": 1.0, "tractor": .74, "combine": .66, "atv": 1.35}[veh.kind]; e.pitch_scale = lerpf(e.pitch_scale, low * (.60 + veh.rpm * .78 + absf(gas) * .10 + (.25 if farm.thresh and veh == combine else 0.0)), dt * 5.0); e.volume_db = lerpf(e.volume_db, (-12.0 + absf(veh.throttle) * 5.0) if on else -70.0, dt * (6.0 if on else 3.0))
 	au.grain.volume_db = lerpf(au.grain.volume_db, -9.0 if farm.pouring or farm.tipping else (-16.0 if farm.cutting > .3 else -70.0), dt * 6.0)
 func puff(p: Node3D, o: Vector3, k := 1.0) -> GPUParticles3D:
 	var g := GPUParticles3D.new(); g.amount = 40; g.lifetime = 1.8; g.local_coords = false; g.position = o; g.emitting = true; g.amount_ratio = 0.0; var m := ParticleProcessMaterial.new(); m.direction = Vector3(0, 1, 0); m.spread = 50; m.initial_velocity_min = .4; m.initial_velocity_max = 1.4; m.gravity = Vector3(.5, .15, .3); m.damping_min = .6; m.damping_max = 1.2; m.scale_min = .7 * k; m.scale_max = 1.5 * k; m.angle_min = 0; m.angle_max = 360
@@ -316,7 +316,12 @@ func board(v: Vehicle) -> void:
 	mode = "drive"; veh = v; v.driven = true; v.sleeping = false; cruise = 0; hero.get_child(0).disabled = true; snap = true; cyaw = heading(); hero.global_position = v.global_position
 	hud.say({"truck": "Pickup", "tractor": "Tractor. Hitch drops or picks up the trailer", "combine": "Harvester. Header down, thresher on, drive into the wheat", "atv": "ATV"}[v.kind])
 func alight() -> void:
-	mode = "walk"; veh.driven = false; veh.throttle = 0; veh.steer = 0; veh.hand = false; cruise = 0; man.visible = true; man.top_level = false; hero.get_child(0).disabled = false; var B := veh.global_basis; hero.global_position = veh.global_position + B.x * (absf(veh.s.wheels[0][0]) + .95); hero.global_position.y = height(hero.position.x, hero.position.z) + .15; face = atan2(B.z.x, B.z.z); hero.velocity = Vector3.ZERO
+	mode = "walk"; veh.driven = false; veh.throttle = 0; veh.steer = 0; veh.hand = false; cruise = 0; man.visible = true; man.top_level = false; hero.get_child(0).disabled = false; var B := veh.global_basis; hero.global_position = step_out(B); hero.global_position.y = height(hero.position.x, hero.position.z) + .15; face = atan2(B.z.x, B.z.z); hero.velocity = Vector3.ZERO
+func step_out(B: Basis) -> Vector3: # the driver's side, or the first side with nothing in the way
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = box(Vector3(.6, 1.2, .6)); q.exclude = [hero.get_rid(), earth.get_rid()]; var w: float = absf(veh.s.wheels[0][0]) + .95
+	for o: Vector3 in [B.x * w, -B.x * w, -B.z * 3.8, B.z * 3.8]:
+		var p := veh.global_position + o; q.transform = Transform3D(Basis(), Vector3(p.x, height(p.x, p.z) + 1.0, p.z)); if get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty(): return p
+	return veh.global_position + B.x * w
 func heading() -> float:
 	if mode == "drive": return atan2(veh.global_basis.z.x, veh.global_basis.z.z)
 	return hyaw if mode == "ride" else cyaw
@@ -415,6 +420,8 @@ func place_name() -> String:
 func travel(n: String) -> void:
 	if ranch.held: hud.say("Put that down first"); return
 	for c: Dictionary in ranch.coyotes: if c.mode == "stalk" and ranch.near(c.r.position, 60): hud.say("Not with coyotes this close"); return
+	if mode == "drive" and veh.dry(): hud.say("Out of fuel"); return
+	if mode == "drive": veh.fuel = minf(veh.fuel, maxf(.3, veh.fuel - veh.s.burn * .5 * focus().distance_to(PLACES[n]) / veh.s.top))
 	ranch.S.hour += minf(1.5, .1 + Vector2(focus().x - PLACES[n].x, focus().z - PLACES[n].z).length() / 400.0); hud.fade = 1.0
 	var p: Vector3 = PLACES[n]; var y: float = {"Grain bins": PI, "Wheat field": -PI / 2}.get(n, 0.0)
 	if mode == "drive": place(veh, p, y)

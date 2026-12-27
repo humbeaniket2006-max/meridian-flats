@@ -73,7 +73,7 @@ def save(name,m,bones,w,skins,faces,size,o=1):
     C=skin(m['n'],P[ok]) if os.path.exists(SRC+m['n']+'_skin.jpg') else paint(m,P[ok],unit(N[ok]),[(pictures(m['n']),0.,.5/np.abs(m['v']).max(),lambda q: np.ones(len(q)),1.6)]+m.get('close',[]),o); X=np.zeros((size,size,3)); X[ok]=P[ok]@m['M']*m['k']+m['off'] # texel place in game metres, unposed
     T=np.zeros((size,size,3),'f4'); T[ok]=C; from scipy.ndimage import distance_transform_edt as edt; fill=edt(~ok,return_distances=False,return_indices=True)
     for k,fn in skins.items(): r=T.copy(); r[ok]=fn(T[ok][:,::-1].astype(float),X[ok])[:,::-1]; cv2.imwrite(f'tex/{name}{k}.jpg',np.clip(r[fill[0],fill[1]],0,255).astype('u1')[::-1],[1,90])
-    z=m.get('shrink',1.); qp=qp/z; bones=[(n,p,A(j)/z) for n,p,j in bones]; si=np.argsort(-ws,axis=1)[:,:4]; sw=np.take_along_axis(ws,si,1); sw/=sw.sum(1,keepdims=True)
+    z=m.get('shrink',1.); qp=qp/z; bones=[(n,p,A(j)/z) for n,p,j in bones]; ws=np.pad(ws,((0,0),(0,max(0,4-ws.shape[1])))); si=np.argsort(-ws,axis=1)[:,:4]; sw=np.take_along_axis(ws,si,1); sw/=sw.sum(1,keepdims=True); si=np.where(sw>0,si,0)
     np.savez(f'src/npz/{name}.npz',pos=qp[vm],nor=nq[vm],uv=uv,idx=tt.ravel(),si=si[vm],sw=sw[vm]); json.dump([[n,p,[round(float(x),4) for x in j]] for n,p,j in bones],open(f'src/npz/{name}.json','w')); print(name,len(vm),'vertices',len(tt),'faces',f'{ok.mean():.0%} of texture used',flush=True)
 def unbend(m,curve,mask,lock=None): # lock: (which points, how far along) for horns and ears, which turn with the skull; straighten a turned neck: the centre line becomes a straight one, each slice turns with it
     c=A(curve,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]; n=400; l=np.linspace(0,L[-1],n); from scipy.interpolate import PchipInterpolator as I; c=I(L,c)(l); d=np.gradient(c,l,axis=0); th=np.arctan2(d[:,0],d[:,1]); th-=th[0]
@@ -240,14 +240,50 @@ def bird(name,src,S,skins,faces,size=1024,neck=None,head=None,tail=None,belly=No
         q,k=lo[i],hi[i]; H=A((k[0],hip,k[1])); K=A((k[0],knee,k[1])); F=A((q[0],.14,q[1])); line=np.c_[np.interp(y,[.14,knee],[q[0],k[0]]),np.interp(y,[.14,knee],[q[1],k[1]])]; near=ss(.34,.20,np.hypot(x-line[:,0],z-line[:,1])); f=np.where(y<by-.12,(s_*(x-(lo[0][0]+lo[1][0])/2)>0)*1.,near*ss(by+.10,by-.10,y)*ss(-.03,.03,s_*x)); kk=ss(.06,-.06,y-knee); j=B.index('bu'+n); w[:,j]=f*(1-kk); w[:,j+1]=f*kk; w[:,3]*=1-f
         H2=A((s_*J['buL'][0],hip,J['buL'][2])); T[j]=about(np.eye(3),H,H2); K2=K+T[j][1]; T[j+1]=about(align(F-K,(0,-1,.02)),K,K2); P['bu'+n]=H2; P['bl'+n]=K2
     w[:,0]=np.clip(1-w[:,1:].sum(1),0,1); w=smooth(m,w,10); q=pose(p,w,T); lo_=np.sort(q[np.unique(m['f']),1])[8]; m['pose']=lambda q,w,p0: pose(q,w,T)-A([0,lo_,0]); m['p0']=np.zeros((len(p),1)); par=dict(zip(B,[None,'body','neck','body','body','buL','body','buR'])); m['w']=w; save(name,m,[(b,par[b],P[b]-(A([0,lo_,0]) if b[0]=='b' and b!='body' else 0)) for b in B],w,skins,faces,size); return m
+def yaw(m,d): # the whole body stands at an angle in the picture: turn it square
+    R=rot((0,1,0),d); m['p']=m['p']@R; m['M']=m['M']@R; m['off']=m['off']@R
+def bones(name,body,neck,head,tail,fu,fl,bu,bl): json.dump([['body',None,[0,*body]],['neck','body',[0,*neck]],['head','neck',[0,*head]],['tail','body',[0,*tail]]]+[r for s,n in ((1,'L'),(-1,'R')) for r in (['fu'+n,'body',[s*fu[0],*fu[1:]]],['fl'+n,'fu'+n,[s*fl[0],*fl[1:]]],['bu'+n,'body',[s*bu[0],*bu[1:]]],['bl'+n,'bu'+n,[s*bl[0],*bl[1:]]])],open(f'src/npz/{name}.json','w'))
 def bear():
-    S=1.7; json.dump([[b,p,j] for b,p,j in [['body',None,[0,.62,0]],['neck','body',[0,.80,.36]],['head','neck',[0,.94,.58]],['tail','body',[0,.86,-.66]]]+[r for s,n in ((1,'L'),(-1,'R')) for r in (['fu'+n,'body',[s*.17,.60,.34]],['fl'+n,'fu'+n,[s*.17,.32,.35]],['bu'+n,'body',[s*.16,.62,-.42]],['bl'+n,'bu'+n,[s*.16,.32,-.50]])]],open('src/npz/bear.json','w'))
-    animal('bear','bear1',S,{0:lambda a,X: a*A([.80,.76,.74])},10000,height=1.12,fix=lambda m: m.update(foot=.2),turn=False,old='bear',tl=lambda x,y,z: (z<-9)*1.)
+    bones('bear',(.62,0),(.80,.36),(.94,.58),(.86,-.66),(.17,.60,.34),(.17,.32,.35),(.16,.62,-.42),(.16,.32,-.50))
+    animal('bear','bear21',1.7,{0:lambda a,X: a*A([.80,.76,.74])},10000,height=1.12,neck=(.80,.26),head=(.92,.50),tl=lambda x,y,z: (z<-9)*1.)
+def wolf(): animal('wolf','wolf21',2.0,{0:lambda a,X: a*A([.94,.93,.92])},10000,old='coyote',height=1.0,neck=(.76,.22),head=(.86,.40),tail=(.68,-.50),tl=lambda x,y,z: (np.abs(x)<.055)*(z<np.interp(y,[.1,.3,.5,.7],[-.53,-.53,-.52,-.55]))*(y>.09)*(y<.70)*1.)
+def moose():
+    bones('moose',(1.12,0),(1.36,.42),(1.70,.84),(1.36,-.92),(.16,1.04,.30),(.16,.56,.30),(.16,1.12,-.58),(.16,.64,-.72))
+    def nk(x,y,z): u=ss(1.70,1.80,y); a=((y-1.36)*.34+(z-.50)*.42)/.292; n=ss(-.25,.55,a)*(z>.2); return np.maximum(n,u),np.maximum(ss(.72,1.02,a),u)
+    animal('moose','moose23',1.0,{0:lambda a,X: a},14000,size=2048,old='moose',height=2.4,fix=lambda m: yaw(m,MOOSE),neck=(1.36,.34),head=(1.70,.76),nk=nk,tail=(1.36,-1.02),tl=lambda x,y,z: (z<-9)*1.)
+MOOSE=-11.
+def smoothneck(m): x,y,z=m['p'].T; relax(m,ss(.10,.22,z)*ss(.66,.54,z)*ss(.60,.72,y)*ss(1.47,1.40,y)*(z>.10),160)
+def calf():
+    t=turned(1.,[(-.21,-.1),(-.21,.14),(-.16,.31),(-.07,.46),(.05,.60),(.16,.74),(.24,.90)],.12,.34,.80,1.40,.80)
+    def coat(k):
+        def fn(a,X):
+            L=lum(a); l=L[:,None]; h=(a[:,0]-a[:,2])/(a[:,0]+8); red=(ss(.30,.46,h)*ss(185,130,L))[:,None]; w=1-red
+            if k==0: return a
+            if k==3: return a*w+(l*.45+6)*A([1,.98,1.0])*red
+            if k==1: return (l*.24+16)*A([1.04,.99,.96])
+            return a*w*.62+w*.38*l*A([1.0,.80,.58])+(l+26)*A([1.80,1.25,.82])*red
+        return fn
+    animal('calf','calf24',1.0,{k:coat(k) for k in range(4)},10000,old='cow',height=1.58,fix=lambda m: (t(m),smoothneck(m)),neck=(1.06,.24),head=(1.30,.54),tail=(1.22,-.78),tl=lambda x,y,z: (np.abs(x)<.075)*(z<-.80)*(y<1.26)*1.)
+def piglet():
+    S=2.2; t=turned(S,[(-.14,-.1),(-.14,.05),(-.10,.18),(-.01,.30),(.10,.40),(.22,.50)],.04,.22,.36,.78,.42,.16)
+    def black(a,X): # a saddleback: dark, with a pale band over the shoulder
+        x,y,z=X.T/S; l=lum(a)[:,None]; w=z+.03*np.sin(9*y+4*x); b=(ss(-.02,.01,w)*ss(.20,.17,w))[:,None]; return a*b+(l*.20+12)*A([1.04,1.,.98])*(1-b)
+    animal('piglet','piglet23',S,{0:lambda a,X: a*.9+lum(a)[:,None]*.1,1:black},8000,old='pig',height=.95,fix=lambda m: (m.update(foot=.11),t(m)),neck=(.55,.16),head=(.62,.34),tail=(.66,-.50))
 def hen():
     S=5.
     def white(a,X): # white, with a dark neck and tail; red comb and yellow legs kept
         x,y,z=X.T/S; l=lum(a)[:,None]; red=((ss(40,75,a[:,0]-a[:,1])*ss(35,5,a[:,1]-a[:,2])*(y>.37)*(z>.08))+ss(.095,.085,y)).clip(0,1)[:,None]; d=(.85*ss(.24,.31,y)*ss(.03,.08,z)*ss(.40,.37,y)+.9*ss(-.10,-.14,z)*ss(.24,.30,y)).clip(0,1)[:,None]; return a*red+((l*.55+112)*A([1.,.98,.93])*(1-d)+(l*.30+14)*d)*(1-red)
     bird('hen','hen12',S,{0:lambda a,X: a,1:white},8000,height=.46)
+def chick():
+    import shutil; shutil.copy('src/npz/hen.npz','src/npz/chick.npz'); J=json.load(open('src/npz/hen.json')); json.dump([[b,p,[j[0]*1.25,{'bu':.155,'bl':.075}.get(b[:2],j[1]),j[2]]] if b!='body' else [b,p,[0,.21,0]] for b,p,j in J],open('src/npz/chick.json','w'))
+    bird('chick','chick22',5.,{0:lambda a,X: a},6000,height=.46,belly=.60,neck=(1.45,.35),head=(1.80,.62),tail=(1.60,-.85))
 def rooster(): bird('rooster','rooster11',5.,{0:lambda a,X: a},8000,height=.58)
+def like(name,other,k,**at): # a skeleton borrowed from a relative, scaled, with some joints moved
+    J=json.load(open(f'src/npz/{other}.json')); json.dump([[b,p,at.get(b,[q*k for q in j])] for b,p,j in J],open(f'src/npz/{name}.json','w'))
+def person(name,src,height,skin=lambda a,X:a,faces=14000): # townsfolk with hands on hips: they breathe, sway and look round, arms and legs stay as modelled
+    m=load(src,height,False); x,y,z=m['p'].T; mid=m['p'][(y<.12*height)].mean(0); m['p']-=A([mid[0],0,mid[2]]); m['off']=m['off']-A([mid[0],0,mid[2]]); x,y,z=m['p'].T; B=['body','head']; w=np.zeros((len(x),2)); w[:,1]=ss(.835*height,.875*height,y); w[:,0]=1-w[:,1]; w=smooth(m,w,14); m['p0']=np.zeros((len(x),1)); m['pose']=lambda q,w,p0: q
+    save(name,m,[('body',None,A([0,.55*height,0])),('head','body',A([0,.845*height,-.01]))],w,{0:skin},faces,2048)
+def keeper(): person('keeper','keeper21',1.70)
+def neighbour(): person('neighbour','neighbour21',1.80)
 if __name__=='__main__':
     for n in sys.argv[1:] or ['hand','cow','horse']: globals()[n]()
