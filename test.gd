@@ -35,6 +35,7 @@ func look(p: Vector3, a: Vector3, fov := 58.0) -> void: m.args["free"] = "1"; m.
 func shots() -> void:
 	var w: String = m.args.shot; var y = 0.0; await step(30)
 	if "V" in w: await views()
+	if "N" in w: await samples()
 	if "W" in w: await wood_shots()
 	if "F" in w: # the pump, the can and the gauge
 		var K: Ranch = m.ranch; m.time = 90.0; K.S.hour = 10.0; K.style(true); K.line.clear(); K.queue.clear(); K.W.item("fuel", Transform3D(Basis(Vector3.UP, .5), K.at3(178.5, -105.2) + Vector3(0, .3, 0))); m.place(m.truck, Vector3(169, 0, -103.4), PI / 2); m.truck.fuel = 2.2; await step(60); m.hud.visible = false; var o := K.at3(177.3, -106.2)
@@ -487,6 +488,20 @@ func goods_views(K: Ranch, W: Wood) -> void:
 	for k: String in ["milk", "milk", "feed", "feed", "crate", "goatmilk", "eggs"]: W.hand(k, 11); W.load_it()
 	await step(20); var X: Transform3D = m.truck.global_transform; m.hero.global_position = X * Vector3(1.4, .1, -1.8); W.hand("feed"); m.hud.visible = false; look(X * Vector3(2.4, 2.5, -4.2), X * Vector3(0, .8, -1.4), 50); await snap("bed"); m.args.erase("free"); m.hud.visible = true
 	await stand(X * Vector3(1.4, 0, -1.6) * Vector3(1, 0, 1), -PI / 2); m.pitch = -.3; W.placing = true; W.aim_place(K.held); W.carry(K.held); await play("placing"); W.placing = false; W.gone(K.held)
+func samples() -> void: # the animals in their places, for the README and the owner; only=<name>
+	var K: Ranch = m.ranch; m.hud.visible = false; m.args.free = "1"; m.hero.global_position = K.at3(0, 60); await step(20)
+	var put := func(k: String, v: int, w: float, x: float, z: float, y: float, sp := 0.0, head := 0.0) -> void: var r := K.body(k, v, w); add_child(r); r.position = K.at3(x, z); r.rotation.y = y; r.scale = Vector3.ONE * K.size(k, w); r.graze = head; for j in 30: r.quad(sp, 1.0 / 60, .8)
+	for q: Array in [["moose", 7.6, 92, 300], ["wolves", 18.6, 110, 316], ["bear", 9.0, 60, 306], ["calf", 9.0, 60, 100], ["piglets", 10.0, 24, 66], ["chicks", 9.5, 30, 60]]:
+		if m.args.has("only") and not q[0] in (m.args.only as String).split(","): continue
+		var x: float = q[2]; var z: float = q[3]; K.S.hour = q[1]; K.lit = -9.0; await step(3); var eye := Vector3(0, 1.5, -6); var to := Vector3(0, 1.1, 0); var fov := 42.0
+		match q[0]:
+			"moose": put.call("moose", 0, 0.0, x, z, PI * .80, .9); eye = Vector3(-1.2, 1.5, -6.2); to = Vector3(0, 1.45, 0); fov = 40
+			"wolves": put.call("wolf", 0, 0.0, x, z, PI * .85, 1.2); put.call("wolf", 0, 0.0, x + 1.5, z + 1.6, PI * .95, 1.0); put.call("wolf", 0, 0.0, x - 1.7, z + 2.4, PI * .75, .8); eye = Vector3(-.4, .95, -4.2); to = Vector3(0, .65, .4)
+			"bear": put.call("bear", 0, 0.0, x, z, PI * .72, .8); eye = Vector3(-.6, 1.0, -3.9); to = Vector3(0, .65, 0)
+			"calf": put.call("cow", 0, 1200.0, x, z, PI * .62, 0.0, .1); put.call("calf", 0, 260.0, x - 1.1, z - 1.5, PI * .75, .6); put.call("calf", 3, 210.0, x + 1.5, z - 1.2, PI * 1.2, 0.0, .9); eye = Vector3(-.3, 1.35, -6.0); to = Vector3(0, .75, 0)
+			"piglets": put.call("pig", 0, 250.0, x, z, PI * .68); put.call("pig", 0, 32.0, x - .7, z - .9, PI * .8, .5); put.call("pig", 1, 30.0, x + .1, z - 1.0, PI * .62, .4); put.call("pig", 0, 28.0, x + .8, z - .8, PI * 1.1, .4); eye = Vector3(-.2, .85, -3.6); to = Vector3(0, .35, -.2)
+			"chicks": put.call("hen", 0, 0.0, x, z, PI * .7); put.call("hen", 0, .45, x - .33, z - .3, PI * .85, .3); put.call("hen", 0, .40, x + .02, z - .42, PI * .7, .2); put.call("hen", 0, .42, x + .36, z - .3, PI * 1.15, .3); eye = Vector3(-.1, .42, -1.5); to = Vector3(0, .17, -.05)
+		var o := K.at3(x, z); eye.y = maxf(eye.y, m.height(x + eye.x, z + eye.z) - o.y + eye.y * .8); look(o + eye, o + to, fov); await step(3); look(o + eye, o + to, fov); await snap("s_" + q[0])
 func views() -> void: # fixed viewpoints for comparing looks before and after; only=<name> takes one
 	var K: Ranch = m.ranch; var pickv: String = m.args.get("only", ""); m.hud.visible = false; K.S.hour = float(m.args.get("hour", "9.5")); K.lit = -9.0; m.place(m.truck, Vector3(9, 0, 6), .7); await step(40)
 	var g := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, m.height(x, z) + y, z)
