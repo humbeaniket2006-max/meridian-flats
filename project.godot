@@ -58,3 +58,11 @@ wet={
 [threading]
 
 worker_pool/max_threads=8
+
+[importer_defaults]
+
+texture={
+"compress/mode": 2,
+"detect_3d/compress_to": 0,
+"mipmaps/generate": true
+}
