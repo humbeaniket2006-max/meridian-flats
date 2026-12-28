@@ -16,12 +16,12 @@ env:
   GODOT: https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable
 jobs:
   build:
-    name: Build and check
+    name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
         id: godot
         with:
           path: ~/godot
@@ -40,24 +40,38 @@ jobs:
         run: godot --headless --path . --import > import.txt 2>&1 || (tail -40 import.txt; exit 1)
       - name: Build the Mac app
         run: ./export.sh macOS && unzip -tq build/MeridianFlats-Mac.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: MeridianFlats-Mac
           path: build/MeridianFlats-Mac.zip
           compression-level: 0
           retention-days: 7
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        id: godot
+        with:
+          path: ~/godot
+          key: godot-4.8-stable
+      - name: Get Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSLo g.zip ${GODOT}_linux.x86_64.zip && unzip -q g.zip && mv Godot_v4.8-stable_linux.x86_64 godot
+      - name: Set up
+        run: |
+          echo ~/godot >> $GITHUB_PATH
+      - name: Import the project
+        run: godot --headless --path . --import > import.txt 2>&1 || (tail -40 import.txt; exit 1)
       - name: Checks
         run: ./check.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: checks
-          path: check-*.txt
-          retention-days: 7
   mac:
     name: ${{ matrix.name }}
     needs: build
-    if: always() && needs.build.result != 'cancelled'
     strategy:
       fail-fast: false
       matrix:
@@ -67,18 +81,20 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           sparse-checkout: |
             check.sh
             mac.sh
           sparse-checkout-cone-mode: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           name: MeridianFlats-Mac
       - name: Start the app and take pictures
+        env:
+          WAYS: --rendering-method,mobile --rendering-method,gl_compatibility --rendering-driver,vulkan
         run: ./mac.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: pictures-${{ matrix.os }}
