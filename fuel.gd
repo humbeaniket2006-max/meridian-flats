@@ -34,7 +34,7 @@ func fill(v: Vehicle) -> void: var g := minf(minf(v.s.tank / 12.0, v.s.tank - v.
 func can(b: RigidBody3D) -> Dictionary: # with a can in the arms
 	var n: int = b.get_meta("n")
 	if n < CAN and R.near(PUMP, 3.0): return R.a("Hold to fill the can, %d of %d gallons" % [n, CAN], fill_can.bind(b), .5, "fuel").merged({again = 1}) if R.S.money >= PRICE else R.a("The pump takes cash, and you have none", R.none)
-	var v: Vehicle = closest(func(q: Vehicle) -> bool: return q.s.has("tank") and q.fuel < q.s.tank - 1.0 and not (q == main.truck and R.W.at_bed() and q.fuel > q.s.tank * .15), 1.5, gap_to) if n > 0 else null
+	var v: Vehicle = closest(func(q: Vehicle) -> bool: return q.s.has("tank") and q.fuel < q.s.tank - 1.0 and not (R.W.at_bed() and q == R.W.lorry() and q.fuel > q.s.tank * .15), 1.5, gap_to) if n > 0 else null
 	return R.a("Hold to pour a gallon into the %s, %d left" % [name_(v), n], pour.bind(b, v), .8, "fuel").merged({again = 1, node = v.body}) if v else {}
 func fill_can(b: RigidBody3D) -> void: R.pay(-PRICE); R.W.count(b, b.get_meta("n") + 1); R.snd("pour")
 func pour(b: RigidBody3D, v: Vehicle) -> void: v.fuel += 1.0; R.W.count(b, b.get_meta("n") - 1); R.snd("pour"); if b.get_meta("n") < 1: R.say("The can is empty. The pump in town fills it")

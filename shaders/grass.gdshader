@@ -13,7 +13,7 @@ void vertex() {
 	for (int i = 0; i < 8; i++) { vec2 a = abs(p - pads[i].xy) - pads[i].zw; ok *= smoothstep(-0.05, 0.25, max(a.x, a.y)); }
 	{ float w2 = 0.25 * (texture(mask, (p + vec2(2.6, 0.0) + 512.0) / 1024.0).r + texture(mask, (p - vec2(2.6, 0.0) + 512.0) / 1024.0).r + texture(mask, (p + vec2(0.0, 2.6) + 512.0) / 1024.0).r + texture(mask, (p - vec2(0.0, 2.6) + 512.0) / 1024.0).r); ok *= 1.0 - 0.72 * smoothstep(0.02, 0.36, w2 + (r2 - 0.5) * 0.10); } // trodden shorter beside tracks
 	float s = fade * ok * (0.62 + 0.5 * r2) * mix(0.7, 1.45, n * n * 1.3); if (s < 0.14) s = 0.0;
-	float a = r1 * 6.283, ca = cos(a), sa = sin(a); vec3 v = VERTEX; if (real > 0.0) v.y /= real; up = clamp(v.y, 0.0, 1.0); v.xz = mat2(vec2(ca, sa), vec2(-sa, ca)) * v.xz * clamp(s * 1.5, 0.0, 1.0); v.y *= tall * s * 1.22; if (real == 0.0) UV.x = UV.x + r2 * 7.0;
+	float a = r1 * 6.283, ca = cos(a), sa = sin(a); vec3 v = VERTEX; if (real > 0.0) v.y /= real; up = clamp(v.y, 0.0, 1.0); v.xz = mat2(vec2(ca, sa), vec2(-sa, ca)) * v.xz * clamp(s * 1.5, 0.0, 1.0); v.y *= tall * s * 1.22 * mix(1.0, 0.34, bitten(p)); if (real == 0.0) UV.x = UV.x + r2 * 7.0;
 	float t = TIME, g = vn(p * 0.06 - vec2(t * 0.55, t * 0.32)), sw = (g * 0.95 - 0.25 + sin(t * 2.6 + p.x * 0.9 + p.y * 1.3 + r2 * 5.0) * 0.10) * up * up; v.xz += vec2(0.8, 0.45) * sw * tall * s * 0.95;
 	vec2 pd = p - push.xz; float pl = length(pd); v.xz += pd / max(pl, 0.05) * (1.0 - smoothstep(0.25, 0.95, pl)) * up * tall * 0.8; v.y *= 1.0 - 0.6 * (1.0 - smoothstep(0.2, 0.8, pl));
 	float y = textureLod(heights, (p / 2.0 + 256.5) / 513.0, 0.0).r; vec3 wp = vec3(p.x + v.x, y + v.y - 0.02, p.y + v.z);
