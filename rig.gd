@@ -28,6 +28,10 @@ func walk(v: float, dt: float, pose := "") -> void:
 		for n: String in ["L", "R"]:
 			var s := 1.0 if n == "L" else -1.0; rot("bu" + n, -1.42, 0, s * 0.16); rot("bl" + n, 1.25); rot("fu" + n, -0.80, 0, s * 0.02); rot("fl" + n, -0.62)
 		return
+	if pose == "bars": # on the quad: feet on the boards, hands on the grips; found by src/bars.py
+		lift(0); rot("body", .13)
+		for n: String in ["L", "R"]: var s := 1.0 if n == "L" else -1.0; rot("bu" + n, -1.35, 0, s * .40); rot("bl" + n, 1.45); rot("fu" + n, -.40, 0, s * .19); rot("fl" + n, -.83)
+		return
 	if pose == "kneel": # one knee down beside the cow, hands working in turn
 		lift(-.40); rot("body", .42)
 		for n: String in ["L", "R"]: var s := 1.0 if n == "L" else -1.0; rot("bu" + n, -1.75 if n == "L" else -.35, 0, s * .16); rot("bl" + n, 1.75 if n == "L" else 1.9); rot("fu" + n, -1.05 + sin(t * 9.0 + (0.0 if n == "L" else PI)) * .10, 0, s * -.10); rot("fl" + n, -.35)

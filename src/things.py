@@ -34,4 +34,9 @@ def thing(name):
     ps=[dict(mat='o-'+name,pos=s[vm]@m['M']*m['k']+m['off'],nor=sn[vm]@m['M'],uv=uv.astype(float),col=np.ones((len(vm),3)),idx=tt.ravel())]
     if tyres: ps+=wheels(*tyres)
     glb.shade(ps,rays=64,reach=reach,floor=True); glb.write('o-'+name,ps); p=ps[0]['pos']; print(name,'size',np.ptp(p,axis=0).round(2),'middle',((p.min(0)+p.max(0))/2).round(2),flush=True)
-if __name__=='__main__': [thing(k) for k in (sys.argv[1:] or LIST)]
+def quadwheels(): # the quad's own wheels, cut off so they can steer and turn; the hub becomes the middle of each
+    from build import read; p=read('o-quad')[0]; I=p['idx'].reshape(-1,3); C=p['pos'][I].mean(1); on=lambda z: (np.hypot(C[:,1]-.312,C[:,2]-z)<.335)&(abs(C[:,0])>.272)
+    def keep(name,k,mid): u,j=np.unique(I[k],return_inverse=True); glb.write(name,[dict(mat='o-quad',pos=p['pos'][u]-A(mid),nor=p['nor'][u],uv=p['uv'][u],col=p['col'][u],idx=j.ravel())])
+    f,r=on(.62),on(-.63); keep('o-quadf',f&(C[:,0]>0),(.408,.312,.62)); keep('o-quadr',r&(C[:,0]>0),(.408,.312,-.63)); keep('o-quad',~(f|r),(0,0,0))
+if __name__=='__main__':
+    for k in (sys.argv[1:] or LIST): thing(k); k=='quad' and quadwheels()

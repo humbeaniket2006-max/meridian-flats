@@ -161,11 +161,14 @@ func bulb(p: Vector3, e: float, r: float) -> void: # a bare bulb and the light i
 	var l := OmniLight3D.new(); l.position = p - Vector3(0, .15, 0); l.omni_range = r; l.omni_attenuation = 1.1; l.light_energy = e; l.light_color = Color(1, .84, .60); l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; l.light_volumetric_fog_energy = .2; add_child(l)
 	var b := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = .05; sp.height = .11; sp.radial_segments = 10; sp.rings = 5; b.mesh = sp; var m := StandardMaterial3D.new(); m.emission_enabled = true; m.emission = Color(1, .86, .62); m.emission_energy_multiplier = 5.0; b.material_override = m; b.position = p; b.visibility_range_end = 75.0; add_child(b)
 const THING := {well = [.9, .0], stove = [.35, .1], fridge = [.3, .0], sink = [.45, .0], table = [.55, .0], chair = [.55, .0], bed = [.9, .0], sofa = [.5, .0], woodstove = [.55, .3], dresser = [.5, .0], lamp = [.5, .2], hive = [.6, .0], extractor = [.28, .7], grinder = [.28, .7], cooler = [.5, .0], campfire = [.95, .0], scarecrow = [.95, .0], barrow = [.5, .3], hopper = [.4, .6], canopy = [.95, .0], sedan = [.28, .15], wagon = [.28, .15], farmtruck = [.36, .1], quad = [.45, .0]} # painted objects: how rough, how metallic
-func thing(n: String, x: Transform3D) -> MeshInstance3D: # one of the painted objects, set down in the world
+func skin(n: String) -> String: # the picture for a painted object, made the first time it is needed; gives back its model name
 	var k := "o-" + n
 	if not M.has(k):
 		if n.begins_with("veg"): var v := StandardMaterial3D.new(); v.albedo_texture = t("veg.png"); v.albedo_color = Color(.80, .82, .74); v.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; v.alpha_scissor_threshold = .45; v.cull_mode = BaseMaterial3D.CULL_DISABLED; v.vertex_color_use_as_albedo = false; v.roughness = .75; v.backlight_enabled = true; v.backlight = Color(.10, .14, .04); M["veg"] = v; M[k] = v
 		elif THING.has(n): M[k] = hard({tex = t(k + ".jpg"), rough = THING[n][0], metal = THING[n][1], dirt = .12, still = 0.0, shine = .5 if n in ["sedan", "wagon", "farmtruck"] else 0.0, tint = Vector3(.82, .81, .78)})
+	return k
+func thing(n: String, x: Transform3D) -> MeshInstance3D: # one of the painted objects, set down in the world
+	var k := skin(n)
 	var o := inst(k); o.transform = x; o.visibility_range_end = 260.0 if n in ["sedan", "wagon", "farmtruck", "well"] else 110.0; add_child(o); return o
 func build() -> void:
 	for q: Array in L.set:
@@ -430,7 +433,7 @@ func begin() -> void:
 	if ranch.S.chapter > 0: var c: int = ranch.S.chapter; ranch.queue = Ranch.STORY[c][1].duplicate(); ranch.next_line(); hud.banner = 4.0
 func seat() -> void: # the driver sits in the cab, so he follows the machine as drawn, not as simulated
 	if mode != "drive" or veh.kind in CABS: man.top_level = false; return
-	man.top_level = true; man.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var o: Vector3 = {"tractor": Vector3(0, .70, -.60), "atv": Vector3(0, .02, -.35)}.get(veh.kind, Vector3(0, 1.74, 1.46)); man.global_transform = veh.get_global_transform_interpolated() * Transform3D(Basis(), o); man.walk(0, get_process_delta_time(), "ride" if veh.kind == "atv" else "sit")
+	man.top_level = true; man.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var o: Vector3 = {"tractor": Vector3(0, .70, -.60), "atv": Vector3(0, .02, -.19)}.get(veh.kind, Vector3(0, 1.74, 1.46)); man.global_transform = veh.get_global_transform_interpolated() * Transform3D(Basis(), o); man.walk(0, get_process_delta_time(), "bars" if veh.kind == "atv" else "sit")
 const PLACES := {"Yard": Vector3(14, 0, 30), "Stable": Vector3(0, 0, 38), "House": Vector3(-24, 0, -8), "Grain bins": Vector3(80, 0, -27), "Wheat field": Vector3(-104, 0, 38), "Pasture": Vector3(36, 0, 30), "Town store": Vector3(165, 0, -101), "Timber": Vector3(44, 0, 236)}
 func place_name() -> String:
 	var p := focus(); var b := "Open range"; var bd := 60.0

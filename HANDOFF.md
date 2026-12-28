@@ -47,7 +47,7 @@ Never checked on real hardware: frame rate, sound, mouse feel, and how the autom
 
 The full plan is in the claude.ai Project "ranch sim": `Roadmap 0.7 to 1.0.md` and `playlist-mechanics-and-build-list.md`. Short form:
 
-1. **Rest of 0.8.** The models and crop pictures from the Kaggle run; a better ATV.
+1. **Rest of 0.8.** The models and crop pictures from the Kaggle run; the café's own furniture. The quad is done: `src/things.py quad` cuts its wheels free, `src/bars.py` finds the rider's pose.
 2. **0.9 Animals, garden and kitchen.** Males and females as separate animals; health bar; two-key milking; well and granary; horse stats and course; beds and greenhouse; meat and kitchen; café specials; house inside.
 3. **1.0 Danger and life.** Player health, wolves and bear, horse auction, bees, neighbour jobs, tent, winter, cars on the county road.
 4. **Models still to make:** cat, bull, lamb, goat kid, foal, June, Ruth, café cook, auctioneer, a second young rancher; then boar, ram, billy goat, fox, turkey. `src/tools/kaggle-models-3.ipynb` makes all of them by itself on Kaggle (GPU T4 x2, internet on, Save Version, Save & Run All) and leaves `ranch-models-2.zip` and `ranch-crops.zip` in the Output tab. It has not been run yet. Put the `.mesh` and `_views.jpg` files in `src/tripo/`. A finished model that already has its own skin goes in as `src/tripo/<name>.npz` and `<name>_skin.jpg`, see `load()` in `src/fit.py`.

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dx6ilulbb3ymf"
-path="res://.godot/imported/atv.glb-dbba49a4d8d7abe2b6c7f3e756239aa7.scn"
+uid="uid://bltgm8iae3gkt"
+path="res://.godot/imported/o-quad.glb-81704fd2b79e2030c951107af1293ad3.scn"
 
 [deps]
 
-source_file="res://models/atv.glb"
-dest_files=["res://.godot/imported/atv.glb-dbba49a4d8d7abe2b6c7f3e756239aa7.scn"]
+source_file="res://models/o-quad.glb"
+dest_files=["res://.godot/imported/o-quad.glb-81704fd2b79e2030c951107af1293ad3.scn"]
 
 [params]
 
