@@ -98,9 +98,35 @@ def cell(layers,W=2048,H=1024): # layers from the back: (name, centre 0-1, width
     c=D/np.maximum(A_[...,None],1e-3)
     for s in (2,6,20,60): k=cv2.GaussianBlur((A_>.3).astype('f4'),(0,0),s); f=cv2.GaussianBlur(c*(A_>.3)[...,None],(0,0),s)/np.maximum(k,1e-4)[...,None]; c=np.where((A_>.3)[...,None],c,f) if s==2 else np.where((A_>.3)[...,None]|((np.abs(c).sum(2)>1)[...,None]),c,f)
     return np.dstack([np.clip(c,0,255),A_*255]).astype('u1')
+def plain(name,x0=0.,x1=1.,y0=0.,y1=1.,lo=12,hi=34,grey=False): # a plant on an even backdrop of any colour: the backdrop is fitted, what differs from it is plant
+    im=cv2.imread(f'src/pictures/crops/{name}.jpg').astype('f4'); h,w=im.shape[:2]; im=im[int(y0*h):int(y1*h),int(x0*w):int(x1*w)]; h,w=im.shape[:2]; Y,X=np.mgrid[0:h,0:w]/max(h,w); B=np.stack([np.ones_like(X),X,Y,X*Y,X*X,Y*Y],2).astype('f4')
+    q=im.reshape(-1,3); top=np.r_[im[:h//14].reshape(-1,3),im[:,:w//40].reshape(-1,3)]; m=np.median(top,0); ok=np.abs(im-m).max(2)<34
+    for t in (26,18): c=np.linalg.lstsq(B[ok][::7],im[ok][::7],rcond=None)[0]; bg=B@c; d=np.abs(im-bg).max(2); ok=d<t
+    if grey: b=cv2.GaussianBlur(im,(0,0),1.2); d=np.maximum((b.max(2)-b.min(2)-20)*1.6,(b.max(2)-bg.max(2)-26)) # a grey wall with shadows on it: only colour or brightness counts
+    a=np.clip((d-lo)/(hi-lo),0,1); n,lab,st,_=cv2.connectedComponentsWithStats((a>.4).astype('u1')); a*=cv2.dilate((st[lab,4]*(lab>0)>1500).astype('u1'),np.ones((3,3))); n,lab,st,_=cv2.connectedComponentsWithStats((a<.5).astype('u1'),connectivity=4); a[(lab>0)&(st[lab,4]<120)]=1
+    core=(cv2.erode(a,np.ones((5,5)))>.9).astype('f4'); f1,f2=cv2.GaussianBlur(im*core[...,None],(0,0),3),cv2.GaussianBlur(core,(0,0),3); rim=(core<.5)&(f2>.02); im[rim]=.25*im[rim]+.75*(f1[rim]/f2[rim][:,None]); ys,xs=np.where(a>.5); s=np.s_[ys.min():ys.max()+1,xs.min():xs.max()+1]; return im[s],cv2.GaussianBlur(a,(0,0),.7)[s]
+def ears(W=2048,H=1024,seed=4): # a card of wheat from single stalks, taken as narrow strips of the photograph, each at its own height
+    r=np.random.default_rng(seed); im=cv2.imread('src/pictures/crops/wheat_row.jpg').astype('f4'); h,w=im.shape[:2]; sky=np.clip((im.min(2)-168)/50,0,1)*(np.arange(h)<h*.16)[:,None]; k=int(h*.62)
+    im=np.vstack([im[:k],cv2.resize(im[k:],(w,int((h-k)*1.9)),interpolation=cv2.INTER_CUBIC)]); sky=np.vstack([sky[:k],np.zeros((len(im)-k,w),'f4')]); L=im.max(2); lum=cv2.GaussianBlur(L,(0,0),1.); gap=np.clip((lum-46)/46,0,1); a=(1-sky)*gap; im=im*A([.70,.97,1.02]); hh=len(im); D=np.zeros((H,W,3),'f4'); Al=np.zeros((H,W),'f4'); N=34
+    for i in range(N): # from the back, darker and shorter, to the front
+        f=i/(N-1); sw=int(r.uniform(30,74)); x=int(r.integers(0,w-sw)); c,m=im[:,x:x+sw],a[:,x:x+sw]*np.clip((sw/2-np.abs(np.arange(sw)-sw/2))/9,0,1)[None]; tw,th=int(sw*2.05*.92),int(H*r.uniform(.72,1.0)); c,m=cv2.resize(c*m[...,None],(tw,th),interpolation=cv2.INTER_AREA),cv2.resize(m,(tw,th),interpolation=cv2.INTER_AREA); px=int((i*.6180339%1)*(W+tw)-tw); X0,X1=max(0,px),min(W,px+tw)
+        if X1-X0<8: continue
+        c,m=c[:,X0-px:X1-px],m[:,X0-px:X1-px]; g=(.62+.38*f)*np.linspace(1.04,.70,th)[:,None,None]; D[H-th:,X0:X1]=D[H-th:,X0:X1]*(1-m[...,None])+c*g; Al[H-th:,X0:X1]=Al[H-th:,X0:X1]*(1-m)+m
+    return fill(D/np.maximum(Al[...,None],1e-3),Al)
+def fill(c,a): # colour under the clear parts, so small mip levels do not turn dark
+    for s in (2,6,20,60): k=cv2.GaussianBlur((a>.3).astype('f4'),(0,0),s); f=cv2.GaussianBlur(c*(a>.3)[...,None],(0,0),s)/np.maximum(k,1e-4)[...,None]; c=np.where((a>.3)[...,None],c,f) if s==2 else np.where(((a>.3)|(np.abs(c).sum(2)>1))[...,None],c,f)
+    return np.dstack([np.clip(c,0,255),a*255]).astype('u1')
+def stand(layers,W=2048,H=1024): # like cell(), from plants already cut: (colour, outline), centre, width, height, brightness, mirrored
+    D=np.zeros((H,W,3),'f4'); a_=np.zeros((H,W),'f4')
+    for (c,a),cx,w,h,b,flip in layers:
+        c,a=(c[:,::-1],a[:,::-1]) if flip else (c,a); w,h=int(w*W),int(h*H); c=cv2.resize(c*a[...,None],(w,h),interpolation=cv2.INTER_AREA); a=cv2.resize(a,(w,h),interpolation=cv2.INTER_AREA); x=int(cx*W-w/2); X0,X1=max(0,x),min(W,x+w); c,a=c[:,X0-x:X1-x],a[:,X0-x:X1-x]; g=np.linspace(1.,.72,h)[:,None,None]; D[H-h:,X0:X1]=D[H-h:,X0:X1]*(1-a[...,None])+c*b*g; a_[H-h:,X0:X1]=a_[H-h:,X0:X1]*(1-a)+a
+    return fill(D/np.maximum(a_[...,None],1e-3),a_)
 def photos(): # real pictures wherever there are any, the drawn plants otherwise
     old=cv2.imread('tex/crops.png',-1); R=[cv2.resize(old[k*old.shape[0]//4:(k+1)*old.shape[0]//4],(2048,1024),interpolation=cv2.INTER_CUBIC) for k in range(4)]; has=lambda n: os.path.exists(f'src/pictures/crops/{n}.jpg')
     if has('corn_green1'): R[1]=cell([('corn_green1',.42,.92,.90,.50,True),('corn_green1',.60,.86,.95,.68,False),('corn_green1',.50,.98,1.,1.,False)])
+    if has('wheat_row'): R[0]=ears()
+    if has('sun_young1'): y,b=plain('sun_young1',.16,.80,.2),plain('sun_bloom1',.035,.965,.03,.955); R[2]=stand([(b,.50,.99,.88,.62,True),(y,.50,.97,1.,1.,False)])
+    if has('sun_ripe1'): a,b=plain('sun_ripe1',0,.70,grey=True),plain('sun_ripe1',.70,1.,grey=True); R[3]=stand([(a,.52,.92,.90,.62,True),(b,.79,.40,.94,.80,False),(a,.44,.86,1.,1.,False)])
     cv2.imwrite('tex/crops.png',np.vstack(R))
 for n in sys.argv[1:] or ('sheet','photos','tools'):
     if n=='sheet': sheet()
