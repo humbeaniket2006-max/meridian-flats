@@ -26,6 +26,7 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 | `hud.gd`, `icons.gd` | Key hints, touch controls, market cards, map, settings |
 | `shaders/` | Ground, grass, wheat, leaves, mountains, sky, water |
 | `src/` | Scripts that generate the models, textures and sounds. Build `thick.so` first: `gcc -O3 -shared -fPIC src/thick.c -o src/thick.so -lm` |
+| `check.sh`, `mac.sh`, `.github/workflows/mac.yml` | Every push to a pull request builds the Mac app, runs all checks, and starts the app on an M1 Mac. Its pictures are on the branch `mac-pictures`. The Intel Mac there has a simulated graphics card that cannot draw, so it only starts the app and runs the checks |
 | `test.gd` | Story playthrough, physics and touch checks, pictures |
 
 Open the folder in Godot 4.8 and press Play. PC keys: WASD, Shift, E to act (hold when asked), J ranch book, Space, F torch or headlights, B market, M map, C view, G rifle, V shout, T building book, hold Tab for tools, Q turn or aim, N radio, 1 to 4 tools in a vehicle, Enter to skip a message.
@@ -41,6 +42,7 @@ Open the folder in Godot 4.8 and press Play. PC keys: WASD, Shift, E to act (hol
     godot --headless --path . --fixed-fps 60 -- test=dealer  # box truck, paint, radio
     godot --headless --path . --fixed-fps 60 -- test=young   # calves, piglets, chicks, wildlife
     godot --headless --path . --fixed-fps 60 -- test=kin     # bull, boar, ram, billy, lambs, kids, foal, townspeople
+    ./check.sh                                                      # all groups, one summary
     godot --headless --path . --fixed-fps 60 -- test=1       # physics and touch
     godot --headless --path . --fixed-fps 60 -- test=save    # then test=load: restart check
     godot --headless --path . -- bake                        # after changing the heights

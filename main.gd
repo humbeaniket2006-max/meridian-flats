@@ -41,6 +41,7 @@ func _ready() -> void:
 	if Ranch.again: Ranch.again = false; ranch.style(Ranch.open_ > 0); begin()
 	elif (args.has("test") or args.has("shot")) and not "0" in args.get("shot", ""): ranch.started = true
 	if args.has("shot") or args.has("test"): add_child((load("res://test.gd") as GDScript).new())
+	else: await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; print("first picture after %.0f s, " % (Time.get_ticks_msec() / 1000.0), RenderingServer.get_current_rendering_method())
 # ---- land
 func hq(i: int, j: int) -> float: return hts[clampi(j, 0, ROW - 1) * ROW + clampi(i, 0, ROW - 1)]
 func height(x: float, z: float) -> float:
