@@ -108,15 +108,11 @@ jobs:
     permissions:
       contents: write
     steps: # the branch mac-pictures holds one commit, replaced each time
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: mac.sh
       - uses: actions/download-artifact@v5
         with:
           pattern: pictures-*
-          path: /tmp/pictures
+          path: pictures
       - run: |
-          git checkout -q --orphan mac-pictures && git rm -rqf --cached . && rm -rf ./*
-          cp -r /tmp/pictures/* . && find . -name '*.ips' -size +400k -not -path './.git/*' -delete
+          cd pictures && find . -name '*.ips' -size +400k -delete && git init -q -b mac-pictures
           git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add -f -A . && git commit -qm "Pictures from ${GITHUB_SHA::7}" && git push -qf origin mac-pictures
+          git add -A && git commit -qm "Pictures from ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" mac-pictures
