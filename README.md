@@ -6,6 +6,10 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 
 ![Wheat, sunflowers in bloom and dried, and corn](docs/new-crops.jpg)
 
+The Bluestem Café is a place you can walk into, open or lit up at night. Windows in the house, store and coop have rooms behind them.
+
+![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
+
 ![New in 0.8.3: bull and boars, ram, billy, lamb and kids, foal, fox, barn cat, wild turkey and people in town](docs/new-in-0.8.3.jpg)
 
 ![New in 0.8.2: a compost spreader, and paint for the barn, house, hen house and shelter](docs/new-in-0.8.2.jpg)
