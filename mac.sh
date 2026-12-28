@@ -12,6 +12,8 @@ for f in th['frames'][:22]: print(' ', L[f['imageIndex']].get('name'), f.get('sy
 P
 	[ -n "$r" ] && mv "$r" out/; }
 say notice "$(system_profiler SPHardwareDataType SPDisplaysDataType | grep -i "chip\|processor name\|metal\|memory:\|resolution\|vendor"; sw_vers -productVersion)"
+# GitHub's Intel Macs have a make-believe graphics card without argument buffers, which real ones have; without this line no Godot game starts on them
+if system_profiler SPDisplaysDataType | grep -q "Paravirtualized"; then export MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS=0; fi
 codesign --verify --deep "$A" && echo "signature ok" || { say error "The app's signature is broken"; bad=1; }
 # 1. a plain start, as from Finder
 "$X" --verbose > out/start.txt 2>&1 & P=$!; sleep 75; screencapture -x out/start.png 2>/dev/null
@@ -23,5 +25,5 @@ for way in "" ${WAYS}; do
 	if [ "$n" -ge 6 ]; then say notice "$way $n pictures drawn. $(grep '^shot' out/pictures$way.txt | awk '{print $2, $3 "ms"}' | tr '\n' ' ')"; else say error "$way Only $n of 6 pictures, code $c. $(crash out/pictures$way.txt)"; bad=1; fi
 done
 # 3. the same physics as on the other machine
-[ -n "$WAYS" ] || GAME="$X" ./check.sh 1 story kin || bad=1; cp check-*.txt out/ 2>/dev/null
+GAME="$X" ./check.sh 1 story kin || bad=1; cp check-*.txt out/ 2>/dev/null
 exit $bad
