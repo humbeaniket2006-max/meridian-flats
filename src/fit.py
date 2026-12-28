@@ -231,13 +231,13 @@ def doe(): deer('doe','buck11',lambda a,X: a*A([1.06,.97,.88]),1.5)
 def coyote():
     S=2.0; t=turned(S,[(-.05,-.1),(-.05,.14),(-.01,.28),(.05,.40),(.11,.49),(.165,.56)],.14,.30,.45,.86,.42,.15)
     animal('coyote','coyote13',S,{0:lambda a,X: a},9000,height=1.0,fix=t,neck=(.66,.24),head=(.80,.40),tail=(.66,-.44),tl=lambda x,y,z: (np.hypot(x-.02,(z+np.interp(y,[.12,.25,.35,.5,.68],[.50,.48,.48,.47,.45]))*.9)<np.interp(y,[.12,.25,.35,.5,.6,.7],[.045,.085,.095,.09,.07,.05]))*(y>.11)*(y<.72)*(z<-.36)*~((x<-.02)&(z>-.495)&(y<.38))*1.)
-def bird(name,src,S,skins,faces,size=1024,neck=None,head=None,tail=None,belly=None,height=None): # two legs, fitted enlarged S times
+def bird(name,src,S,skins,faces,size=1024,neck=None,head=None,tail=None,belly=None,height=None,foot=.14,back=-9.): # back: anything behind this is tail, down to the ground; two legs, fitted enlarged S times
     J={b:A(j)*S for b,_,j in json.load(open(f'src/npz/{name}.json'))}; o=np.load(f'src/npz/{name}.npz')['pos']; m=load(src,(height or o[:,1].max())*S,True); t=trimesh.Trimesh(m['p'],m['f'],process=False); knee=J['blL'][1]; hip=J['buL'][1]
-    def legs(y): c=sorted(t.section([0,1,0],[0,y,0]).discrete,key=lambda c:-np.ptp(c[:,0])*np.ptp(c[:,2]))[:2]; return sorted([c_[:,[0,2]].mean(0) for c_ in c],key=lambda q:-q[0])
-    lo,hi=legs(.14),legs(knee); sh=A([-(hi[0][0]+hi[1][0])/2,0,-(hi[0][1]+hi[1][1])/2+J['buL'][2]]); m['p']+=sh; m['off']=m['off']+sh; lo=[q+sh[[0,2]] for q in lo]; hi=[q+sh[[0,2]] for q in hi]; print(name,'legs low',np.round(lo,2).tolist(),'knee',np.round(hi,2).tolist()); m['shrink']=S
-    p=m['p']; x,y,z=p.T; B=['body','neck','head','tail','buL','blL','buR','blR']; w=np.zeros((len(p),8)); nj,hj,tj=(A((0,*neck)) if neck else J['neck']),(A((0,*head)) if head else J['head']),(A((0,*tail)) if tail else J['tail']); ax=hj-nj; al=((y-nj[1])*ax[1]+(z-nj[2])*ax[2])/(ax@ax); nk=ss(-.25,.6,al)*(z>nj[2]-.15)*(y>hip); hd=ss(.75,1.05,al); w[:,1]=nk*(1-hd); w[:,2]=nk*hd; w[:,3]=ss(tj[2]+.10,tj[2]-.10,z)*(y>hip*.9); T=[I0]*8; P=dict(body=J['body'],neck=nj,head=hj,tail=tj); by=belly or hip*.92
+    def legs(y): c=sorted([c for c in t.section([0,1,0],[0,y,0]).discrete if c[:,2].mean()>back],key=lambda c:-np.ptp(c[:,0])*np.ptp(c[:,2]))[:2]; return sorted([c_[:,[0,2]].mean(0) for c_ in c],key=lambda q:-q[0])
+    lo,hi=legs(foot),legs(knee); sh=A([-(hi[0][0]+hi[1][0])/2,0,-(hi[0][1]+hi[1][1])/2+J['buL'][2]]); m['p']+=sh; m['off']=m['off']+sh; lo=[q+sh[[0,2]] for q in lo]; hi=[q+sh[[0,2]] for q in hi]; print(name,'legs low',np.round(lo,2).tolist(),'knee',np.round(hi,2).tolist()); m['shrink']=S
+    p=m['p']; x,y,z=p.T; B=['body','neck','head','tail','buL','blL','buR','blR']; w=np.zeros((len(p),8)); nj,hj,tj=(A((0,*neck)) if neck else J['neck']),(A((0,*head)) if head else J['head']),(A((0,*tail)) if tail else J['tail']); ax=hj-nj; al=((y-nj[1])*ax[1]+(z-nj[2])*ax[2])/(ax@ax); nk=ss(-.25,.6,al)*(z>nj[2]-.15)*(y>hip); hd=ss(.75,1.05,al); w[:,1]=nk*(1-hd); w[:,2]=nk*hd; w[:,3]=ss(tj[2]+.10,tj[2]-.10,z)*((y>hip*.9)|(back>-9)); T=[I0]*8; P=dict(body=J['body'],neck=nj,head=hj,tail=tj); by=belly or hip*.92
     for i,(n,s_) in enumerate((('L',1),('R',-1))):
-        q,k=lo[i],hi[i]; H=A((k[0],hip,k[1])); K=A((k[0],knee,k[1])); F=A((q[0],.14,q[1])); line=np.c_[np.interp(y,[.14,knee],[q[0],k[0]]),np.interp(y,[.14,knee],[q[1],k[1]])]; near=ss(.34,.20,np.hypot(x-line[:,0],z-line[:,1])); f=np.where(y<by-.12,(s_*(x-(lo[0][0]+lo[1][0])/2)>0)*1.,near*ss(by+.10,by-.10,y)*ss(-.03,.03,s_*x)); kk=ss(.06,-.06,y-knee); j=B.index('bu'+n); w[:,j]=f*(1-kk); w[:,j+1]=f*kk; w[:,3]*=1-f
+        q,k=lo[i],hi[i]; H=A((k[0],hip,k[1])); K=A((k[0],knee,k[1])); F=A((q[0],.14,q[1])); line=np.c_[np.interp(y,[.14,knee],[q[0],k[0]]),np.interp(y,[.14,knee],[q[1],k[1]])]; near=ss(.34,.20,np.hypot(x-line[:,0],z-line[:,1])); f=(z>back+sh[2])*np.where(y<by-.12,(s_*(x-(lo[0][0]+lo[1][0])/2)>0)*1.,near*ss(by+.10,by-.10,y)*ss(-.03,.03,s_*x)); kk=ss(.06,-.06,y-knee); j=B.index('bu'+n); w[:,j]=f*(1-kk); w[:,j+1]=f*kk; w[:,3]*=1-f
         H2=A((s_*J['buL'][0],hip,J['buL'][2])); T[j]=about(np.eye(3),H,H2); K2=K+T[j][1]; T[j+1]=about(align(F-K,(0,-1,.02)),K,K2); P['bu'+n]=H2; P['bl'+n]=K2
     w[:,0]=np.clip(1-w[:,1:].sum(1),0,1); w=smooth(m,w,10); q=pose(p,w,T); lo_=np.sort(q[np.unique(m['f']),1])[8]; m['pose']=lambda q,w,p0: pose(q,w,T)-A([0,lo_,0]); m['p0']=np.zeros((len(p),1)); par=dict(zip(B,[None,'body','neck','body','body','buL','body','buR'])); m['w']=w; save(name,m,[(b,par[b],P[b]-(A([0,lo_,0]) if b[0]=='b' and b!='body' else 0)) for b in B],w,skins,faces,size); return m
 def yaw(m,d): # the whole body stands at an angle in the picture: turn it square
@@ -283,6 +283,44 @@ def like(name,other,k,**at): # a skeleton borrowed from a relative, scaled, with
 def person(name,src,height,skin=lambda a,X:a,faces=14000): # townsfolk with hands on hips: they breathe, sway and look round, arms and legs stay as modelled
     m=load(src,height,False); x,y,z=m['p'].T; mid=m['p'][(y<.12*height)].mean(0); m['p']-=A([mid[0],0,mid[2]]); m['off']=m['off']-A([mid[0],0,mid[2]]); x,y,z=m['p'].T; B=['body','head']; w=np.zeros((len(x),2)); w[:,1]=ss(.835*height,.875*height,y); w[:,0]=1-w[:,1]; w=smooth(m,w,14); m['p0']=np.zeros((len(x),1)); m['pose']=lambda q,w,p0: q
     save(name,m,[('body',None,A([0,.55*height,0])),('head','body',A([0,.845*height,-.01]))],w,{0:skin},faces,2048)
+def grid(name,src,h,skins,at,flip=0.,curve=None,z=(.3,.5),low=.8,lock=None,arc=0.,pre=None,tl=None,faces=9000,foot=.05,wide=1.,size=1024): # the second batch, measured on a grid where every animal stands 1.8 high and in the middle; h: how tall it really is
+    S=1.8/h; u=lambda t: tuple(v/S for v in t); bones(name,(at['fu'][1]/S*1.1,0),*(u(at[k]) for k in ('neck','head','tail','fu','fl','bu','bl')))
+    def fix(m):
+        yaw(m,flip); p=m['p'][np.unique(m['f'])]; c=(p.max(0)+p.min(0))/2*A([1,0,1]); m['p']=m['p']-c; m['off']=m['off']-c; m['foot']=foot
+        if pre: pre(m)
+        if curve: unbend(m,curve,lambda x,y,z_: np.maximum(ss(*z,z_)*ss(low,low+.08,y),lock(x,y,z_)*1. if lock else 0.),(lock,arc) if lock else None)
+    return animal(name,src,S,skins,faces,size,old=name,height=h,fix=fix,neck=u(at['neck']),head=u(at['head']),tail=u(at['tail']),tl=(lambda x,y,z: tl(x*S,y*S,z*S)*1.) if tl else (lambda x,y,z: (z<-9)*1.),wide=wide)
+same=lambda a,X: a
+def bull():
+    def coat(k):
+        def fn(a,X): L=lum(a); l=L[:,None]; h=(a[:,0]-a[:,2])/(a[:,0]+8); red=(ss(.34,.50,h)*ss(170,120,L))[:,None]; return a if k==0 else (a*(1-red)+(l*.55+8)*A([1,.98,1.0])*red if k==3 else (l*.26+14)*A([1.05,.99,.95]))
+        return fn
+    grid('bull','bull33',1.78,{0:coat(0),1:coat(1)},dict(neck=(1.12,.42),head=(1.28,.86),tail=(1.3,-1.10),fu=(.20,.82,.30),fl=(.20,.45,.30),bu=(.20,1.0,-.92),bl=(.20,.52,-1.04)),curve=[(-.07,-.1),(-.07,.40),(-.03,.62),(.05,.85),(.17,1.12)],z=(.35,.6),lock=lambda x,y,z: (y>1.42)&(z>.6),arc=.98,pre=lambda m: dull(m,(-.26,.14,.42,.74,-.88,-.28),260),tl=lambda x,y,z: (np.abs(x+.05)<.06)*(z<-1.10),faces=14000,size=2048,wide=1.4)
+def lamb(): grid('lamb','lamb31',.60,{0:lambda a,X: a*A([1.,.985,.95])},dict(neck=(1.18,.40),head=(1.45,.62),tail=(1.25,-.85),fu=(.13,.82,.20),fl=(.13,.46,.20),bu=(.13,.92,-.60),bl=(.13,.50,-.72)),curve=[(-.03,-.1),(-.03,.35),(.02,.50),(.10,.66),(.20,.80),(.29,.93)],z=(.35,.6),low=.95,lock=lambda x,y,z: (y>1.5)&(z>.2),arc=.80,tl=lambda x,y,z: (np.abs(x+.05)<.1)*(z<-.84)*(y>.9))
+def kid():
+    def brown(a,X): l=lum(a)[:,None]; w=ss(110,170,lum(a))[:,None]; return a*(1-w)+w*(l*.62+8)*A([1.02,.82,.62])
+    grid('kid','kid31',.58,{0:same,1:brown},dict(neck=(1.18,.40),head=(1.42,.62),tail=(1.2,-.78),fu=(.12,.78,.26),fl=(.12,.43,.26),bu=(.12,.87,-.56),bl=(.12,.48,-.68)),curve=[(-.06,-.1),(-.06,.35),(-.02,.50),(.08,.65),(.20,.80),(.31,.95)],z=(.35,.6),low=.9,lock=lambda x,y,z: (y>1.5)&(z>.35),arc=.80,tl=lambda x,y,z: (z<-.78)*(y>1.05))
+def foal(): grid('foal','foal33',1.40,{0:same},dict(neck=(1.18,.20),head=(1.50,.50),tail=(1.2,-.62),fu=(.10,.86,.20),fl=(.10,.50,.20),bu=(.11,.96,-.42),bl=(.11,.55,-.58)),curve=[(-.10,-.1),(-.10,.28),(-.05,.40),(.04,.53),(.15,.64),(.27,.75)],z=(.15,.4),low=1.05,lock=lambda x,y,z: (y>1.62)&(z>.4),arc=.80,tl=lambda x,y,z: (np.abs(x+.12)<.05)*(z<-.62)*(y>.4)*(y<1.2),faces=12000,size=2048)
+def boar():
+    def black(a,X): z=X[:,2]*1.8+.03*np.sin(9*X[:,1]); l=lum(a)[:,None]; b=(ss(.05,.10,z)*ss(.45,.40,z))[:,None]; return a*.9*b+(l*.20+12)*A([1.04,1.,.98])*(1-b)
+    grid('boar','boar32',1.02,{0:lambda a,X: a*.86+lum(a)[:,None]*.12,1:black},dict(neck=(1.12,.55),head=(1.08,.98),tail=(1.45,-1.36),fu=(.20,.86,.34),fl=(.20,.46,.34),bu=(.20,.98,-1.02),bl=(.20,.50,-1.16)),tl=lambda x,y,z: (np.abs(x)<.07)*(z<-1.38)*(y>1.),wide=1.3)
+def ram(): grid('ram','ram33',1.22,{0:lambda a,X: a*A([1.,.97,.90])},dict(neck=(1.10,.46),head=(1.35,.70),tail=(1.1,-.94),fu=(.16,.72,.34),fl=(.16,.40,.34),bu=(.16,.84,-.72),bl=(.16,.46,-.86)),flip=180.,curve=[(.02,-.1),(.02,.35),(0,.55),(-.06,.70),(-.16,.84),(-.32,1.02)],z=(.35,.6),low=.85,lock=lambda x,y,z: ((y>1.36)&(z>.05))|((np.abs(x)>.33)&(z>.05)&(y>.98)),arc=.86,tl=lambda x,y,z: (np.abs(x-.13)<.1)*(z<-.95)*(y>.65),wide=1.6)
+def billy():
+    def down(m): x,y,z=m['p'].T; m['p'][:,1]-=.075*ss(-.25,.1,z)*ss(.95,.6,y); dull(m,(-.2,.2,.38,.66,-.50,-.20),160)
+    grid('billy','billy34',1.32,{0:lambda a,X: a*A([.97,.93,.88])},dict(neck=(1.12,.36),head=(1.36,.68),tail=(1.2,-.80),fu=(.13,.80,.20),fl=(.13,.42,.20),bu=(.13,.86,-.62),bl=(.13,.48,-.74)),flip=180.,pre=down,tl=lambda x,y,z: (np.abs(x)<.08)*(z<-.84)*(y>1.05))
+def cat(): grid('cat','cat34',.36,{0:same},dict(neck=(1.18,.32),head=(1.40,.56),tail=(1.15,-.78),fu=(.18,.76,.24),fl=(.18,.40,.24),bu=(.18,.78,-.52),bl=(.18,.36,-.66)),flip=180.,curve=[(.05,-.1),(.05,.28),(.03,.42),(-.05,.55),(-.16,.65),(-.30,.74)],z=(.25,.5),low=.95,lock=lambda x,y,z: (y>1.5)&(z>.25),arc=.72,tl=lambda x,y,z: z<np.interp(y,[0,.3,.6,1.,1.2],[-.76,-.77,-.77,-.80,-.84]),faces=8000)
+def fox(): grid('fox','fox34',.62,{0:same},dict(neck=(1.12,.72),head=(1.32,1.02),tail=(1.15,-.74),fu=(.14,.86,.60),fl=(.14,.46,.64),bu=(.14,.90,-.46),bl=(.14,.48,-.62)),flip=137.4,tl=lambda x,y,z: z<-.74,faces=8000)
+def turkey():
+    import shutil; shutil.copy('src/npz/rooster.npz','src/npz/turkey.npz'); like('turkey','rooster',.95/.64); load_=load
+    def back(n,h,t,shift=(0,0)): m=load_(n,h,t,shift); yaw(m,180.); return m
+    globals()['load']=back
+    try: bird('turkey','turkey34',5.,{0:same},9000,height=.95,neck=(3.1,1.6),head=(3.9,1.9),tail=(2.3,-1.0),belly=1.5,foot=.3,back=-.95)
+    finally: globals()['load']=load_
+def june(): person('june','june34',1.70)
+def ruth(): person('ruth','ruth32',1.68)
+def cook(): person('cook','cook32',1.80)
+def auctioneer(): person('auctioneer','auctioneer33',1.86)
+def hired(): person('hired','hand232',1.80)
 def keeper(): person('keeper','keeper21',1.70)
 def neighbour(): person('neighbour','neighbour21',1.80)
 if __name__=='__main__':

@@ -12,7 +12,8 @@ const ITEM := {log = {m = 50.0, size = Vector3(.34, .34, LONG), name = "log"}, p
 const PIECE := {
 	base = {name = "Foundation", n = 6}, wall = {name = "Wall", n = 5, edge = 1}, door = {name = "Doorway", n = 4, edge = 1}, window = {name = "Window wall", n = 4, edge = 1},
 	floor = {name = "Upper floor", n = 6}, stairs = {name = "Stairs", n = 5}, roof = {name = "Roof slope", n = 6}, gable = {name = "Gable end", n = 3, edge = 1}, rail = {name = "Railing", n = 2, edge = 1}}
-const TOOLS := ["Hands", "Axe", "Hammer", "Wrecking bar"]
+const TOOLS := ["Hands", "Axe", "Hammer", "Wrecking bar", "Paint brush"]
+const HOUSE := {barn = [3, 24], house = [3, 18], coop = [3, 6], hoghut = [2, 6], shelter = [2, 9]} # what a brush can do: 2 all the wood, 3 only the boards that were painted before; and how much paint it takes
 var R: Ranch; var main: Node3D; var props: Array = []; var falls: Array = []; var sites: Array = []; var tool := 0; var pick := "base"; var turn := 0
 var spot := {}; var ghost: MeshInstance3D; var outline: Node3D; var pressed_for := 0.0; var placing := false; var place_ok := false; var place_at := Transform3D(); var blade: Node3D; var chips: GPUParticles3D; var meshes := {}; var red: StandardMaterial3D; var aqua: StandardMaterial3D; var head: Node3D; var swing := 0.0
 
@@ -430,6 +431,7 @@ func action() -> Dictionary:
 	var w := tree() if tool == 1 else {}
 	if w: return R.a("Hold to chop", chop.bind(w), .62).merged({again = 1})
 	if tool == 2 and spot: return R.a("Mark out: %s, %d planks" % [PIECE[pick].name.to_lower(), PIECE[pick].n], lay_out)
+	if tool == 4: var p := brushwork(); if p: return p
 	var t := near_piece(func(_o: Dictionary) -> bool: return true) if tool == 3 else {}
 	if t: mark(t); return R.a("Hold to take down the %s" % PIECE[t.k].name.to_lower(), wreck.bind(t), 1.1)
 	if tool == 3: var w2 := near_work(); if w2: return R.a("Hold to take down the frame", scrap.bind(w2), 1.1)
@@ -444,24 +446,54 @@ func mark(q: Dictionary) -> void:
 	if marked and is_instance_valid(marked.get("node")): marked.wood.material_overlay = null
 	marked = q
 	if q: q.wood.material_overlay = red
-func choose(i: int) -> void: tool = 0 if tool == i else i; R.rifle = false; R.say(TOOLS[tool] if tool != 2 else "Hammer. Mouse wheel picks a piece, Q turns it")
-func next(d: int) -> void: var k := PIECE.keys(); pick = k[posmod(k.find(pick) + d, k.size())]; R.say("%s, %d planks" % [PIECE[pick].name, PIECE[pick].n])
+func choose(i: int) -> void: tool = 0 if tool == i else i; R.rifle = false; R.say({2: "Hammer. Mouse wheel picks a piece, Q turns it", 4: "Paint brush. Mouse wheel picks a colour"}.get(tool, TOOLS[tool]))
+func next(d: int) -> void:
+	if tool == 4: hue = posmod(hue + d, Dealer.COATS.size() + 1); R.say(hue_name()); return
+	var k := PIECE.keys(); pick = k[posmod(k.find(pick) + d, k.size())]; R.say("%s, %d planks" % [PIECE[pick].name, PIECE[pick].n])
 func step(dt: float, act: Dictionary, pressed: bool) -> void:
 	if main.mode != "walk" or R.rifle: tool = 0
 	if tool == 2 and not R.held: aim_piece()
 	else: ghost.visible = false; spot = {}
 	hands(dt, act, pressed); topple(dt); ride(dt); var working: bool = R.hold > 0 and "chop" in R.holding; var sawing: bool = R.hold > 0 and "saw" in R.holding; blade.rotation.x += dt * (60.0 if sawing else 0.0)
 	if sawing and R.held: R.held.global_transform = Transform3D(Basis(), R.at3(SAW.x, SAW.z) + Vector3(.1, 1.06, 1.5 - R.hold * 3.0)); if not chips.emitting: burst(R.at3(SAW.x, SAW.z) + Vector3(.1, 1.0, 0))
+	if Engine.get_physics_frames() % 40 == 0 and (R.S.coat or tinted): recoat()
 	head.visible = tool in [1, 3] and main.mode == "walk"; swing = R.hold if working else 0.0
 	if head.visible: var sk: Skeleton3D = main.man.sk; var arm: Transform3D = sk.global_transform * sk.get_bone_global_pose(main.man.b.flR); head.global_transform = Transform3D(arm.basis.orthonormalized() * Basis(Vector3.RIGHT, PI * .5), arm * Vector3(0, -.31, .03)) # in the right hand
 
+# ---- paint. Colour 0 is bare wood, or the coat a building came with
+var hue := 2; var tinted := false
+func hue_name() -> String: return ("%s, paint for %d" % [Dealer.COATS[hue - 1][0], R.S.cans]) if hue else "Scrape back to bare"
+func home_id(m: Node3D) -> String: return "%d:%d" % [roundi(m.position.x), roundi(m.position.z)]
+func brushwork() -> Dictionary:
+	var q := near_piece(func(o: Dictionary) -> bool: return o.n >= PIECE[o.k].n); var nm := ""; var need := 1; var now := 0; var act := Callable()
+	if q: nm = PIECE[q.k].name.to_lower(); now = q.get("hue", 0); act = paint_piece.bind(q)
+	else:
+		var p: Vector3 = main.hero.global_position; var bd := 2.2
+		for h: Array in main.homes:
+			var o: Vector3 = h[1].to_local(p); var bb: AABB = h[1].mesh.get_aabb(); var d := Vector2(o.x - clampf(o.x, bb.position.x, bb.end.x), o.z - clampf(o.z, bb.position.z, bb.end.z)).length(); if d < bd: bd = d; nm = {"barn": "barn", "house": "house", "coop": "hen house", "hoghut": "hog hut", "shelter": "shelter"}[h[0]]; need = HOUSE[h[0]][1]; now = int(R.S.coat.get(home_id(h[1]), 0)); act = paint_home.bind(h)
+	if nm == "" or now == hue: return {}
+	if hue == 0: return R.a("Hold to scrape the %s" % nm, act, .8 if need == 1 else 2.4)
+	if R.S.cans < need: return R.a("The %s takes %d more paint. The store sells it" % [nm, need - R.S.cans], R.none)
+	return R.a("Hold to paint the %s %s" % [nm, (Dealer.COATS[hue - 1][0] as String).to_lower()], act, .8 if need == 1 else 2.4)
+func paint_piece(q: Dictionary) -> void:
+	q.hue = hue; tinted = true; if hue: R.S.cans -= 1
+	recoat(); R.snd("pour")
+func paint_home(h: Array) -> void:
+	if hue: R.S.cans -= int(HOUSE[h[0]][1]); R.S.coat[home_id(h[1])] = hue
+	else: R.S.coat.erase(home_id(h[1])); h[1].set_instance_shader_parameter("coat", Vector4.ZERO)
+	recoat(); R.snd("pour")
+func recoat() -> void: # colours set in the frame a thing appears can land on another one, so this runs again now and then
+	for h: Array in main.homes: var i := int(R.S.coat.get(home_id(h[1]), 0)); if i: tint_(h[1], i, HOUSE[h[0]][0])
+	for s: Dictionary in sites: for q: Dictionary in s.p.values(): if q.has("hue"): tint_(q.wood, q.hue, 2); if q.has("leaf"): tint_(q.leaf.get_child(0), q.hue, 2)
+func tint_(m: GeometryInstance3D, i: int, w: int) -> void: var c: Color = Dealer.COATS[maxi(i, 1) - 1][1]; m.set_instance_shader_parameter("coat", Vector4(c.r, c.g, c.b, float(w) if i else 0.0))
+
 # ---- saving
-func pack() -> Dictionary: return {props = props.filter(func(b: RigidBody3D) -> bool: return is_instance_valid(b)).map(func(b: RigidBody3D) -> Array: var x := b.global_transform; var q := x.basis.get_rotation_quaternion(); return [b.get_meta("kind"), b.get_meta("n"), x.origin.x, x.origin.y + .03, x.origin.z, q.x, q.y, q.z, q.w]), sites = sites.map(func(s: Dictionary) -> Array: var o: Vector3 = s.node.position; return [o.x, o.y, o.z, s.node.rotation.y, s.p.values().map(func(q: Dictionary) -> Array: return [q.k, q.i, q.j, q.l, q.d, q.n])])}
+func pack() -> Dictionary: return {props = props.filter(func(b: RigidBody3D) -> bool: return is_instance_valid(b)).map(func(b: RigidBody3D) -> Array: var x := b.global_transform; var q := x.basis.get_rotation_quaternion(); return [b.get_meta("kind"), b.get_meta("n"), x.origin.x, x.origin.y + .03, x.origin.z, q.x, q.y, q.z, q.w]), sites = sites.map(func(s: Dictionary) -> Array: var o: Vector3 = s.node.position; return [o.x, o.y, o.z, s.node.rotation.y, s.p.values().map(func(q: Dictionary) -> Array: return [q.k, q.i, q.j, q.l, q.d, q.n, q.get("hue", 0)])])}
 func unpack(o: Dictionary) -> void:
 	for a: Array in o.get("props", []): item(a[0], Transform3D(Basis(Quaternion(a[5], a[6], a[7], a[8]).normalized()), Vector3(a[2], a[3], a[4])), int(a[1]))
 	for a: Array in o.get("sites", []):
 		var s := site(Transform3D(Basis(Vector3.UP, a[3]), Vector3(a[0], a[1], a[2])))
-		for q: Array in a[4]: put(s, q[0], int(q[1]), int(q[2]), int(q[3]), int(q[4]), int(q[5]))
+		for q: Array in a[4]: var o_ := put(s, q[0], int(q[1]), int(q[2]), int(q[3]), int(q[4]), int(q[5])); if q.size() > 6 and int(q[6]): o_.hue = int(q[6]); tinted = true
 	for a: Array in R.S.frames: work(a)
 	for c: Array in R.S.cut: var w: Dictionary = main.woods[int(c[1])]; hide_tree(w); stump(w)
 func starter() -> void: # a few boards and logs to begin with

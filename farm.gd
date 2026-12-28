@@ -3,8 +3,8 @@ class_name Farm extends Node3D
 const F := Rect2(-372, 40, 260, 240); const CELL := .5; const BU := .125 # bushels per square metre
 const TANK := 300.0; const BOX := 500.0; const LB := 18.0 # kilograms per bushel
 const CROPS := {wheat = {a = 1.0, bu = .125, hours = 36.0}, corn = {a = .66, bu = .20, hours = 48.0}, sunflower = {a = .33, bu = .085, hours = 42.0}}; const PLOT := 14880.0 # a quarter of the field, in square metres
-const GEAR := {cultivator = ["cult", 2.75], drill = ["drill", 2.75]}; const REACH := 4.2
-var shown := Vector4(-1, 0, 0, 0); var gear := ""; var parts := {}; var low := false; var sunk := 0.0; var seed_ := "wheat"; var stand := [0, 0, 0, 0]; var kind := "wheat"; var bkind := "wheat"; var soil: GPUParticles3D; var told := 0.0; var worked := 0.0
+const GEAR := {cultivator = ["cult", 2.75], drill = ["drill", 2.75], spreader = ["spread", 0.0]}; const REACH := 4.2; const LOAD := PLOT / 12.0; const BOOST := .15 # twelve loads of compost cover a plot, and a covered plot gives this much more
+var shown := Vector4(-1, 0, 0, 0); var gear := ""; var parts := {}; var low := false; var sunk := 0.0; var seed_ := "wheat"; var stand := [0, 0, 0, 0]; var kind := "wheat"; var bkind := "wheat"; var soil: GPUParticles3D; var muck: GPUParticles3D; var told := 0.0; var worked := 0.0
 var main: Node3D; var img: Image; var tex: ImageTexture; var dirty := false; var recent := 0.0; var up := 0.0; var fields: Array = []; var tank := 0.0; var box := 0.0; var down := false; var thresh := false; var out := false; var hdr: MeshInstance3D; var reel: Node3D; var pipe: Node3D; var lowered := 0.0; var swing := 0.0; var spinr := 0.0; var c: Vehicle; var tr: Vehicle; var heap: MeshInstance3D; var chaff: GPUParticles3D; var straw: GPUParticles3D; var pour: GPUParticles3D; var pouring := false; var cutting := 0.0; var tracks: Image; var ttex: ImageTexture; var tdirty := 0.0; var tipping := false; var left := 0
 func _init(m: Node3D) -> void:
 	main = m; img = Image.create(int(F.size.x / CELL), int(F.size.y / CELL), false, Image.FORMAT_RGBA8); img.fill(Color(1, 0, 0)); img.fill_rect(Rect2i(img.get_width() - 24, 0, 24, img.get_height()), Color(0, 0, 0)); recount(); tex = ImageTexture.create_from_image(img)
@@ -17,7 +17,9 @@ func _ready() -> void:
 	chaff = bits(hdr, Vector3(0, .5, .9), Vector3(3.4, .1, .3), 60, .9, Color(.86, .70, .38, .8), .05, Vector3(0, 1, -.4), 1.6); straw = bits(c, Vector3(0, 1.5, -4.0), Vector3(.8, .1, .1), 110, .8, Color(.84, .68, .36, .95), .10, Vector3(0, -.2, -1), 2.2); pour = bits(pipe, Vector3(0, .35, -4.55), Vector3(.07, .02, .07), 160, .55, Color(.80, .58, .22, 1), .055, Vector3(0, -1, 0), 1.0)
 	for k: String in GEAR: # one middle part and two wings, carried behind the tractor
 		var n := Node3D.new(); n.position = Vector3(0, .5, -1.92); n.visible = false; main.tractor.add_child(n); n.add_child(main.inst(GEAR[k][0] + "m")); parts[k] = [n]
+		if GEAR[k][1] == 0.0: n.position.y = 0.0; continue # the spreader rides on its own wheels and has no wings
 		for s: int in [1, -1]: var w := Node3D.new(); w.position = Vector3(1.45 * s, .62, 0); var g: Node3D = main.inst(GEAR[k][0] + ("l" if s > 0 else "r")); g.position.y = -.62; w.add_child(g); n.add_child(w); parts[k].append(w)
+	muck = bits(main.tractor, Vector3(0, .95, -4.9), Vector3(.9, .15, .1), 150, .85, Color(.15, .10, .06, 1), .075, Vector3(0, .5, -1), 4.2)
 	soil = bits(main.tractor, Vector3(0, .15, -4.6), Vector3(4.0, .05, .3), 130, .9, Color(.30, .21, .14, .9), .055, Vector3(0, .7, -1), 1.7)
 	tr = main.trailer; heap = MeshInstance3D.new(); heap.mesh = mound(); heap.material_override = main.M.grain; heap.visible = false; tr.add_child(heap)
 func patch(sh: String, R: float, count: int, file: String, w: float, quads: int) -> void:
@@ -52,7 +54,7 @@ func standing(x: float, z: float) -> bool: var q := px(x, z); return inside(q) a
 func work(dt: float) -> void:
 	lowered = move_toward(lowered, 1.0 if down else 0.0, dt * .8); swing = move_toward(swing, 1.0 if out else 0.0, dt * .55); var B := c.global_transform
 	hdr.position.y = lerpf(.62, .02, lowered); hdr.rotation.x = lerpf(-.10, .0, lowered); pipe.rotation = Vector3(-.05 * swing, lerpf(0.0, PI * .53, smoothstep(0, 1, swing)), 0); spinr = lerpf(spinr, (2.2 + absf(c.speed) * .9) if thresh and c.driven else 0.0, dt * 2.0); reel.rotation.x += spinr * dt
-	c.limit = lerpf(c.limit, .46 if thresh and lowered > .5 else 1.0, dt * 1.5); var n := 0
+	c.limit = lerpf(c.limit, .46 if thresh and lowered > .5 else 1.0, dt * 1.5); var n := 0; var more := 0.0; var S_: Dictionary = main.ranch.S
 	if thresh and lowered > .85 and c.driven and c.speed > .15 and tank < TANK: # cut what the knife passes over
 		for b: float in [3.95, 4.2]:
 			for i in 30:
@@ -63,10 +65,10 @@ func work(dt: float) -> void:
 					if main.ranch.S.plots[at] < .85: continue
 					var kk := sort(k.a)
 					if kk != kind and tank > 0: tell("There is still %s in the tank. Empty it before cutting %s" % [kind, kk]); continue
-					kind = kk; img.set_pixelv(q, Color(0, k.g, 0, k.a)); stand[at] -= 1; n += 1
+					kind = kk; img.set_pixelv(q, Color(0, k.g, 0, k.a)); stand[at] -= 1; n += 1; more += BOOST * S_.rich[at]
 				elif k.r > .1: img.set_pixelv(q, Color(0, k.g, 0, k.a)); dirty = true
 	recent = .5 if n > 0 else maxf(0.0, recent - dt); cutting = move_toward(cutting, 1.0 if recent > 0 else 0.0, dt * (6.0 if recent > 0 else 1.2)) # a whole row of cells falls at once, so there are gaps between cuts
-	if n: left -= n; tank = minf(TANK, tank + n * CELL * CELL * float(CROPS[kind].bu)); dirty = true; set_load(c, tank)
+	if n: left -= n; tank = minf(TANK, tank + (n + more) * CELL * CELL * float(CROPS[kind].bu)); dirty = true; set_load(c, tank)
 	if cutting > .3 and c.speed > .1:
 		for i in 5: var p := B * Vector3(-.75 + i * .37, 0, -4.6); var q := px(p.x, p.z); if inside(q): var k := img.get_pixelv(q); img.set_pixelv(q, Color(k.r, minf(1.0, k.g + .22), 0, k.a)); dirty = true
 	chaff.emitting = cutting > .4; straw.emitting = cutting > .25; tr = main.trailer; var spout := pipe.global_transform * Vector3(0, .3, -4.55); var lt := tr.global_transform.affine_inverse() * spout; pouring = out and swing > .97 and tank > 0.0 and box < BOX and (box < .5 or bkind == kind) and absf(lt.x) < 1.35 and absf(lt.z) < 2.7 and c.driven; pour.emitting = pouring
@@ -94,18 +96,19 @@ func planted(i: int) -> String: return main.ranch.S.crops[i] if stand[i] > 600 e
 func tell(t: String) -> void: if main.time - told > 4.0: told = main.time; main.hud.say(t)
 func swap_gear() -> void: # the next tool you own, or none
 	var own: Array = GEAR.keys().filter(func(k: String) -> bool: return main.ranch.S.own.has(k))
-	if own.is_empty(): main.hud.say("No field tools yet. The store sells a cultivator and a seed drill"); return
+	if own.is_empty(): main.hud.say("No field tools yet. The store sells a cultivator, a seed drill and a spreader"); return
 	if main.tractor.towing: main.hud.say("Drop the trailer first"); return
-	var at := own.find(gear) + 1; gear = "" if at >= own.size() else own[at]; low = false; sunk = 0.0; main.hud.say({"": "Tool taken off", "cultivator": "Cultivator on. Lower it to work the soil", "drill": "Seed drill on. Pick a seed and lower it"}[gear])
+	var at := own.find(gear) + 1; gear = "" if at >= own.size() else own[at]; low = false; sunk = 0.0; main.hud.say({"": "Tool taken off", "cultivator": "Cultivator on. Lower it to work the soil", "drill": "Seed drill on. Pick a seed and lower it", "spreader": "Spreader on. %d loads of compost at hand" % int(main.ranch.S.inv.muck)}[gear])
 func next_seed() -> void: var k: Array = CROPS.keys(); seed_ = k[(k.find(seed_) + 1) % 3]; main.hud.say("%s: seed for %d%% of a plot" % [seed_.capitalize(), roundi(main.ranch.S.seeds[seed_] / PLOT * 100)])
 func till(dt: float) -> void: # the tool behind the tractor works a strip 8.4 m wide
 	var T: Vehicle = main.tractor; sunk = move_toward(sunk, 1.0 if low and gear != "" else 0.0, dt * .55); worked = maxf(0.0, worked - dt); T.limit = lerpf(T.limit, .55 if low and gear != "" else 1.0, dt * 1.5)
 	for k: String in parts:
-		var P: Array = parts[k]; P[0].visible = k == gear; P[0].position.y = lerpf(.62, .0, smoothstep(.45, 1.0, sunk)); var up_ := (1.0 - smoothstep(0.0, .75, sunk)) * 1.48; P[1].rotation.z = up_; P[2].rotation.z = -up_
-	soil.emitting = worked > 0 and T.speed > .6
+		var P: Array = parts[k]; P[0].visible = k == gear; if P.size() < 3: continue
+		P[0].position.y = lerpf(.62, .0, smoothstep(.45, 1.0, sunk)); var up_ := (1.0 - smoothstep(0.0, .75, sunk)) * 1.48; P[1].rotation.z = up_; P[2].rotation.z = -up_
+	soil.emitting = worked > 0 and T.speed > .6 and gear != "spreader"; muck.emitting = worked > 0 and T.speed > .3 and gear == "spreader"
 	if sunk < .95 or not T.driven or T.speed < .3: return
 	var S: Dictionary = main.ranch.S; var B := T.global_transform; var hit := 0; var A: float = CROPS[seed_].a
-	for z: float in [-3.5, -3.85]:
+	for z: float in ([-6.6, -6.95] if gear == "spreader" else [-3.5, -3.85]):
 		for i in 34:
 			var x := -REACH + i * .2545; if gear == "drill" and S.seeds[seed_] <= 0: break
 			var p := B * Vector3(x, 0, z); var q := px(p.x, p.z); if not inside(q) or q.x >= 496: continue
@@ -114,7 +117,15 @@ func till(dt: float) -> void: # the tool behind the tractor works a strip 8.4 m 
 				if k.r > .5:
 					if stand[at] > 7100 and S.plots[at] > .12: tell("Crop is standing here. Cut it first"); continue
 					stand[at] -= 1; left -= 1
+				if k.b < .3 or k.b > .7: S.rich[at] = maxf(0.0, S.rich[at] - CELL * CELL / PLOT) # the last crop used it up
 				if k.b < .3 or k.b > .7 or k.r > 0: img.set_pixelv(q, Color(0, 0, .5, k.a)); hit += 1
+			elif gear == "spreader":
+				if k.b < .3: tell("Work this ground with the cultivator first. Compost goes on open soil"); continue
+				if k.b > .55: continue
+				if S.load <= 0:
+					if S.inv.muck < 1: tell("Out of compost. Shovel the pens, or buy some at the store"); continue
+					S.inv.muck -= 1; S.load += LOAD
+				S.load -= CELL * CELL; S.rich[at] = minf(1.0, S.rich[at] + CELL * CELL / PLOT); img.set_pixelv(q, Color(k.r, k.g, .6, k.a)); hit += 1
 			elif k.b < .3: tell("Work this ground with the cultivator first")
 			elif k.b < .7:
 				if stand[at] > 600 and S.plots[at] > .15: tell("This plot is already growing"); continue

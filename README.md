@@ -4,6 +4,20 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 
 ![Meridian Flats: the barn, cattle by the windpump, sunset, inside the barn, the yard and the pickup](docs/pictures.jpg)
 
+![Wheat, sunflowers in bloom and dried, and corn](docs/new-crops.jpg)
+
+The Bluestem Café is a place you can walk into, open or lit up at night. Windows in the house, store and coop have rooms behind them.
+
+![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
+
+The ranch house is open too: living room, kitchen and a bedroom you can sleep in. Outside there is a vegetable garden, a well, beehives and a campfire.
+
+![Living room, kitchen, bedroom and garden](docs/new-house.jpg)
+
+![New in 0.8.3: bull and boars, ram, billy, lamb and kids, foal, fox, barn cat, wild turkey and people in town](docs/new-in-0.8.3.jpg)
+
+![New in 0.8.2: a compost spreader, and paint for the barn, house, hen house and shelter](docs/new-in-0.8.2.jpg)
+
 ![New in 0.8.1: cultivator, seed drill, sunflowers, corn, the box truck and the lit store](docs/new-in-0.8.1.jpg)
 
 ![New in 0.8.0: moose, bear and wolf, the rebuilt pickup, Walt, calves, the storekeeper and piglets](docs/new-in-0.8.jpg)
@@ -17,11 +31,12 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 | `dealer.gd`, `radio.gd` | Used machine lot, box truck, paint, three radio stations |
 | `fuel.gd` | Fuel tanks, pump, fuel can, setting vehicles upright, shop hours |
 | `speed.gd` | Speed test, started from Settings |
-| `farm.gd` | The field in four plots: cultivator, seed drill, wheat, corn, sunflower, cutting, grain tank and pipe |
+| `farm.gd` | The field in four plots: cultivator, seed drill, compost spreader, wheat, corn, sunflower, cutting, grain tank and pipe |
 | `rig.gd` | Walk, trot, canter and people's poses |
 | `hud.gd`, `icons.gd` | Key hints, touch controls, market cards, map, settings |
 | `shaders/` | Ground, grass, wheat, leaves, mountains, sky, water |
 | `src/` | Scripts that generate the models, textures and sounds. Build `thick.so` first: `gcc -O3 -shared -fPIC src/thick.c -o src/thick.so -lm` |
+| `check.sh`, `mac.sh`, `.github/workflows/mac.yml` | Every push to a pull request builds the Mac app, runs all checks, and starts the app on an M1 Mac. Its pictures are on the branch `mac-pictures`. The Intel Mac there has a simulated graphics card that cannot draw, so it only starts the app and runs the checks |
 | `test.gd` | Story playthrough, physics and touch checks, pictures |
 
 Open the folder in Godot 4.8 and press Play. PC keys: WASD, Shift, E to act (hold when asked), J ranch book, Space, F torch or headlights, B market, M map, C view, G rifle, V shout, T building book, hold Tab for tools, Q turn or aim, N radio, 1 to 4 tools in a vehicle, Enter to skip a message.
@@ -32,8 +47,12 @@ Open the folder in Godot 4.8 and press Play. PC keys: WASD, Shift, E to act (hol
     godot --headless --path . --fixed-fps 60 -- test=goods   # sacks, milk, eggs, loading, selling
     godot --headless --path . --fixed-fps 60 -- test=fuel    # pump, can, upright, shop hours
     godot --headless --path . --fixed-fps 60 -- test=field   # soil, sowing, growing, cutting
+    godot --headless --path . --fixed-fps 60 -- test=care    # compost, bank loans, painting buildings, animal health, two-key milking
+    godot --headless --path . --fixed-fps 60 -- test=keys    # every keyboard shortcut
     godot --headless --path . --fixed-fps 60 -- test=dealer  # box truck, paint, radio
     godot --headless --path . --fixed-fps 60 -- test=young   # calves, piglets, chicks, wildlife
+    godot --headless --path . --fixed-fps 60 -- test=kin     # bull, boar, ram, billy, lambs, kids, foal, townspeople
+    ./check.sh                                                      # all groups, one summary
     godot --headless --path . --fixed-fps 60 -- test=1       # physics and touch
     godot --headless --path . --fixed-fps 60 -- test=save    # then test=load: restart check
     godot --headless --path . -- bake                        # after changing the heights
@@ -48,7 +67,7 @@ There is no task card or route line. A game hour lasts two minutes. Cows are rea
 
 ## Wood and building
 
-Hold Tab for tools, or press 1 to 4. Fell a tree with the axe, carry or drive the logs to the saw, and nail the planks onto pieces you mark out from the building book (T). Tap E to drop what you carry, hold E to place it. The wrecking bar gives the planks back.
+Hold Tab for tools, or press 1 to 5. With the paint brush in hand the mouse wheel picks a colour. Fell a tree with the axe, carry or drive the logs to the saw, and nail the planks onto pieces you mark out from the building book (T). Tap E to drop what you carry, hold E to place it. The wrecking bar gives the planks back.
 
 ## Goods
 

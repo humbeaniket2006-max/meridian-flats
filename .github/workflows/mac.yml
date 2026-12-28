@@ -1,0 +1,118 @@
+# Builds the Mac app, runs the checks, then starts the app on real Apple hardware (M1 and Intel) and keeps its pictures.
+name: Mac test
+on:
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GODOT: https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        id: godot
+        with:
+          path: ~/godot
+          key: godot-4.8-stable-mac
+      - name: Get Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSLo g.zip ${GODOT}_linux.x86_64.zip && unzip -q g.zip && mv Godot_v4.8-stable_linux.x86_64 godot
+          curl -fsSLo t.zip ${GODOT}_export_templates.tpz && unzip -q -j t.zip templates/macos.zip templates/version.txt && rm g.zip t.zip
+      - name: Set up
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates && ln -s ~/godot ~/.local/share/godot/export_templates/4.8.stable
+          echo ~/godot >> $GITHUB_PATH
+      - name: Import the project
+        run: godot --headless --path . --import > import.txt 2>&1 || (tail -40 import.txt; exit 1)
+      - name: Build the Mac app
+        run: ./export.sh macOS && unzip -tq build/MeridianFlats-Mac.zip
+      - uses: actions/upload-artifact@v5
+        with:
+          name: MeridianFlats-Mac
+          path: build/MeridianFlats-Mac.zip
+          compression-level: 0
+          retention-days: 7
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        id: godot
+        with:
+          path: ~/godot
+          key: godot-4.8-stable
+      - name: Get Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSLo g.zip ${GODOT}_linux.x86_64.zip && unzip -q g.zip && mv Godot_v4.8-stable_linux.x86_64 godot
+      - name: Set up
+        run: |
+          echo ~/godot >> $GITHUB_PATH
+      - name: Import the project
+        run: godot --headless --path . --import > import.txt 2>&1 || (tail -40 import.txt; exit 1)
+      - name: Checks
+        run: ./check.sh
+  mac:
+    name: ${{ matrix.name }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Mac, M1", os: macos-15 }
+          - { name: "Mac, Intel", os: macos-15-intel }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            check.sh
+            mac.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: MeridianFlats-Mac
+      - name: Start the app and take pictures
+        env:
+          WAYS: --rendering-method,mobile
+        run: ./mac.sh
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: pictures-${{ matrix.os }}
+          path: out
+          retention-days: 7
+  show:
+    name: Pictures
+    needs: mac
+    if: always() && needs.mac.result != 'skipped' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps: # the branch mac-pictures holds one commit, replaced each time
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: pictures-*
+          path: pictures
+      - run: |
+          cd pictures && find . -name '*.ips' -size +400k -delete && git init -q -b mac-pictures
+          git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A && git commit -qm "Pictures from ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" mac-pictures
