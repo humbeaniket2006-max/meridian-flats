@@ -151,7 +151,8 @@ func _input(e: InputEvent) -> void:
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: scroll += 60.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -60.0
 		elif e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and main.ranch.rifle: tap("aim")
 	elif e is InputEventMouseMotion and ring: ringv = (ringv + e.relative).limit_length(110)
-	elif e is InputEventMouseMotion and not touching: if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or (e.button_mask and panel == ""): look(e.relative * .55 * sens)
+	elif e is InputEventMouseMotion and not touching:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or (e.button_mask and panel == ""): look(e.relative * .55 * sens)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_E: tap("exit" if B.has("exit") and not B.has("act") else "act")
@@ -176,6 +177,8 @@ func _input(e: InputEvent) -> void:
 			KEY_2: tool_key(1)
 			KEY_3: tool_key(2)
 			KEY_4: tool_key(3)
+			KEY_A, KEY_LEFT: main.ranch.stroke(0)
+			KEY_D, KEY_RIGHT: main.ranch.stroke(1)
 			KEY_5: if main.mode == "walk": tool_key(4)
 			KEY_R: tap("cruise")
 			KEY_N: if main.mode == "drive": tap("music")
@@ -300,6 +303,7 @@ func draw_act(h: Array) -> void: # one button does the job in front of you; a ri
 	if not touching: # one line in the middle of the view, with a ring that fills while the key is held
 		var w := (0.0 if dead else 47.0) + f7.get_string_size(a.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x; var p := Vector2(VS.x / 2 - w / 2, VS.y * .64); if dead: txt(a.label, Vector2(VS.x / 2, p.y), 22, DIM, f7); return
 		cap_("E", p, ("   " if a.sec > 0 else "") + a.label, false, true); if a.sec > 0: draw_arc(p + Vector2(19, -1), 29, 0, TAU, 40, Color(0, 0, 0, .35), 5, true); if main.ranch.hold > 0: draw_arc(p + Vector2(19, -1), 29, -PI / 2, -PI / 2 + TAU * main.ranch.hold, 40, GOLD, 5, true)
+		if "to milk" in a.label: var y := p.y + 44; var kx := VS.x / 2 - 84; var sd: int = main.ranch.side if main.ranch.seat != "" else -1; kx += cap_("A", Vector2(kx, y), "", sd == 1) + 8; kx += cap_("D", Vector2(kx, y), "", sd == 0) + 10; txt("in turn", Vector2(kx, y), 18, INK, null, -1)
 		return
 	round_(B.act, Color(SLATE, .8) if dead else Color(RED, .92) if not "act" in h else Color(RED.lightened(.15), 1), a.icon); var c: Vector2 = B.act.get_center(); if a.sec > 0: draw_arc(c, 57, -PI / 2, -PI / 2 + TAU, 60, Color(0, 0, 0, .45), 8, true); if main.ranch.hold > 0: draw_arc(c, 57, -PI / 2, -PI / 2 + TAU * main.ranch.hold, 60, GOLD, 8, true)
 	var w := f7.get_string_size(a.label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 30; var x := minf(c.x - w / 2, (B.jump.position.x if B.has("jump") else (B.aim.position.x if B.has("aim") else (B.cancel.position.x if B.has("cancel") else VS.x - 24))) - w - 10); plate(Rect2(x, B.act.position.y - 52, w, 38), false, Color(.10, .12, .14, .94)); txt(a.label, Vector2(x + w / 2, B.act.position.y - 33), 20, DIM if dead else INK, f7)
@@ -414,12 +418,12 @@ func draw_ring() -> void: # hold Tab, move the mouse toward a tool, let go
 	for i in n:
 		var a := i * TAU / n - PI / 2; var h := TAU / n * .5 - .03; var cur: bool = l[i] == ("Rifle" if main.ranch.rifle else Wood.TOOLS[main.ranch.W.tool]); draw_arc(c, 124, a - h, a + h, 24, Color(.35, .56, .30, .95) if i == on else (Color(.30, .36, .38, .95) if cur else Color(.17, .21, .235, .95)), 84, true); var wd: PackedStringArray = (l[i] as String).split(" "); for j in wd.size(): txt(wd[j].capitalize() if j == 0 else wd[j], c + Vector2.RIGHT.rotated(a) * 122 + Vector2(0, (j - (wd.size() - 1) * .5) * 21), 19, INK, f7)
 	draw_circle(c, 62, Color(.09, .11, .125, 1), true, -1, true); txt(l[on] if on >= 0 else "Tools", c, 19, GOLD if on >= 0 else DIM, f7); if on >= 0: draw_circle(c + ringv.normalized() * 72, 5, GOLD, true, -1, true)
-func draw_needs() -> void: # name, food and water over the animal in front of you
+func draw_needs() -> void: # name, health, food and water over the animal in front of you
 	var q: Dictionary = main.ranch.looked(); if q.is_empty(): return
 	var n: Dictionary = main.ranch.needs(q); if n.is_empty(): return
 	var cam: Camera3D = main.cam; var w: Vector3 = q.r.global_position + Vector3(0, {"cow": 1.75, "pig": 1.05, "hen": .62, "rooster": .72, "sheep": 1.2, "goat": 1.25}.get(q.get("kind", "cow"), 1.2), 0); if cam.is_position_behind(w): return
 	var s := cam.unproject_position(w); s = Vector2(clampf(s.x, 230, VS.x - 230), clampf(s.y, 190, VS.y * .56)); var t: String = n.name + (",  " + n.note if n.note != "" else ""); var tw := f7.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x; draw_string_outline(f7, s + Vector2(-tw / 2, -10), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color(0, 0, 0, .6)); draw_string(f7, s + Vector2(-tw / 2, -10), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GOLD if "ready" in n.note else INK)
-	for i in 2: var v: float = clampf(n.food if i == 0 else n.water, 0, 1); var r := Rect2(s.x - 62 + i * 64, s.y, 60, 7); draw_rect(r.grow(1.5), Color(0, 0, 0, .55)); draw_rect(Rect2(r.position, Vector2(60 * v, 7)), RED if v < .25 else (Color(.42, .80, .30) if i == 0 else Color(.30, .66, .95)))
+	for i in 3: var v: float = clampf([main.ranch.hp(q), n.food, n.water][i], 0, 1); var r := Rect2(s.x - 94 + i * 64, s.y, 60, 7); draw_rect(r.grow(1.5), Color(0, 0, 0, .55)); draw_rect(Rect2(r.position, Vector2(60 * v, 7)), RED if v < .25 else [Color(.96, .62, .56), Color(.42, .80, .30), Color(.30, .66, .95)][i])
 func draw_map() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VS), Color(.07, .10, .10, .97)); var s := VS.y - 60; var r := Rect2(40, 30, minf(s, VS.x - 420), s); txt("Map", Vector2(VS.x - 330, 52), 30, INK, f7, -1); Icons.draw(self, "close", B.close.get_center(), 26, INK, 2.6); var src := Rect2(100, 180, 1500, 1500); draw_texture_rect_region(bigmap, r, src); draw_rect(r, EDGE, false, 2); var P := func(x: float, z: float) -> Vector2: return r.position + (Vector2((x + 512) * 2, (z + 512) * 2) - src.position) / src.size * r.size
 	var q: Array = main.path(); var l := PackedVector2Array(); for p: Vector2 in q: l.append(P.call(p.x, p.y))

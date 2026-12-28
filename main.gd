@@ -345,7 +345,8 @@ func home() -> void: horse.position = STALL + Vector3(0, height(STALL.x, STALL.z
 func keys() -> void:
 	if hud.touching: return
 	var k := func(a: Key, b: Key) -> float: return 1.0 if Input.is_key_pressed(a) or Input.is_key_pressed(b) else 0.0
-	stick = Vector2(k.call(KEY_D, KEY_RIGHT) - k.call(KEY_A, KEY_LEFT), k.call(KEY_S, KEY_DOWN) - k.call(KEY_W, KEY_UP)); run = Input.is_key_pressed(KEY_SHIFT); gas = -stick.y; wheel = -stick.x; veh.hand = mode == "drive" and Input.is_key_pressed(KEY_SPACE)
+	stick = Vector2(k.call(KEY_D, KEY_RIGHT) - k.call(KEY_A, KEY_LEFT), k.call(KEY_S, KEY_DOWN) - k.call(KEY_W, KEY_UP)); run = Input.is_key_pressed(KEY_SHIFT); gas = -stick.y; wheel = -stick.x; if ranch and ranch.seat != "": stick.x = 0.0
+	veh.hand = mode == "drive" and Input.is_key_pressed(KEY_SPACE)
 func _physics_process(dt: float) -> void:
 	if not ready_: return
 	time += dt; if not args.has("test") and not args.has("shot"): keys()

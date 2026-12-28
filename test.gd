@@ -19,6 +19,7 @@ func _ready() -> void:
 		if m.args.get("test", "") == "speed": await speed_()
 		if m.args.get("test", "") == "young": await young_()
 		if m.args.get("test", "") == "care": await care_()
+		if m.args.get("test", "") == "keys": await keys_()
 		if m.args.get("test", "") == "field": await field_()
 		if m.args.get("test", "") == "dealer": await dealer_()
 		if m.args.get("test", "") == "fuel": await fuel_()
@@ -40,6 +41,7 @@ func shots() -> void:
 	if "V" in w: await views()
 	if "N" in w: await samples()
 	if "O" in w: await crops_()
+	if "Y" in w: await milk_shots(); return
 	if "P" in w: await paint_shots()
 	if "D" in w: await dealer_shots()
 	if "W" in w: await wood_shots()
@@ -462,6 +464,17 @@ func field_() -> void: # work the soil, sow, grow, cut: each crop by itself, and
 	ok("Only that plot grows", S.plots[0] > g0 + .4 and S.plots[1] == 1.0, "%.2f" % S.plots[0]); m.tool("lower"); await step(120); m.tool("gear"); m.alight_(); var C: Vehicle = m.combine; m.board(C); m.place(C, Vector3(-300, 0, 60), -PI / 2); F.down = true; F.thresh = true; await step(120); var c0: int = F.stand[0]; m.gas = 1.0; await step(300); m.gas = 0.0; ok("Green corn is left alone", F.stand[0] > c0 - 200, str(c0 - F.stand[0])); for i in 30: K.tick(120.0)
 	m.place(C, Vector3(-300, 0, 60), -PI / 2); F.tank = 40.0; F.kind = "wheat"; m.gas = 1.0; await step(240); ok("No mixing in the tank", F.kind == "wheat" and F.tank < 41); F.tank = 0.0; m.gas = 1.0; await step(420); m.gas = 0.0; ok("Ripe corn goes in the tank", F.kind == "corn" and F.tank > 20, "%.0f bu" % F.tank); var t0 := F.tank; await park(C, 77, -24, PI); ok("Into the bins as corn", await do_("Unload") and S.bin.corn > t0 - 1 and S.grain == 0.0); m.alight_()
 	var cash: float = S.money; ok("And sells", await deal("Sell", "Corn", 20) and S.money > cash + 60, "$%.0f" % (S.money - cash)); S.plots[0] = .5; F.recount(); var o := F.stand.duplicate(); var png := F.img.save_png_to_buffer(); var J := Image.new(); J.load_png_from_buffer(png); J.convert(Image.FORMAT_RGBA8); ok("The save keeps every cell", J.get_data() == F.img.get_data(), str(o))
+func tap_key(k: Key) -> void: # a real key press, through the same door the player uses
+	for d: bool in [true, false]: var e := InputEventKey.new(); e.keycode = k; e.pressed = d; m.hud._input(e)
+	await step(3)
+func keys_() -> void: # every shortcut the PC player is told about
+	var K: Ranch = m.ranch; var S: Dictionary = K.S; var W: Wood = K.W; var H: Node = m.hud; K.started = true; K.style(true); K.line.clear(); K.queue.clear(); S.storm = 0.0; S.hour = 9.0; H.touching = false; await step(60); await stand(Vector3(12, 0, 50), 0.0); await step(3)
+	for q: Array in [[KEY_J, "book"], [KEY_B, "market"], [KEY_M, "map"], [KEY_T, "plans"], [KEY_ESCAPE, "set"]]: await tap_key(q[0]); var on: bool = H.panel == q[1]; await tap_key(q[0]); ok("%s opens and closes the %s" % [OS.get_keycode_string(q[0]), q[1]], on and H.panel == "", H.panel); H.panel = ""
+	for i in range(1, 5): await tap_key((KEY_1 + i) as Key); ok("%d takes the %s" % [i + 1, Wood.TOOLS[i].to_lower()], W.tool == i, Wood.TOOLS[W.tool])
+	await tap_key(KEY_1); ok("1 is hands", W.tool == 0); await tap_key(KEY_3); var t0 := W.turn; await tap_key(KEY_Q); ok("Q turns a piece", W.turn == t0 + 1); W.tool = 0
+	var tor: bool = m.torchon; await tap_key(KEY_F); ok("F lights the torch", m.torchon != tor); await tap_key(KEY_F); S.rifle = 1; S.inv.ammo = 5; await tap_key(KEY_G); ok("G draws the rifle", K.rifle); await tap_key(KEY_G); await tap_key(KEY_H); ok("H hides the screen", not H.visible); await tap_key(KEY_H)
+	await stand(Vector3(12, 0, 50), 0.0); await step(20); await tap_key(KEY_SPACE); await step(3); ok("Space jumps", m.hero.velocity.y > .5 or m.hero.global_position.y > m.height(12, 50) + .15, "%.2f" % m.hero.velocity.y); await step(60)
+	m.board(m.truck); await step(5); await tap_key(KEY_F); ok("F is headlights in a vehicle", m.lamps); await tap_key(KEY_R); ok("R holds the speed", m.cruise > 0); await tap_key(KEY_R); await tap_key(KEY_N); ok("N turns the radio on", int(S.radio) > 0); await tap_key(KEY_1); ok("1 works the hitch without trouble", m.mode == "drive"); await tap_key(KEY_E); await step(5); ok("E gets out", m.mode == "walk", m.mode)
 func care_() -> void: # compost on the soil, a loan and its payments, paint on the buildings
 	var K: Ranch = m.ranch; var S: Dictionary = K.S; var F: Farm = m.farm; var W: Wood = K.W; K.started = true; K.style(true); K.line.clear(); K.queue.clear(); S.storm = 0.0; S.hour = 9.0; S.money = 3000.0; S.free = 1; S.note = 0.0; m.hud.touching = false; await step(60)
 	ok("Bought a spreader, compost and paint", await deal("Buy", "Compost spreader") and await deal("Buy", "Compost, six", 1) and await deal("Buy", "Paint, one can", 5) and S.own.has("spreader") and S.inv.muck == 6 and S.cans == 30, "$%.0f left" % S.money)
@@ -483,6 +496,20 @@ func care_() -> void: # compost on the soil, a loan and its payments, paint on t
 	W.choose(4); W.hue = 2; await stand(s.node.global_position + Vector3(0, .4, 0), 0.0); await step(5); print("  prompt: ", K.action().get("label", "")); S.cans = 25; ok("A piece takes one measure", await do_("Hold to paint the foundation barn red") and S.cans == 24 and s.p.values()[0].hue == 2, str(S.cans))
 	m.hud.tool_key(4); W.tool = 4; W.next(1); ok("The wheel picks a colour", W.hue == 3 and "Forest" in W.hue_name(), W.hue_name()); var barn: Node3D = m.homes.filter(func(h: Array) -> bool: return h[0] == "barn")[0][1]; var bb: AABB = barn.mesh.get_aabb(); await stand(barn.to_global(Vector3(bb.end.x + .9, 0, 2.0)), 0.0); W.tool = 4; await step(3); print("  prompt: ", K.action().get("label", ""))
 	ok("The barn takes a lot of paint", await do_("Hold to paint the barn forest green") and S.cans == 0 and S.coat.get(W.home_id(barn), 0) == 3, str(S.coat)); W.next(1); ok("Out of paint", "more paint" in K.action().get("label", "")); W.hue = 0; ok("Scraped back", await do_("Hold to scrape the barn") and S.coat.is_empty()); s.p.values()[0].hue = 5; var pk := W.pack(); ok("Paint is saved with the piece", pk.sites[-1][4][0][6] == 5); W.tool = 0
+	# health
+	W.choose(0); W.tool = 0; S.hour = 9.0; for q: Dictionary in K.cows + K.stock: q.hp = 1.0
+	var pig: Dictionary = K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "pig")[0]; ok("Everyone starts well", K.poorly().is_empty() and K.hp(pig) == 1.0); S.lv.pigfeed = 0.0; S.lv.pigwater = 0.0; S.muck.clear(); S.inv.tonic = 0
+	for i in 40: S.lv.pigfeed = 0.0; K.tick(120.0)
+	var w0: float = pig.w; ok("Two days without feed and a hog is poorly", not K.well(pig) and K.needs(pig).note == "Poorly" and K.hp(pig) > .2, "%.2f" % K.hp(pig)); S.lv.pigfeed = 100.0; S.lv.pigwater = 100.0; S.muck.clear(); K.tick(120.0); ok("It does not grow while poorly", pig.w <= w0)
+	for i in 14: S.lv.pigfeed = 100.0; S.lv.pigwater = 100.0; S.muck.clear(); K.tick(120.0)
+	ok("Care brings it back", K.well(pig), "%.2f" % K.hp(pig)); pig.hp = .2; S.money = 500.0; ok("Tonic from the store", await deal("Buy", "Animal tonic", 1) and S.inv.tonic == 1); K.held = null; for q: Dictionary in K.cows + K.stock: if q != pig: q.r.position = K.at3(130 + rf_(10), 150 + rf_(10))
+	await stand(pig.r.position, 0.0, 1.3); await step(2); print("  prompt: ", K.action().get("label", "none"), ", held ", K.held, ", looked ", K.looked().get("kind", "none")); ok("One bottle puts it right", await do_("a tonic") and K.hp(pig) == 1.0 and S.inv.tonic == 0)
+	# milking with two keys
+	var c := K.add_cow({w = 1200.0, v = 0, m = 1.2, h = 0.0, x = 52.0, z = 84.0}); m.hud.touching = false; m.stick = Vector2.ZERO; await step(20); await stand(c.r.position, 0.0, 1.5); await step(2);
+	await tap_key(KEY_A); await step(2); ok("Nothing before you sit down", K.seat == "" and K.hold == 0.0, K.action().get("label", "")); print("  prompt: ", K.action().get("label", "none"), ", ", c.milk, " ", m.hero.global_position.distance_to(c.r.position), " holding ", K.holding); await hold_e(3); var h0: float = K.hold; ok("A tap sits you down", K.seat != "" and h0 < .1, K.seat); await step(30); ok("Nothing flows by itself", absf(K.hold - h0) < .001)
+	for i in 4: await tap_key(KEY_A)
+	var h1: float = K.hold; ok("One hand alone gives one pull", h1 - h0 < .1, "%.2f" % (h1 - h0)); var at: Vector3 = m.hero.global_position; for i in 14: await tap_key(KEY_D if i % 2 == 0 else KEY_A)
+	ok("Both hands in turn fill the can", W.holds("milk") and c.milk < .1 and K.seat == "", "%.2f of a can, milk %.2f, %s, %.1f m, %s" % [K.hold, c.milk, K.seat, m.hero.global_position.distance_to(c.r.position), K.action().get("label", "")]); ok("He stays on his stool", m.hero.global_position.distance_to(at) < .3)
 func young_() -> void: # born small, stay by a grown one, grow up; bears and wolves keep to the timber
 	var K: Ranch = m.ranch; var S: Dictionary = K.S; K.started = true; K.style(true); K.line.clear(); K.queue.clear(); S.storm = 0.0; S.hour = 9.0; await step(60)
 	var shape := func(r: Rig) -> String: return r.suit.scene_file_path.get_file()
@@ -564,6 +591,9 @@ func goods_views(K: Ranch, W: Wood) -> void:
 	for k: String in ["milk", "milk", "feed", "feed", "crate", "goatmilk", "eggs"]: W.hand(k, 11); W.load_it()
 	await step(20); var X: Transform3D = m.truck.global_transform; m.hero.global_position = X * Vector3(1.4, .1, -1.8); W.hand("feed"); m.hud.visible = false; look(X * Vector3(2.4, 2.5, -4.2), X * Vector3(0, .8, -1.4), 50); await snap("bed"); m.args.erase("free"); m.hud.visible = true
 	await stand(X * Vector3(1.4, 0, -1.6) * Vector3(1, 0, 1), -PI / 2); m.pitch = -.3; W.placing = true; W.aim_place(K.held); W.carry(K.held); await play("placing"); W.placing = false; W.gone(K.held)
+func milk_shots() -> void: # the prompt with its two keys, and the three bars
+	var K: Ranch = m.ranch; m.hud.touching = false; K.started = true; K.style(true); K.S.hour = 9.0; K.lit = -9.0; m.time = 90.0; K.S.day = 5; var c: Dictionary = K.cows[0]; c.milk = 1.2; c.hp = .8; c.go = c.r.position; await stand(c.r.position, c.r.rotation.y + 1.57, 1.6); m.cyaw = m.face + .5; m.pitch = -.12; await step(3); await hold_e(3); for i in 9: K.stroke((i + 1) % 2); await step(3)
+	K.squirt = .22; m.snap = true; await step(1); m.hud.layout(); m.hud.refresh(); await snap("m_milk")
 func paint_shots() -> void: # the brush at work: the ranch's own buildings, and a plank wall
 	var K: Ranch = m.ranch; var W: Wood = K.W; m.hud.visible = false; m.args.free = "1"; K.S.hour = 9.5; K.lit = -9.0; for h: Array in m.homes: K.S.coat[W.home_id(h[1])] = {"barn": 3, "house": 8, "coop": 4, "shelter": 7, "hoghut": 2}[h[0]] if not m.args.has("bare") else 0
 	W.recoat(); await step(45); var g := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, m.height(x, z) + y, z)

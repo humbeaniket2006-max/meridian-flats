@@ -34,7 +34,8 @@ Open the folder in Godot 4.8 and press Play. PC keys: WASD, Shift, E to act (hol
     godot --headless --path . --fixed-fps 60 -- test=goods   # sacks, milk, eggs, loading, selling
     godot --headless --path . --fixed-fps 60 -- test=fuel    # pump, can, upright, shop hours
     godot --headless --path . --fixed-fps 60 -- test=field   # soil, sowing, growing, cutting
-    godot --headless --path . --fixed-fps 60 -- test=care    # compost, bank loans, painting buildings
+    godot --headless --path . --fixed-fps 60 -- test=care    # compost, bank loans, painting buildings, animal health, two-key milking
+    godot --headless --path . --fixed-fps 60 -- test=keys    # every keyboard shortcut
     godot --headless --path . --fixed-fps 60 -- test=dealer  # box truck, paint, radio
     godot --headless --path . --fixed-fps 60 -- test=young   # calves, piglets, chicks, wildlife
     godot --headless --path . --fixed-fps 60 -- test=1       # physics and touch
