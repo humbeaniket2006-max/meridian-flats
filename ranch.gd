@@ -170,7 +170,7 @@ func nearest(l: Array, f: Callable) -> Dictionary: # closest entry that passes t
 		var d: float = Vector2(c.r.position.x - p.x, c.r.position.z - p.z).length_squared()
 		if d < bd and f.call(c): bd = d; best = c
 	return best
-const STORE := Vector3(170, 0, -120); const COUNTER := Vector3(166.4, 0, -122.2); const CAFE := Vector3(195.1, 0, -114.4); const TILL := Vector3(199.15, 0, -119.2); const DAIRY := Vector3(52.4, 0, -12); const NEST := Vector3(91.3, 0, 13.3)
+const STORE := Vector3(170, 0, -120); const COUNTER := Vector3(166.4, 0, -122.2); const CAFE := Vector3(195.1, 0, -114.4); const BED := Vector3(-38.28, 0, -13.12); const TILL := Vector3(199.15, 0, -119.2); const DAIRY := Vector3(52.4, 0, -12); const NEST := Vector3(91.3, 0, 13.3)
 func finished() -> bool:
 	match S.chapter:
 		0: return S.step > 0
@@ -326,7 +326,7 @@ func action() -> Dictionary:
 	for b: RigidBody3D in main.bales: var d := b.global_position.distance_to(p + Vector3(0, .5, 0) + Vector3(sin(main.face), 0, cos(main.face)) * .5); if d < bd: bd = d; best = b
 	if not best or bd > 1.2: var u := W.action(); if u: return u
 	if best: return a("Pick up bale", W.take.bind(best)).merged({node = best.get_child(1)})
-	if near(Vector3(-27.2, 0, -10.9), 3.8): var dusk: bool = S.chapter == 11 and on() and S.hour > 5 and S.hour < 20.4; return a("Rest until dark" if dusk else "Sleep until morning", sleep.bind(dusk), 0, "seat")
+	if near(Vector3(-27.2, 0, -10.9), 3.8) or near(BED, 2.3): var dusk: bool = S.chapter == 11 and on() and S.hour > 5 and S.hour < 20.4; return a("Rest until dark" if dusk else "Sleep until morning", sleep.bind(dusk), 0, "seat")
 	if p.distance_to(main.horse.position) < 2.6: return a("Ride", main.mount, 0, "horse")
 	var v: Vehicle = main.nearest(); return a("Drive", main.board.bind(v), 0, "seat").merged({node = v.body}) if v else {}
 func chore() -> Dictionary:

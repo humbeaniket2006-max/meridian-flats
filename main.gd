@@ -160,7 +160,17 @@ func barn_inside(x: Transform3D) -> void: # drawn only when near; the stall divi
 func bulb(p: Vector3, e: float, r: float) -> void: # a bare bulb and the light it gives, both gone from far away
 	var l := OmniLight3D.new(); l.position = p - Vector3(0, .15, 0); l.omni_range = r; l.omni_attenuation = 1.1; l.light_energy = e; l.light_color = Color(1, .84, .60); l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; l.light_volumetric_fog_energy = .2; add_child(l)
 	var b := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = .05; sp.height = .11; sp.radial_segments = 10; sp.rings = 5; b.mesh = sp; var m := StandardMaterial3D.new(); m.emission_enabled = true; m.emission = Color(1, .86, .62); m.emission_energy_multiplier = 5.0; b.material_override = m; b.position = p; b.visibility_range_end = 75.0; add_child(b)
+const THING := {well = [.9, .0], stove = [.35, .1], fridge = [.3, .0], sink = [.45, .0], table = [.55, .0], chair = [.55, .0], bed = [.9, .0], sofa = [.5, .0], woodstove = [.55, .3], dresser = [.5, .0], lamp = [.5, .2], hive = [.6, .0], extractor = [.28, .7], grinder = [.28, .7], cooler = [.5, .0], campfire = [.95, .0], scarecrow = [.95, .0], barrow = [.5, .3], hopper = [.4, .6], canopy = [.95, .0], sedan = [.28, .15], wagon = [.28, .15], farmtruck = [.36, .1], quad = [.45, .0]} # painted objects: how rough, how metallic
+func thing(n: String, x: Transform3D) -> MeshInstance3D: # one of the painted objects, set down in the world
+	var k := "o-" + n
+	if not M.has(k):
+		if n.begins_with("veg"): var v := StandardMaterial3D.new(); v.albedo_texture = t("veg.png"); v.albedo_color = Color(.80, .82, .74); v.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; v.alpha_scissor_threshold = .45; v.cull_mode = BaseMaterial3D.CULL_DISABLED; v.vertex_color_use_as_albedo = false; v.roughness = .75; v.backlight_enabled = true; v.backlight = Color(.10, .14, .04); M["veg"] = v; M[k] = v
+		elif THING.has(n): M[k] = hard({tex = t(k + ".jpg"), rough = THING[n][0], metal = THING[n][1], dirt = .12, still = 0.0, shine = .5 if n in ["sedan", "wagon", "farmtruck"] else 0.0, tint = Vector3(.82, .81, .78)})
+	var o := inst(k); o.transform = x; o.visibility_range_end = 260.0 if n in ["sedan", "wagon", "farmtruck", "well"] else 110.0; add_child(o); return o
 func build() -> void:
+	for q: Array in L.set:
+		var x := Transform3D(Basis(Vector3.UP, q[3]).scaled(Vector3.ONE * q[4]), Vector3(q[1], height(q[1], q[2]) - .02 if q.size() < 7 else q[6], q[2])); var o := thing(q[0], x); if q.size() > 6: rooms.append([o, Vector3(9, 9, 9)])
+		if q[5].size(): fixed(box(Vector3(q[5][0], q[5][1], q[5][2]) * 2.0), Transform3D(Basis(Vector3.UP, q[3]), x.origin + Vector3(0, q[5][1], 0)))
 	for q: Array in L.put:
 		var x := Transform3D(Basis(Vector3.UP, q[4]), Vector3(q[1], q[2], q[3])); var m := inst(q[0]); m.transform = x; add_child(m); if q[0] in Wood.HOUSE: homes.append([q[0], m])
 		if q[0] == "light": lampm.append(m)
@@ -168,6 +178,7 @@ func build() -> void:
 		if q[0] == "barn": M.shaft = sh("shaft", {}); barn_inside(x); shafts(x)
 		if q[0] == "store": for v: Vector3 in [Vector3(-3.6, 2.75, -2.6), Vector3(3.4, 2.75, 0), Vector3(-1.2, 2.75, 3.6)]: bulb(x * v, 2.2, 7.5)
 		if q[0] == "cafe": for v: Vector3 in [Vector3(-2.4, 2.56, -.75), Vector3(-.4, 2.56, -.75), Vector3(1.6, 2.56, -.75), Vector3(-1.95, 2.56, 2.05), Vector3(3.2, 2.56, 1.7)]: bulb(x * v, .95, 5.0)
+		if q[0] == "house": rooms.append([m, Vector3(3.92, 4.67, 3.23)]); for v: Vector3 in [Vector3(-2, 3.02, 1.75), Vector3(1.55, 3.02, 1.7), Vector3(1.7, 3.02, -2.6), Vector3(-2.2, 3.02, -2.8)]: bulb(x * v, 1.0, 5.0)
 		if q[0] == "cafe": bulb(x * Vector3(-1.2, 3.0, 5.0), 1.1, 5.5); lampm.append(m); rooms.append([m, Vector3(4.42, 3.42, 3.2)])
 		if q[0] == "store": rooms.append([m, Vector3(7.95, 5.95, 4.3)])
 		if q[0] == "windpump":
