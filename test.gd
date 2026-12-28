@@ -18,6 +18,7 @@ func _ready() -> void:
 		if m.args.get("test", "") == "goods": await goods_()
 		if m.args.get("test", "") == "speed": await speed_()
 		if m.args.get("test", "") == "young": await young_()
+		if m.args.get("test", "") == "care": await care_()
 		if m.args.get("test", "") == "field": await field_()
 		if m.args.get("test", "") == "dealer": await dealer_()
 		if m.args.get("test", "") == "fuel": await fuel_()
@@ -39,6 +40,7 @@ func shots() -> void:
 	if "V" in w: await views()
 	if "N" in w: await samples()
 	if "O" in w: await crops_()
+	if "P" in w: await paint_shots()
 	if "D" in w: await dealer_shots()
 	if "W" in w: await wood_shots()
 	if "F" in w: # the pump, the can and the gauge
@@ -460,6 +462,27 @@ func field_() -> void: # work the soil, sow, grow, cut: each crop by itself, and
 	ok("Only that plot grows", S.plots[0] > g0 + .4 and S.plots[1] == 1.0, "%.2f" % S.plots[0]); m.tool("lower"); await step(120); m.tool("gear"); m.alight_(); var C: Vehicle = m.combine; m.board(C); m.place(C, Vector3(-300, 0, 60), -PI / 2); F.down = true; F.thresh = true; await step(120); var c0: int = F.stand[0]; m.gas = 1.0; await step(300); m.gas = 0.0; ok("Green corn is left alone", F.stand[0] > c0 - 200, str(c0 - F.stand[0])); for i in 30: K.tick(120.0)
 	m.place(C, Vector3(-300, 0, 60), -PI / 2); F.tank = 40.0; F.kind = "wheat"; m.gas = 1.0; await step(240); ok("No mixing in the tank", F.kind == "wheat" and F.tank < 41); F.tank = 0.0; m.gas = 1.0; await step(420); m.gas = 0.0; ok("Ripe corn goes in the tank", F.kind == "corn" and F.tank > 20, "%.0f bu" % F.tank); var t0 := F.tank; await park(C, 77, -24, PI); ok("Into the bins as corn", await do_("Unload") and S.bin.corn > t0 - 1 and S.grain == 0.0); m.alight_()
 	var cash: float = S.money; ok("And sells", await deal("Sell", "Corn", 20) and S.money > cash + 60, "$%.0f" % (S.money - cash)); S.plots[0] = .5; F.recount(); var o := F.stand.duplicate(); var png := F.img.save_png_to_buffer(); var J := Image.new(); J.load_png_from_buffer(png); J.convert(Image.FORMAT_RGBA8); ok("The save keeps every cell", J.get_data() == F.img.get_data(), str(o))
+func care_() -> void: # compost on the soil, a loan and its payments, paint on the buildings
+	var K: Ranch = m.ranch; var S: Dictionary = K.S; var F: Farm = m.farm; var W: Wood = K.W; K.started = true; K.style(true); K.line.clear(); K.queue.clear(); S.storm = 0.0; S.hour = 9.0; S.money = 3000.0; S.free = 1; S.note = 0.0; m.hud.touching = false; await step(60)
+	ok("Bought a spreader, compost and paint", await deal("Buy", "Compost spreader") and await deal("Buy", "Compost, six", 1) and await deal("Buy", "Paint, one can", 5) and S.own.has("spreader") and S.inv.muck == 6 and S.cans == 30, "$%.0f left" % S.money)
+	m.board(m.tractor); if m.tractor.towing: m.tool("hitch")
+	F.img.fill_rect(Rect2i(0, 0, 248, 240), Color(0, .4, 0)); F.recount(); m.tool("gear"); m.tool("lower"); await step(150); ok("Spreader on", F.gear == "spreader" and F.parts.spreader[0].visible); await strip(-365, -330, 60); ok("Not on hard ground", S.inv.muck == 6 and S.rich[0] == 0.0)
+	F.img.fill_rect(Rect2i(0, 0, 248, 240), Color(0, 0, .5)); await strip(-365, -300, 60); var P := F.img.get_pixelv(F.px(-330, 60)); var r0: float = S.rich[0]; ok("Compost goes on open soil", absf(P.b - .6) < .02 and r0 > .025 and r0 < .06 and S.inv.muck < 6, "%.3f of the plot, %d loads left" % [r0, S.inv.muck]); await strip(-365, -300, 60); ok("Not twice in one place", S.rich[0] < r0 + .01, "%.3f" % S.rich[0])
+	S.inv.muck = 0; S.load = 0.0; await strip(-365, -340, 100); ok("Stops when it is empty", S.rich[0] < r0 + .01 and S.load <= 0.0); m.tool("lower"); await step(120); m.alight_()
+	var cut := func(rich: float) -> float: # the same strip of ripe corn, with and without
+		F.img.fill_rect(Rect2i(0, 0, 248, 240), Color(1, 0, 1, .66)); F.recount(); S.crops[0] = "corn"; S.plots[0] = 1.0; S.rich[0] = rich; F.tank = 0.0; F.kind = "corn"; var C: Vehicle = m.combine; m.board(C); m.place(C, Vector3(-300, 0, 60), -PI / 2); F.down = true; F.thresh = true; await step(90); m.gas = 1.0; await step(420); m.gas = 0.0; await step(30); var n0 := 0; for y in 240: for x in 248: n0 += int(F.img.get_pixel(x, y).r < .05)
+		return F.tank / maxf(1.0, n0)
+	var a: float = await cut.call(0.0); var b: float = await cut.call(1.0); ok("A fed plot gives 15% more", absf(b / a - 1.15) < .02, "%.3f" % (b / a)); F.down = false; F.thresh = false; m.alight_()
+	S.own.append("cultivator"); S.rich[0] = .5; m.board(m.tractor); F.gear = "cultivator"; F.low = true; F.sunk = 1.0; F.img.fill_rect(Rect2i(0, 0, 248, 240), Color(0, 0, 0)); F.recount(); await strip(-365, -300, 60); ok("The crop used it up", S.rich[0] < .49, "%.3f" % S.rich[0]); F.gear = ""; F.low = false; m.alight_()
+	# the bank
+	S.money = 100.0; ok("Borrowed", await deal("Ranch", "Loan") and S.money == 2100.0 and S.loan == 2200.0, "$%.0f, owes $%.0f" % [S.money, S.loan]); for i in 4: await deal("Ranch", "Loan")
+	ok("Five at a time", K.loans() == 5 and not await deal("Ranch", "Loan"), "$%.0f" % S.money); var c0: float = S.money; K.new_day(); ok("The bank collects each morning", absf(S.money - (c0 - 550.0)) < .01 and S.loan == 10450.0, "$%.0f, owes $%.0f" % [S.money, S.loan]); S.loan = 2200.0; for i in 20: S.money = 500.0; K.new_day()
+	ok("One loan is paid off in twenty days", S.loan == 0.0, "$%.0f" % S.loan); S.loan = 1000.0; S.money = 20.0; K.new_day(); ok("A missed payment costs forty dollars, not the ranch", S.loan == 1040.0 and S.money == 20.0); K.queue.clear(); K.line.clear(); S.money = 2000.0; ok("Paid off early", await deal("Ranch", "Pay the loan") and S.loan == 0.0 and S.money == 960.0, "$%.0f" % S.money)
+	# the brush
+	var o := Vector3(2, 0, 62); W.pick = "base"; W.turn = 0; W.tool = 2; await stand(o, 0.0); await step(3); await do_("Mark out"); var s: Dictionary = W.sites[-1]; for q: Dictionary in s.p.values(): q.n = Wood.PIECE[q.k].n; W.dress(q)
+	W.choose(4); W.hue = 2; await stand(s.node.global_position + Vector3(0, .4, 0), 0.0); await step(5); print("  prompt: ", K.action().get("label", "")); S.cans = 25; ok("A piece takes one measure", await do_("Hold to paint the foundation barn red") and S.cans == 24 and s.p.values()[0].hue == 2, str(S.cans))
+	m.hud.tool_key(4); W.tool = 4; W.next(1); ok("The wheel picks a colour", W.hue == 3 and "Forest" in W.hue_name(), W.hue_name()); var barn: Node3D = m.homes.filter(func(h: Array) -> bool: return h[0] == "barn")[0][1]; var bb: AABB = barn.mesh.get_aabb(); await stand(barn.to_global(Vector3(bb.end.x + .9, 0, 2.0)), 0.0); W.tool = 4; await step(3); print("  prompt: ", K.action().get("label", ""))
+	ok("The barn takes a lot of paint", await do_("Hold to paint the barn forest green") and S.cans == 0 and S.coat.get(W.home_id(barn), 0) == 3, str(S.coat)); W.next(1); ok("Out of paint", "more paint" in K.action().get("label", "")); W.hue = 0; ok("Scraped back", await do_("Hold to scrape the barn") and S.coat.is_empty()); s.p.values()[0].hue = 5; var pk := W.pack(); ok("Paint is saved with the piece", pk.sites[-1][4][0][6] == 5); W.tool = 0
 func young_() -> void: # born small, stay by a grown one, grow up; bears and wolves keep to the timber
 	var K: Ranch = m.ranch; var S: Dictionary = K.S; K.started = true; K.style(true); K.line.clear(); K.queue.clear(); S.storm = 0.0; S.hour = 9.0; await step(60)
 	var shape := func(r: Rig) -> String: return r.suit.scene_file_path.get_file()
@@ -541,9 +564,15 @@ func goods_views(K: Ranch, W: Wood) -> void:
 	for k: String in ["milk", "milk", "feed", "feed", "crate", "goatmilk", "eggs"]: W.hand(k, 11); W.load_it()
 	await step(20); var X: Transform3D = m.truck.global_transform; m.hero.global_position = X * Vector3(1.4, .1, -1.8); W.hand("feed"); m.hud.visible = false; look(X * Vector3(2.4, 2.5, -4.2), X * Vector3(0, .8, -1.4), 50); await snap("bed"); m.args.erase("free"); m.hud.visible = true
 	await stand(X * Vector3(1.4, 0, -1.6) * Vector3(1, 0, 1), -PI / 2); m.pitch = -.3; W.placing = true; W.aim_place(K.held); W.carry(K.held); await play("placing"); W.placing = false; W.gone(K.held)
+func paint_shots() -> void: # the brush at work: the ranch's own buildings, and a plank wall
+	var K: Ranch = m.ranch; var W: Wood = K.W; m.hud.visible = false; m.args.free = "1"; K.S.hour = 9.5; K.lit = -9.0; for h: Array in m.homes: K.S.coat[W.home_id(h[1])] = {"barn": 3, "house": 8, "coop": 4, "shelter": 7, "hoghut": 2}[h[0]] if not m.args.has("bare") else 0
+	W.recoat(); await step(45); var g := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, m.height(x, z) + y, z)
+	for q: Array in [["barn", g.call(30, 2.2, 14), g.call(50, 4.0, -8), 58], ["house", g.call(-20, 2.0, 6), g.call(-34, 3.0, -14), 58], ["coop", g.call(81, 1.8, 21), g.call(89, 1.4, 13), 55], ["shelter", g.call(-9, 1.9, 56), g.call(0, 1.6, 46), 55]]:
+		if m.args.has("only") and not q[0] in (m.args.only as String).split(","): continue
+		await step(20); look(q[1], q[2], q[3]); await step(3); look(q[1], q[2], q[3]); await snap("p_" + q[0])
 func crops_() -> void: # the four quarters at different ages, and the tools at work
-	var K: Ranch = m.ranch; var F: Farm = m.farm; var S: Dictionary = K.S; m.hud.visible = false; m.args.free = "1"; S.hour = 9.5; K.lit = -9.0; S.own.append_array(["cultivator", "drill"]); F.img.fill_rect(Rect2i(0, 0, 248, 240), Color(0, .5, 0)); F.img.fill_rect(Rect2i(0, 0, 120, 240), Color(0, 0, .5)); F.img.fill_rect(Rect2i(248, 0, 248, 240), Color(1, 0, 0, .66)); F.img.fill_rect(Rect2i(248, 240, 248, 240), Color(1, 0, 0, .33)); S.crops = ["wheat", "corn", "wheat", "sunflower"]; S.plots = [1.0, .8, .35, .8]; F.recount(); F.tex.update(F.img); m.tractor.unhook(); m.board(m.tractor); F.gear = "cultivator"; F.low = true; F.sunk = 1.0
-	for q: Array in [["till", -309, 100, -300, 92, 3.0, "cultivator", 1.0], ["drill", -309, 100, -302, 91, 2.2, "drill", 1.0], ["folded", -309, 100, -301, 93, 2.0, "drill", 0.0], ["corn", -220, 100, -250.5, 96, 1.7, "", 0.0], ["sun", -220, 200, -250.5, 196, 1.7, "", 0.0], ["ripe", -220, 100, -250.5, 96, 1.7, "", 0.0], ["rows", -200, 102, -214, 100, 1.65, "", 0.0], ["air", -240, 150, -150, 60, 38.0, "", 0.0]]:
+	var K: Ranch = m.ranch; var F: Farm = m.farm; var S: Dictionary = K.S; m.hud.visible = false; m.args.free = "1"; S.hour = 9.5; K.lit = -9.0; S.own.append_array(["cultivator", "drill", "spreader"]); S.inv.muck = 9; F.img.fill_rect(Rect2i(0, 0, 248, 240), Color(0, .5, 0)); F.img.fill_rect(Rect2i(0, 0, 120, 240), Color(0, 0, .5)); F.img.fill_rect(Rect2i(248, 0, 248, 240), Color(1, 0, 0, .66)); F.img.fill_rect(Rect2i(248, 240, 248, 240), Color(1, 0, 0, .33)); S.crops = ["wheat", "corn", "wheat", "sunflower"]; S.plots = [1.0, .8, .35, .8]; F.recount(); F.tex.update(F.img); m.tractor.unhook(); m.board(m.tractor); F.gear = "cultivator"; F.low = true; F.sunk = 1.0
+	for q: Array in [["spread", -309, 100, -300, 90, 2.6, "spreader", 1.0], ["till", -309, 100, -300, 92, 3.0, "cultivator", 1.0], ["drill", -309, 100, -302, 91, 2.2, "drill", 1.0], ["folded", -309, 100, -301, 93, 2.0, "drill", 0.0], ["corn", -220, 100, -250.5, 96, 1.7, "", 0.0], ["sun", -220, 200, -250.5, 196, 1.7, "", 0.0], ["ripe", -220, 100, -250.5, 96, 1.7, "", 0.0], ["rows", -200, 102, -214, 100, 1.65, "", 0.0], ["air", -240, 150, -150, 60, 38.0, "", 0.0]]:
 		if m.args.has("only") and not q[0] in (m.args.only as String).split(","): continue
 		S.plots[1] = 1.0 if q[0] == "ripe" else .62
 		if q[0] == "rows": F.img.fill_rect(Rect2i(248, 110, 248, 12), Color(0, .3, 0, .66)); F.tex.update(F.img)

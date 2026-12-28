@@ -30,6 +30,17 @@ def cultivator():
         for x in (x0+.06,x1-.06): P.tube((x-.015,.20,-2.55),(x+.015,.20,-2.55),.19,STEEL*.5,n=18); P.box((x,.36,-2.44),(.02,.18,.025),RED)
     P=Parts(); rows(P,-1.45,1.45,0); P.box((0,.98,-.70),(.05,.40,.05),RED); [P.tube((s*.42,.62,-.70),(0,1.36,-.66),.035,RED,'paint') for s in (1,-1)]; [P.tube((s*.42,.52,-.70),(s*.38,.55,-.05),.032,DARK*2) for s in (1,-1)]; P.tube((0,1.30,-.66),(0,1.05,-.05),.03,STEEL); [(P.wheel((s*1.0,.30,-.40),.30,.17,YEL),P.box((s*.86,.45,-.58),(.03,.05,.22),RED)) for s in (1,-1)]; [P.tube((s*.55,.85,-1.0),(s*1.5,.72,-1.35),.035,STEEL) for s in (1,-1)]; P.save('cultm')
     for s,n in ((1,'cultl'),(-1,'cultr')): P=Parts(); rows(P,*sorted((s*.02,s*W)),0); P.wheel((s*2.1,.30,-.40),.30,.17,YEL); P.box((s*1.98,.45,-.58),(.03,.05,.22),RED); P.tube((s*1.95,.30,-.40),(s*2.1,.30,-.40),.03,STEEL); P.save(n)
+def spreader(): # a short box on two wheels, beaters across the back
+    P=Parts(); G2=A([.022,.070,.030]); dk=A([.075,.052,.034])
+    P.box((0,.72,-1.65),(.98,.035,1.20),STEEL*.5,'metal'); [P.box((s*1.0,1.02,-1.65),(.03,.32,1.22),G2) for s in (1,-1)]; P.box((0,1.06,-.45),(1.0,.36,.03),G2)
+    [P.box((s*1.045,1.02,z),(.02,.33,.035),G2*.7) for s in (1,-1) for z in (-.6,-1.3,-2.0,-2.75)]; [P.box((s*1.0,1.35,-1.65),(.045,.025,1.24),G2*.7) for s in (1,-1)]
+    rng=np.random.default_rng(3); [P.box((rng.uniform(-.8,.8),1.08+rng.uniform(-.06,.10),rng.uniform(-2.6,-.65)),(rng.uniform(.12,.26),rng.uniform(.05,.11),rng.uniform(.12,.26)),dk*rng.uniform(.6,1.3),'cloth',cv2.Rodrigues(rng.uniform(-.7,.7,3))[0]) for _ in range(90)]; P.box((0,.98,-1.62),(.93,.12,1.12),dk,'cloth')
+    for y,z in ((.86,-2.92),(1.20,-2.92)):
+        P.tube((-.96,y,z),(.96,y,z),.045,STEEL)
+        for i in range(15): t=i*1.15; x=-.88+i*.126; d=A([0,np.cos(t),np.sin(t)]); [P.tube((x,y,z),A([x,y,z])+g*d*.16,.013,STEEL*.8,n=5) for g in (1,-1)]
+    [P.box((s*.99,1.03,-2.92),(.025,.36,.13),G2) for s in (1,-1)]
+    [(P.wheel((s*1.22,.42,-1.75),.42,.26,YEL),P.tube((s*.6,.42,-1.75),(s*1.2,.42,-1.75),.04,STEEL)) for s in (1,-1)]; P.box((0,.55,-1.75),(.62,.12,.06),STEEL*.5)
+    [P.tube((s*.55,.66,-.50),(0,.52,.0),.045,G2,'paint') for s in (1,-1)]; P.tube((0,.60,-.45),(0,.56,.05),.03,YEL,'paint'); P.box((0,.62,-1.6),(.05,.05,1.15),STEEL*.5); P.save('spreadm')
 def drill():
     def rows(P,x0,x1):
         c=(x0+x1)/2; h=(x1-x0)/2; P.box((c,.60,-.75),(h,.06,.06),GREEN); P.box((c,.56,-1.55),(h,.05,.05),GREEN); R=lambda a: A([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]])
@@ -94,4 +105,4 @@ def photos(): # real pictures wherever there are any, the drawn plants otherwise
 for n in sys.argv[1:] or ('sheet','photos','tools'):
     if n=='sheet': sheet()
     elif n=='photos': photos()
-    else: cultivator(); drill()
+    else: cultivator(); drill(); spreader()

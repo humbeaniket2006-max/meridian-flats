@@ -4,6 +4,8 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 
 ![Meridian Flats: the barn, cattle by the windpump, sunset, inside the barn, the yard and the pickup](docs/pictures.jpg)
 
+![New in 0.8.2: a compost spreader, and paint for the barn, house, hen house and shelter](docs/new-in-0.8.2.jpg)
+
 ![New in 0.8.1: cultivator, seed drill, sunflowers, corn, the box truck and the lit store](docs/new-in-0.8.1.jpg)
 
 ![New in 0.8.0: moose, bear and wolf, the rebuilt pickup, Walt, calves, the storekeeper and piglets](docs/new-in-0.8.jpg)
@@ -17,7 +19,7 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 | `dealer.gd`, `radio.gd` | Used machine lot, box truck, paint, three radio stations |
 | `fuel.gd` | Fuel tanks, pump, fuel can, setting vehicles upright, shop hours |
 | `speed.gd` | Speed test, started from Settings |
-| `farm.gd` | The field in four plots: cultivator, seed drill, wheat, corn, sunflower, cutting, grain tank and pipe |
+| `farm.gd` | The field in four plots: cultivator, seed drill, compost spreader, wheat, corn, sunflower, cutting, grain tank and pipe |
 | `rig.gd` | Walk, trot, canter and people's poses |
 | `hud.gd`, `icons.gd` | Key hints, touch controls, market cards, map, settings |
 | `shaders/` | Ground, grass, wheat, leaves, mountains, sky, water |
@@ -32,6 +34,7 @@ Open the folder in Godot 4.8 and press Play. PC keys: WASD, Shift, E to act (hol
     godot --headless --path . --fixed-fps 60 -- test=goods   # sacks, milk, eggs, loading, selling
     godot --headless --path . --fixed-fps 60 -- test=fuel    # pump, can, upright, shop hours
     godot --headless --path . --fixed-fps 60 -- test=field   # soil, sowing, growing, cutting
+    godot --headless --path . --fixed-fps 60 -- test=care    # compost, bank loans, painting buildings
     godot --headless --path . --fixed-fps 60 -- test=dealer  # box truck, paint, radio
     godot --headless --path . --fixed-fps 60 -- test=young   # calves, piglets, chicks, wildlife
     godot --headless --path . --fixed-fps 60 -- test=1       # physics and touch
@@ -48,7 +51,7 @@ There is no task card or route line. A game hour lasts two minutes. Cows are rea
 
 ## Wood and building
 
-Hold Tab for tools, or press 1 to 4. Fell a tree with the axe, carry or drive the logs to the saw, and nail the planks onto pieces you mark out from the building book (T). Tap E to drop what you carry, hold E to place it. The wrecking bar gives the planks back.
+Hold Tab for tools, or press 1 to 5. With the paint brush in hand the mouse wheel picks a colour. Fell a tree with the axe, carry or drive the logs to the saw, and nail the planks onto pieces you mark out from the building book (T). Tap E to drop what you carry, hold E to place it. The wrecking bar gives the planks back.
 
 ## Goods
 

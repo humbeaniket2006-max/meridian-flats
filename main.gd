@@ -54,7 +54,7 @@ func hard(o: Dictionary) -> ShaderMaterial: # one shader for every solid surface
 	if n != "": o.merge({tex = t(n + ".jpg"), nrm = t(n + "_n.jpg"), rgh = t(n + "_r.jpg"), bump = 1.3, rk = .9})
 	return sh("worn", o)
 func mats() -> void:
-	M.wood = hard({map = "wood", size = 1 / 1.6, rough = .80, dirt = .55, moss = .45, fibre = 1.0, chip = 1.0}); M.siding = hard({map = "siding", size = 1 / 1.5, rough = .62, dirt = .5}); M.roof = hard({map = "roof", size = 1 / 2.4, rough = .80, dirt = .3, moss = .8}); M.corr = hard({map = "corr", size = 1 / 1.2, rough = .42, metal = .55, dirt = .7}); M.hay = hard({map = "hay", size = 1 / 1.1, rough = .95, dirt = .0}); M.rust = hard({map = "rust", size = 1 / 2.6, rough = .60, metal = .35, dirt = .6}); M.rock = hard({map = "boulder", size = 1 / 2.2, rough = .88, dirt = .15, moss = .9})
+	M.wood = hard({map = "wood", size = 1 / 1.6, rough = .80, dirt = .55, moss = .45, fibre = 1.0, chip = 1.0}); M.siding = hard({map = "siding", brush = 1.0, size = 1 / 1.5, rough = .62, dirt = .5}); M.roof = hard({map = "roof", size = 1 / 2.4, rough = .80, dirt = .3, moss = .8}); M.corr = hard({map = "corr", size = 1 / 1.2, rough = .42, metal = .55, dirt = .7}); M.hay = hard({map = "hay", size = 1 / 1.1, rough = .95, dirt = .0}); M.rust = hard({map = "rust", size = 1 / 2.6, rough = .60, metal = .35, dirt = .6}); M.rock = hard({map = "boulder", size = 1 / 2.2, rough = .88, dirt = .15, moss = .9})
 	M.metal = hard({rough = .42, metal = .6, dirt = .4, still = 0.0}); M.paint = hard({rough = .48, dirt = .35, still = 0.0}); M.plaster = hard({rough = .92, dirt = .5}); M.brick = hard({rough = .92, dirt = .6}); M.cloth = hard({rough = .93, dirt = .1}); M.car = hard({rough = .36, metal = .05, shine = .7, dirt = .30, dust = .75, still = 0.0, rim = .15, rust = 1.0}); M.chrome = hard({rough = .16, metal = 1.0, dirt = .25, dust = .35, still = 0.0, rust = .1}); M.gel = hard({rough = .10, shine = 1.0, dirt = .1, dust = .3, still = 0.0}); M.tyre = hard({rough = .9, dirt = .75, still = 0.0})
 	M.glass = std(Color(.55, .62, .64, .42), .04, .5); M.glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; M.glass.cull_mode = BaseMaterial3D.CULL_DISABLED; M.glass.rim_enabled = true; M.glass.rim = .6; M.window = std(Color(.5, .55, .6), .24, .2); M.pane = std(Color(.42, .42, .38), .0, .7); M.pane.emission_enabled = true; M.pane.emission = Color(.80, .84, .80); M.lamp = sh("lamp", {}); M.screw = std(Color.WHITE, .4, .5); M.screw.cull_mode = BaseMaterial3D.CULL_DISABLED; M.grain = StandardMaterial3D.new(); M.grain.albedo_texture = t("straw.jpg"); M.grain.albedo_color = Color(1.0, .80, .48); M.grain.uv1_scale = Vector3(5, 5, 5); M.grain.roughness = 1.0; M.water = StandardMaterial3D.new(); M.water.albedo_color = Color(.10, .17, .19); M.water.roughness = .05; M.water.metallic_specular = .7; M.ghost = StandardMaterial3D.new(); M.ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; M.ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; M.ghost.albedo_color = Color(.4, .9, .5, .5)
 	M.bark = hard({map = "bark", rough = .92, dirt = .0, moss = .9, vc = 0.0}); M.bark.set_shader_parameter("bump", 1.6); var cut := 62.0 if phone else 130.0; M.barkf = M.bark.duplicate(); M.barkf.set_shader_parameter("cut", cut)
@@ -135,9 +135,9 @@ func fixed(s: Shape3D, x: Transform3D) -> StaticBody3D: var b := StaticBody3D.ne
 func box(v: Vector3) -> BoxShape3D: var s := BoxShape3D.new(); s.size = v; return s
 func rbody(n: String, s: Shape3D, off: Vector3, x: Transform3D, m: float, frozen := false) -> RigidBody3D:
 	var b := RigidBody3D.new(); var c := CollisionShape3D.new(); c.shape = s; c.position = off; b.add_child(c); b.add_child(inst(n)); b.mass = m; b.freeze = frozen; b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; b.transform = x; b.angular_damp = .8; add_child(b); return b
-const VERSION := "0.8.1"
+const VERSION := "0.8.2"
 func bale(p: Vector3) -> void: var b := rbody("bale", box(Vector3(.95, .42, .5)), Vector3.ZERO, Transform3D(Basis(), p), 22); bales.append(b)
-var spinning: Node3D; var earth: StaticBody3D
+var homes: Array = []; var spinning: Node3D; var earth: StaticBody3D
 func crowd(g: Mesh, xs: Array, end := 0.0, shadow := true) -> MultiMesh: # many copies, one draw call
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = g; mm.instance_count = xs.size(); for i in xs.size(): mm.set_instance_transform(i, xs[i])
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.visibility_range_end = end; if not shadow: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -161,7 +161,7 @@ func bulb(p: Vector3, e: float, r: float) -> void: # a bare bulb and the light i
 	var b := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = .05; sp.height = .11; sp.radial_segments = 10; sp.rings = 5; b.mesh = sp; var m := StandardMaterial3D.new(); m.emission_enabled = true; m.emission = Color(1, .86, .62); m.emission_energy_multiplier = 5.0; b.material_override = m; b.position = p; b.visibility_range_end = 75.0; add_child(b)
 func build() -> void:
 	for q: Array in L.put:
-		var x := Transform3D(Basis(Vector3.UP, q[4]), Vector3(q[1], q[2], q[3])); var m := inst(q[0]); m.transform = x; add_child(m)
+		var x := Transform3D(Basis(Vector3.UP, q[4]), Vector3(q[1], q[2], q[3])); var m := inst(q[0]); m.transform = x; add_child(m); if q[0] in Wood.HOUSE: homes.append([q[0], m])
 		if q[0] == "light": lampm.append(m)
 		for b: Array in q[5]: fixed(box(Vector3(b[3], b[4], b[5]) * 2.0), x * Transform3D(Basis(), Vector3(b[0], b[1], b[2])))
 		if q[0] == "barn": M.shaft = sh("shaft", {}); barn_inside(x); shafts(x)

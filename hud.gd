@@ -147,7 +147,7 @@ func _input(e: InputEvent) -> void:
 				if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: tap("fire" if main.ranch.rifle else ("radio" if main.ranch.line else "none")); return
 				var n := at(e.position); who[99] = n; tap("fire" if n == "look" and main.ranch.rifle and main.ranch.aim else n)
 			else: who.erase(99)
-		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and main.ranch.W.tool == 2 and panel == "": main.ranch.W.next(-1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and main.ranch.W.tool in [2, 4] and panel == "": main.ranch.W.next(-1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: scroll += 60.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -60.0
 		elif e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and main.ranch.rifle: tap("aim")
 	elif e is InputEventMouseMotion and ring: ringv = (ringv + e.relative).limit_length(110)
@@ -176,6 +176,7 @@ func _input(e: InputEvent) -> void:
 			KEY_2: tool_key(1)
 			KEY_3: tool_key(2)
 			KEY_4: tool_key(3)
+			KEY_5: if main.mode == "walk": tool_key(4)
 			KEY_R: tap("cruise")
 			KEY_N: if main.mode == "drive": tap("music")
 			KEY_F: tap("light" if main.mode == "drive" else "torch")
@@ -281,8 +282,9 @@ func draw_keys() -> void: # what each key does right now, listed at the lower ri
 		l.append(["R", "Cruise", main.cruise > 0]); l.append(["N", "Radio", k.S.radio > 0]); l.append(["Space", "Handbrake"])
 	else:
 		if k.W.tool == 2: l = [["Wheel", Wood.PIECE[k.W.pick].name], ["Q", "Turn"]]
+		elif k.W.tool == 4: l = [["Wheel", k.W.hue_name()]]
 		elif k.W.placing: l = [["Q", "Turn"]]
-		if main.mode == "walk" and not k.rifle: l.append(["1-4", Wood.TOOLS[k.W.tool], k.W.tool > 0])
+		if main.mode == "walk" and not k.rifle: l.append(["1-5", Wood.TOOLS[k.W.tool], k.W.tool > 0])
 		if k.rifle: l = [["LMB", "Fire, %d shells" % k.S.inv.ammo], ["RMB", "Aim"]]
 		if k.S.rifle: l.append(["G", "Rifle", k.rifle])
 		if k.night > .25 or main.torchon: l.append(["F", "Torch", main.torchon])
