@@ -19,10 +19,13 @@ func stage() -> void:
 		if show_.has(k): # gone at once, or the new machine would be born inside the old one
 			for n: Node in show_[k]: n.free()
 			show_.erase(k); continue
-		var q: Array = SALE[k]; var s: Dictionary = Vehicle.SPEC[k]; var n := Node3D.new(); n.position = R.at3(q[0].x, q[0].z); n.rotation.y = q[1]; add_child(n); var m: MeshInstance3D = main.inst(s.mesh); m.position.y = s.get("my", 0.0); n.add_child(m)
-		for w: Array in s.wheels: var g: MeshInstance3D = main.inst(s.wheel); g.position = Vector3(w[0], w[2], w[1]); g.rotation.y = 0.0 if w[0] > 0 else PI; g.scale = Vector3.ONE * s.get("ws", 1.0); n.add_child(g)
+		var q: Array = SALE[k]; var s: Dictionary = Vehicle.SPEC[k]; var n := Node3D.new(); n.position = R.at3(q[0].x, q[0].z); n.rotation.y = q[1]; add_child(n)
+		if s.mesh.begins_with("o-"): main.skin(s.mesh.substr(2))
+		var m: MeshInstance3D = main.inst(s.mesh); m.position.y = s.get("my", 0.0); n.add_child(m)
+		for w: Array in s.wheels: var g: MeshInstance3D = main.inst(w[6] if w.size() > 6 else s.wheel); g.position = Vector3(w[0], w[2], w[1]); g.rotation.y = 0.0 if w[0] > 0 else PI; g.scale = Vector3.ONE * s.get("ws", 1.0); n.add_child(g)
 		if k == "boxtruck": door(n)
-		lettering(n, R.usd(q[2]), Vector3(0, 1.68, 3.0) if k == "boxtruck" else Vector3(0, 1.16, .52), .30 if k == "boxtruck" else .16); var z := 0.0; for b: Array in s.boxes: z = maxf(z, absf(b[1].z) + b[0].z * .5)
+		else: R.W.part(n, R.W.boxes([[Vector3(.56, .20, .012), Vector3(0, 1.07, .945)]], Color(.86, .84, .78)), main.M.paint)
+		lettering(n, R.usd(q[2]), Vector3(0, 1.68, 3.0) if k == "boxtruck" else Vector3(0, 1.07, .93), .30 if k == "boxtruck" else .16); var z := 0.0; for b: Array in s.boxes: z = maxf(z, absf(b[1].z) + b[0].z * .5)
 		show_[k] = [n, main.fixed(main.box(Vector3(absf(s.wheels[0][0]) * 2 + .3, 2.0, z * 2)), n.transform * Transform3D(Basis(), Vector3(0, 1.0, 0)))]
 func own(k: String) -> void: var q: Array = SALE[k]; R.S.own.append(k); stage(); equip(main.add_vehicle(k, q[0].x, q[0].z, q[1])); R.S.did[k] = 1
 func door(p: Node3D) -> Node3D: # roll-up slats, hung from the top so that they shrink upwards
