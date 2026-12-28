@@ -37,7 +37,7 @@ An original 3D open-world US ranch simulator, inspired by the ranch-sim genre. I
 | Animal health, two-key milking (0.8.2) | `hp()`, `ail()`, `treat()` and `stroke()` in `ranch.gd`. Health only moves in the open ranch. Below .4 an animal is poorly and gives nothing; care or a $35 tonic brings it back; nothing dies. A tap on E sits you down, A and D in turn milk, holding E is the slow way |
 | Compost, loans, building paint (0.8.2) | Compost: `spreader` in `farm.gd`; soil cells go from .5 to .6 in blue, `S.rich` holds how much of each plot is fed (full: 15% more grain), the cultivator uses it up. Loans: `borrow()` and `instalment()` in `ranch.gd`, $2,000 each, $110 a day, five at a time. Paint: tool 5 in `wood.gd`, `coat` in `shaders/worn.gdshader` (w 2 all wood, 3 boards that were red), `S.coat` for buildings, `hue` on plank pieces |
 | Box truck, lot, paint, radio (0.8.1) | `dealer.gd`, `radio.gd`, `src/boxtruck.py`, `src/radio.py`. N turns the radio |
-| Cat | Still the older sculpted model |
+| Breeding males, lambs, kids, foal, fox, turkeys, cat, five townspeople (0.8.3) | New painted models, in the game. `SIRE` in `ranch.gd`: a bull or boar brings young 1.8 times as fast, a boar works with one sow, ewes and nannies have young only with a ram or billy (every 72 hours). Lambs and kids are the ewe and nanny kinds with weight from -1 up to 0. The bull rides in the stock trailer (`BIG`). The foal is born on day 4 and stays in the stable (`foal()`). Townspeople stand in `TOWN` and speak from `TALK`. The shop still uses the old small icons |
 
 Never checked on real hardware: frame rate, sound, mouse feel, and how the automatic graphics level behaves. The owner has not reported trying any PC build yet.
 

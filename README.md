@@ -4,6 +4,8 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 
 ![Meridian Flats: the barn, cattle by the windpump, sunset, inside the barn, the yard and the pickup](docs/pictures.jpg)
 
+![New in 0.8.3: bull and boars, ram, billy, lamb and kids, foal, fox, barn cat, wild turkey and people in town](docs/new-in-0.8.3.jpg)
+
 ![New in 0.8.2: a compost spreader, and paint for the barn, house, hen house and shelter](docs/new-in-0.8.2.jpg)
 
 ![New in 0.8.1: cultivator, seed drill, sunflowers, corn, the box truck and the lit store](docs/new-in-0.8.1.jpg)
@@ -38,6 +40,7 @@ Open the folder in Godot 4.8 and press Play. PC keys: WASD, Shift, E to act (hol
     godot --headless --path . --fixed-fps 60 -- test=keys    # every keyboard shortcut
     godot --headless --path . --fixed-fps 60 -- test=dealer  # box truck, paint, radio
     godot --headless --path . --fixed-fps 60 -- test=young   # calves, piglets, chicks, wildlife
+    godot --headless --path . --fixed-fps 60 -- test=kin     # bull, boar, ram, billy, lambs, kids, foal, townspeople
     godot --headless --path . --fixed-fps 60 -- test=1       # physics and touch
     godot --headless --path . --fixed-fps 60 -- test=save    # then test=load: restart check
     godot --headless --path . -- bake                        # after changing the heights

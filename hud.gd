@@ -421,7 +421,7 @@ func draw_ring() -> void: # hold Tab, move the mouse toward a tool, let go
 func draw_needs() -> void: # name, health, food and water over the animal in front of you
 	var q: Dictionary = main.ranch.looked(); if q.is_empty(): return
 	var n: Dictionary = main.ranch.needs(q); if n.is_empty(): return
-	var cam: Camera3D = main.cam; var w: Vector3 = q.r.global_position + Vector3(0, {"cow": 1.75, "pig": 1.05, "hen": .62, "rooster": .72, "sheep": 1.2, "goat": 1.25}.get(q.get("kind", "cow"), 1.2), 0); if cam.is_position_behind(w): return
+	var cam: Camera3D = main.cam; var w: Vector3 = q.r.global_position + Vector3(0, {"cow": 1.75, "pig": 1.05, "hen": .62, "rooster": .72, "sheep": 1.2, "goat": 1.25, "bull": 1.95, "boar": 1.15, "ram": 1.35, "billy": 1.4}.get(q.get("kind", "cow"), 1.2), 0); if cam.is_position_behind(w): return
 	var s := cam.unproject_position(w); s = Vector2(clampf(s.x, 230, VS.x - 230), clampf(s.y, 190, VS.y * .56)); var t: String = n.name + (",  " + n.note if n.note != "" else ""); var tw := f7.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x; draw_string_outline(f7, s + Vector2(-tw / 2, -10), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, Color(0, 0, 0, .6)); draw_string(f7, s + Vector2(-tw / 2, -10), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, GOLD if "ready" in n.note else INK)
 	for i in 3: var v: float = clampf([main.ranch.hp(q), n.food, n.water][i], 0, 1); var r := Rect2(s.x - 94 + i * 64, s.y, 60, 7); draw_rect(r.grow(1.5), Color(0, 0, 0, .55)); draw_rect(Rect2(r.position, Vector2(60 * v, 7)), RED if v < .25 else [Color(.96, .62, .56), Color(.42, .80, .30), Color(.30, .66, .95)][i])
 func draw_map() -> void:
