@@ -11,7 +11,7 @@ func _ready() -> void:
 		if m.args.get("test", "") == "load": await back()
 		if m.args.get("test", "") == "new": # title screen: new game twice wipes and restarts, then start works
 			if second: ok("New game starts clean", m.ranch.started and m.ranch.S.chapter == 0 and m.ranch.S.money == 6500.0 and m.ranch.cows.size() == 12, "chapter %d" % m.ranch.S.chapter)
-			else: second = true; m.ranch.started = false; m.ranch.S.chapter = 5; m.ranch.S.money = 1.0; await step(3); m.hud.layout(); ok("Title offers both", m.hud.B.has("begin") and m.hud.B.has("fresh")); m.hud.tap("begin"); ok("Continue starts the ranch", m.ranch.started and m.ranch.line.size() == 2); m.ranch.started = false; m.hud.tap("fresh"); ok("New game asks twice", m.hud.sure); m.hud.tap("fresh"); await get_tree().create_timer(9).timeout
+			else: second = true; m.ranch.started = false; m.ranch.S.chapter = 5; m.ranch.S.money = 1.0; await step(3); m.hud.layout(); ok("Title offers both", m.hud.B.has("begin") and m.hud.B.has("fresh")); m.hud.tap("begin"); ok("Continue starts the ranch", m.ranch.started and m.ranch.line.size() == 2); m.ranch.started = false; m.hud.tap("fresh"); ok("New game asks twice", m.hud.sure); m.hud.tap("fresh"); if is_inside_tree(): await get_tree().create_timer(9).timeout
 		if m.args.get("test", "") == "save": await keep_()
 		if m.args.get("test", "") == "open": await open_()
 		if m.args.get("test", "") == "wood": await wood_()
@@ -25,7 +25,7 @@ func _ready() -> void:
 		if m.args.get("test", "") == "dealer": await dealer_()
 		if m.args.get("test", "") == "fuel": await fuel_()
 		if m.args.get("test", "") == "prof": await prof()
-	get_tree().quit()
+	if is_inside_tree(): get_tree().quit()
 func step(n: int) -> void: # undrawn while playing: the software renderer is slow; needs --fixed-fps
 	RenderingServer.render_loop_enabled = m.args.has("live"); get_tree().root.disable_3d = not m.args.has("live") # the switch alone still draws here, so the 3D view is turned off as well
 	for i in n: await get_tree().physics_frame
