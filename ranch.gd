@@ -103,6 +103,13 @@ func show_props(dt: float, act: Dictionary) -> void: # everything here is only f
 		if tg: tg.material_overlay = outline
 func signs() -> void:
 	for q: Array in [["ARROYO & PELL GENERAL", Vector3(170, h(170, -120) + 5.42, -113.78), 1.5, Color(.95, .92, .82)], ["BLUESTEM CAFÉ", Vector3(197, h(197, -119) + 3.75, -115.36), .72, Color(.95, .92, .82)]]: var l := Label3D.new(); l.text = q[0]; l.font = load("res://fonts/b7.woff2"); l.font_size = 128; l.pixel_size = q[2] / 128.0; l.position = q[1]; l.modulate = q[3]; l.outline_size = 10; l.shaded = true; add_child(l)
+	var at := Vector3(197, -.496, -119); chalk("BREAKFAST\nTwo eggs, bacon\nPancake stack\nBiscuit and gravy\nToast and jam\nCoffee, refilled", "\n6\n5\n5\n2\n1", Transform3D(Basis(), at + Vector3(.62, 2.42, -3.340)), .84, .085)
+	chalk("DINNER\nBurger and fries\nBeef chili\nGrilled cheese\nCherry pie\nMilkshake", "\n8\n6\n5\n4\n4", Transform3D(Basis(), at + Vector3(1.62, 2.42, -3.340)), .84, .085)
+	var b := Basis(Vector3.UP, .25); chalk("TODAY\nCherry pie\nLocal milk\nand cheese\nOpen 7 to 9", "", Transform3D(b * Basis(Vector3.RIGHT, -.217), at + Vector3(-.75, .5, 6.05) + b * Vector3(0, .57, .148)), .36, .078)
+func chalk(l: String, r: String, x: Transform3D, w: float, line: float) -> void: # chalk writing on a board: names on the left, prices on the right
+	for i in 2:
+		if [l, r][i] == "": continue
+		var t := Label3D.new(); t.text = [l, r][i]; t.font = load("res://fonts/b6.woff2"); t.font_size = 64; t.pixel_size = line / 78.0; t.outline_size = 0; t.modulate = Color(.86, .85, .78); t.shaded = true; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if r == "" else [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_RIGHT][i]; t.transform = x * Transform3D(Basis(), Vector3(0.0 if r == "" else w * (.5 if i else -.5), 0, 0)); t.visibility_range_end = 25.0; add_child(t)
 func fresh() -> void:
 	for i in 9: add_cow({x = 40 + (i % 3) * 7 + rf(-2, 2), z = 50 + (i / 3) * 8 + rf(-2, 2), v = [0, 1, 0, 2, 1, 0, 2, 1, 0][i]})
 	for i in 3: add_cow({x = 206 + i * 5.0, z = 92 + i * 7.0, v = i % 3, s = true})

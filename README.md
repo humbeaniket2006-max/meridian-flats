@@ -10,6 +10,10 @@ The Bluestem Café is a place you can walk into, open or lit up at night. Window
 
 ![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
 
+New in 0.8.4: diner furniture, food and a jukebox in the café, and a new quad bike.
+
+![Counter, jukebox, booths and Dale behind the counter](docs/new-diner.jpg)
+
 The ranch house is open too: living room, kitchen and a bedroom you can sleep in. Outside there is a vegetable garden, a well, beehives and a campfire.
 
 ![Living room, kitchen, bedroom and garden](docs/new-house.jpg)

@@ -136,7 +136,7 @@ func fixed(s: Shape3D, x: Transform3D) -> StaticBody3D: var b := StaticBody3D.ne
 func box(v: Vector3) -> BoxShape3D: var s := BoxShape3D.new(); s.size = v; return s
 func rbody(n: String, s: Shape3D, off: Vector3, x: Transform3D, m: float, frozen := false) -> RigidBody3D:
 	var b := RigidBody3D.new(); var c := CollisionShape3D.new(); c.shape = s; c.position = off; b.add_child(c); b.add_child(inst(n)); b.mass = m; b.freeze = frozen; b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; b.transform = x; b.angular_damp = .8; add_child(b); return b
-const VERSION := "0.8.3"
+const VERSION := "0.8.4"
 func bale(p: Vector3) -> void: var b := rbody("bale", box(Vector3(.95, .42, .5)), Vector3.ZERO, Transform3D(Basis(), p), 22); bales.append(b)
 var homes: Array = []; var rooms: Array = []; var spinning: Node3D; var earth: StaticBody3D
 func crowd(g: Mesh, xs: Array, end := 0.0, shadow := true) -> MultiMesh: # many copies, one draw call
@@ -160,7 +160,7 @@ func barn_inside(x: Transform3D) -> void: # drawn only when near; the stall divi
 func bulb(p: Vector3, e: float, r: float) -> void: # a bare bulb and the light it gives, both gone from far away
 	var l := OmniLight3D.new(); l.position = p - Vector3(0, .15, 0); l.omni_range = r; l.omni_attenuation = 1.1; l.light_energy = e; l.light_color = Color(1, .84, .60); l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; l.light_volumetric_fog_energy = .2; add_child(l)
 	var b := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = .05; sp.height = .11; sp.radial_segments = 10; sp.rings = 5; b.mesh = sp; var m := StandardMaterial3D.new(); m.emission_enabled = true; m.emission = Color(1, .86, .62); m.emission_energy_multiplier = 5.0; b.material_override = m; b.position = p; b.visibility_range_end = 75.0; add_child(b)
-const THING := {well = [.9, .0], stove = [.35, .1], fridge = [.3, .0], sink = [.45, .0], table = [.55, .0], chair = [.55, .0], bed = [.9, .0], sofa = [.5, .0], woodstove = [.55, .3], dresser = [.5, .0], lamp = [.5, .2], hive = [.6, .0], extractor = [.28, .7], grinder = [.28, .7], cooler = [.5, .0], campfire = [.95, .0], scarecrow = [.95, .0], barrow = [.5, .3], hopper = [.4, .6], canopy = [.95, .0], sedan = [.28, .15], wagon = [.28, .15], farmtruck = [.36, .1], quad = [.45, .0]} # painted objects: how rough, how metallic
+const THING := {well = [.9, .0], stove = [.35, .1], fridge = [.3, .0], sink = [.45, .0], table = [.55, .0], chair = [.55, .0], bed = [.9, .0], sofa = [.5, .0], woodstove = [.55, .3], dresser = [.5, .0], lamp = [.5, .2], hive = [.6, .0], extractor = [.28, .7], grinder = [.28, .7], cooler = [.5, .0], campfire = [.95, .0], scarecrow = [.95, .0], barrow = [.5, .3], hopper = [.4, .6], canopy = [.95, .0], sedan = [.28, .15], wagon = [.28, .15], farmtruck = [.36, .1], quad = [.45, .0], stool = [.30, .25], coffeemachine = [.35, .3], till = [.55, .1], piecase = [.30, .1], griddle = [.40, .2], dinerfridge = [.30, .0], dinertable = [.35, .0], dinerchair = [.35, .1], booth = [.40, .0], jukebox = [.35, .0], mug = [.25, .0], burger = [.70, .0], breakfast = [.60, .0], pie = [.75, .0], cakestand = [.20, .0], shake = [.25, .0], napkins = [.50, .1], sauces = [.35, .0], flowers = [.50, .0], pendant = [.30, .0], sinkunit = [.35, .3], crate = [.85, .0], hatstand = [.80, .0], chalkboard = [.80, .0]} # painted objects: how rough, how metallic
 func skin(n: String) -> String: # the picture for a painted object, made the first time it is needed; gives back its model name
 	var k := "o-" + n
 	if not M.has(k):
@@ -169,10 +169,10 @@ func skin(n: String) -> String: # the picture for a painted object, made the fir
 	return k
 func thing(n: String, x: Transform3D) -> MeshInstance3D: # one of the painted objects, set down in the world
 	var k := skin(n)
-	var o := inst(k); o.transform = x; o.visibility_range_end = 260.0 if n in ["sedan", "wagon", "farmtruck", "well"] else 110.0; add_child(o); return o
+	var o := inst(k); o.transform = x; o.visibility_range_end = 260.0 if n in ["sedan", "wagon", "farmtruck", "well"] else (110.0 if o.mesh.get_aabb().size.y > .6 else 40.0); add_child(o); return o
 func build() -> void:
 	for q: Array in L.set:
-		var x := Transform3D(Basis(Vector3.UP, q[3]).scaled(Vector3.ONE * q[4]), Vector3(q[1], height(q[1], q[2]) - .02 if q.size() < 7 else q[6], q[2])); var o := thing(q[0], x); if q.size() > 6: rooms.append([o, Vector3(9, 9, 9)])
+		var x := Transform3D(Basis(Vector3.UP, q[3]).scaled(Vector3.ONE * q[4]), Vector3(q[1], height(q[1], q[2]) - .02 if q.size() < 7 else q[6], q[2])); var o := thing(q[0], x); if q.size() == 7: rooms.append([o, Vector3(9, 9, 9)]) # an eighth word means it stands outside
 		if q[5].size(): fixed(box(Vector3(q[5][0], q[5][1], q[5][2]) * 2.0), Transform3D(Basis(Vector3.UP, q[3]), x.origin + Vector3(0, q[5][1], 0)))
 	for q: Array in L.put:
 		var x := Transform3D(Basis(Vector3.UP, q[4]), Vector3(q[1], q[2], q[3])); var m := inst(q[0]); m.transform = x; add_child(m); if q[0] in Wood.HOUSE: homes.append([q[0], m])
@@ -180,7 +180,7 @@ func build() -> void:
 		for b: Array in q[5]: fixed(box(Vector3(b[3], b[4], b[5]) * 2.0), x * Transform3D(Basis(Vector3.RIGHT, b[6] if b.size() > 6 else 0.0), Vector3(b[0], b[1], b[2]))) # a seventh number tilts it into a ramp
 		if q[0] == "barn": M.shaft = sh("shaft", {}); barn_inside(x); shafts(x)
 		if q[0] == "store": for v: Vector3 in [Vector3(-3.6, 2.75, -2.6), Vector3(3.4, 2.75, 0), Vector3(-1.2, 2.75, 3.6)]: bulb(x * v, 2.2, 7.5)
-		if q[0] == "cafe": for v: Vector3 in [Vector3(-2.4, 2.56, -.75), Vector3(-.4, 2.56, -.75), Vector3(1.6, 2.56, -.75), Vector3(-1.95, 2.56, 2.05), Vector3(3.2, 2.56, 1.7)]: bulb(x * v, .95, 5.0)
+		if q[0] == "cafe": for v: Vector3 in [Vector3(-2.4, 2.56, -.75), Vector3(-.4, 2.56, -.75), Vector3(1.6, 2.56, -.75), Vector3(-2.6, 2.56, 2.55), Vector3(3.2, 2.56, 1.7)]: bulb(x * v, .95, 5.0)
 		if q[0] == "house": rooms.append([m, Vector3(3.92, 4.67, 3.23)]); for v: Vector3 in [Vector3(-2, 3.02, 1.75), Vector3(1.55, 3.02, 1.7), Vector3(1.7, 3.02, -2.6), Vector3(-2.2, 3.02, -2.8)]: bulb(x * v, 1.0, 5.0)
 		if q[0] == "cafe": bulb(x * Vector3(-1.2, 3.0, 5.0), 1.1, 5.5); lampm.append(m); rooms.append([m, Vector3(4.42, 3.42, 3.2)])
 		if q[0] == "store": rooms.append([m, Vector3(7.95, 5.95, 4.3)])
