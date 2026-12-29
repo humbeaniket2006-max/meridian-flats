@@ -168,7 +168,7 @@ const THING := {well = [.9, .0], stove = [.35, .1], fridge = [.3, .0], sink = [.
 func skin(n: String) -> String: # the picture for a painted object, made the first time it is needed; gives back its model name
 	var k := "o-" + n
 	if not M.has(k):
-		if n.begins_with("veg"): var v := StandardMaterial3D.new(); v.albedo_texture = t("veg.png"); v.albedo_color = Color(.90, .93, .80); v.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; v.alpha_scissor_threshold = .45; v.cull_mode = BaseMaterial3D.CULL_DISABLED; v.vertex_color_use_as_albedo = false; v.roughness = .75; M["veg"] = v; M[k] = v
+		if n.begins_with("veg"): var v := ShaderMaterial.new(); v.shader = load("res://shaders/veg.gdshader"); v.set_shader_parameter("tex", t("veg.png")); M["veg"] = v; M[k] = v
 		elif THING.has(n): M[k] = hard({tex = t(k + ".jpg"), rough = THING[n][0], metal = THING[n][1], dirt = .12, still = 0.0, shine = .5 if n in ["sedan", "wagon", "farmtruck"] else 0.0, tint = Vector3(.82, .81, .78)})
 	return k
 func thing(n: String, x: Transform3D) -> MeshInstance3D: # one of the painted objects, set down in the world
