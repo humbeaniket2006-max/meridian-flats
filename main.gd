@@ -29,6 +29,7 @@ func _ready() -> void:
 	if not args.has("test") and not args.has("shot") and first_start(): return
 	if args.has("shot") or args.has("test"): RenderingServer.render_loop_enabled = false
 	tier = 0 if phone else 1
+	if web: Engine.max_physics_steps_per_frame = 4 # a slow computer runs the ranch a little slower instead of falling further behind
 	var cf := ConfigFile.new()
 	if cf.load("user://set.cfg") == OK and not args.has("shot"): tier = cf.get_value("g", "tier", tier); auto = cf.get_value("g", "auto", true)
 	hts = FileAccess.get_file_as_bytes("res://data/heights.bin").to_float32_array(); maskimg = t("dirtmask.png").get_image()
@@ -636,7 +637,7 @@ func pace(ms: float) -> void: # called once a second. First it changes how many 
 	if absf(w.scaling_3d_scale - res) > .005: w.scaling_3d_scale = res
 func apply() -> void:
 	tier = clampi(tier, 0, 2 if phone else 4)
-	var v := get_viewport(); var w := get_window(); cap = [0.72, .85, 1.0][tier] if phone else [.70, .85, 1.0, 1.0, 1.0][tier]; res = cap; top = cap; RenderingServer.viewport_set_measure_render_time(w.get_viewport_rid(), true); w.scaling_3d_scale = res; w.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL if OS.get_name() == "macOS" and "apple" in RenderingServer.get_video_adapter_name().to_lower() else (Viewport.SCALING_3D_MODE_BILINEAR if phone else Viewport.SCALING_3D_MODE_FSR); w.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][tier] if phone else [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_8X][tier]; w.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if phone and tier == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	var v := get_viewport(); var w := get_window(); cap = [0.72, .85, 1.0][tier] if phone else [.70, .85, 1.0, 1.0, 1.0][tier]; res = cap; top = cap; RenderingServer.viewport_set_measure_render_time(w.get_viewport_rid(), not web); w.scaling_3d_scale = res; w.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL if OS.get_name() == "macOS" and "apple" in RenderingServer.get_video_adapter_name().to_lower() else (Viewport.SCALING_3D_MODE_BILINEAR if phone else Viewport.SCALING_3D_MODE_FSR); w.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][tier] if phone else [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_8X][tier]; w.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if phone and tier == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	twigs(0.0 if pocket else ([10.0, 18.0, 28.0][tier] if phone else [12.0, 20.0, 30.0, 38.0, 50.0][tier]))
 	for g in grass: g[0].visible_instance_count = int(g[2] * ([.0 if pocket else .3, .3 if phone else .25, .6, 1.0, 1.0][tier] if g[3] else ([.45, .75, 1.0][tier] if phone else [.35, .55, .75, 1.0, 1.0][tier])))
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if phone and tier < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = [45.0, 70.0, 110.0][tier] if phone else [80.0, 120.0, 180.0, 260.0, 380.0][tier]

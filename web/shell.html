@@ -40,6 +40,20 @@ window.fetch = function (url, o) {
 	return Promise.resolve(new Response(joined.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': p.type } }));
 };
 </script>
+<script>
+// Each frame the engine asks the graphics card two things it was told moments before, and waits for the answer. Remembering them here saves that wait.
+const getContext = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function (kind, o) {
+	const g = getContext.call(this, kind, o); if (!g || kind !== 'webgl2' || g.kept) return g;
+	const P = WebGL2RenderingContext.prototype; let cut = false, to = null; g.kept = true;
+	g.enable = (c) => { if (c === g.SCISSOR_TEST) cut = true; P.enable.call(g, c); };
+	g.disable = (c) => { if (c === g.SCISSOR_TEST) cut = false; P.disable.call(g, c); };
+	g.bindFramebuffer = (t, f) => { if (t !== g.READ_FRAMEBUFFER) to = f; P.bindFramebuffer.call(g, t, f); };
+	g.deleteFramebuffer = (f) => { if (f === to) to = null; P.deleteFramebuffer.call(g, f); };
+	g.getParameter = (q) => q === g.SCISSOR_TEST ? cut : q === g.DRAW_FRAMEBUFFER_BINDING ? to : P.getParameter.call(g, q);
+	return g;
+};
+</script>
 <script src="$GODOT_URL"></script>
 <script>
 const setup = $GODOT_CONFIG; /*TEST*/
