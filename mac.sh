@@ -22,8 +22,8 @@ pkill -f "Contents/MacOS/Meridian Flats"; sleep 3
 "$X" $first > out/again.txt 2>&1 & for i in $(seq 40); do sleep 3; grep -q "^first picture" out/again.txt && break; done; say notice "Second start: $(grep '^first picture' out/again.txt || echo no picture)"; pkill -f "Contents/MacOS/Meridian Flats"; sleep 3
 # 2. pictures from set viewpoints, drawn by the Mac
 for way in "${first// /,}" ${WAYS}; do
-	rm -f /tmp/s/*; run 600 "$X" $(echo $way | tr , ' ') --resolution ${SIZE:-1280x720} --fixed-fps 60 --disable-vsync --audio-driver Dummy -- shot=V tier=${TIER:-2} only=${VIEWS:-yard,barn,herd,foal,cafe,woods} > out/pictures$way.txt 2>&1; c=$?; n=$(ls /tmp/s/*.jpg 2>/dev/null | wc -l | tr -d ' '); mkdir -p "out/p$way"; cp /tmp/s/*.jpg "out/p$way/" 2>/dev/null
-	want=$(echo ${VIEWS:-yard,barn,herd,foal,cafe,woods} | tr , "\n" | wc -l | tr -d " "); if [ "$n" -ge $want ]; then say notice "$way $n pictures drawn. $(grep -m1 '^mist' out/pictures$way.txt) $(grep '^shot' out/pictures$way.txt | awk '{print $2, $3 "ms"}' | tr '\n' ' ')"; else say ${fake:-error} "$way Only $n of $want pictures, code $c. $(crash out/pictures$way.txt)"; [ -n "$fake" ] || bad=1; fi
+	rm -f /tmp/s/*; run 900 "$X" $(echo $way | tr , ' ') --resolution ${SIZE:-1280x720} --fixed-fps 60 --disable-vsync --audio-driver Dummy -- shot=V tier=${TIER:-2} only=${VIEWS:-yard,barn,herd,cafe,woods,meadow,bcoop,bhouse,bstore,bstable} > out/pictures$way.txt 2>&1; c=$?; n=$(ls /tmp/s/*.jpg 2>/dev/null | wc -l | tr -d ' '); mkdir -p "out/p$way"; cp /tmp/s/*.jpg "out/p$way/" 2>/dev/null
+	want=$(echo ${VIEWS:-yard,barn,herd,cafe,woods,meadow,bcoop,bhouse,bstore,bstable} | tr , "\n" | wc -l | tr -d " "); if [ "$n" -ge $want ]; then say notice "$way $n pictures drawn. $(grep -m1 '^mist' out/pictures$way.txt) $(grep '^shot' out/pictures$way.txt | awk '{print $2, $3 "ms"}' | tr '\n' ' ')"; else say ${fake:-error} "$way Only $n of $want pictures, code $c. $(crash out/pictures$way.txt)"; [ -n "$fake" ] || bad=1; fi
 done
 # 3. the same physics as on the other machine
 GAME="$X" ./check.sh 1 story kin || bad=1; cp check-*.txt out/ 2>/dev/null

@@ -70,7 +70,11 @@ func mesh(n: String) -> Mesh:
 		for i in g.get_surface_count(): g.surface_set_material(i, M.get(g.surface_get_material(i).resource_name + ("f" if n in ["oakf", "elmf", "cottonf", "firf", "fir2f"] else ""), M.paint))
 		meshes[n] = g; s.free()
 	return meshes[n]
-func inst(n: String) -> MeshInstance3D: var m := MeshInstance3D.new(); m.mesh = mesh(n); return m
+const TRIM := ["house", "barn", "coop", "shelter", "hoghut", "store"] # buildings with a second model of corner boards, gutters and tools; see src/trim.py
+func inst(n: String) -> MeshInstance3D:
+	var m := MeshInstance3D.new(); m.mesh = mesh(n)
+	if n in TRIM: var q := MeshInstance3D.new(); q.mesh = mesh("trim-" + n); q.visibility_range_end = 90.0 if phone else 160.0; m.add_child(q)
+	return m
 func sky() -> void:
 	var s := Sky.new(); s.sky_material = sh("sky", {pano = t("sky.hdr"), dusk = t("dusk.hdr"), gain = 0.92}); s.radiance_size = Sky.RADIANCE_SIZE_128 if phone else Sky.RADIANCE_SIZE_256; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env = Environment.new(); env.background_mode = Environment.BG_SKY; env.sky = s; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_sky_contribution = 1.0; env.ambient_light_energy = 0.75; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
