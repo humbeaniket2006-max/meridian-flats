@@ -50,5 +50,7 @@ def smoker(): # the can in front, the bellows behind it
         for i in range(6): f0,f1=i/6,(i+1)/6; yy=lambda f: y+sg*(-.008 if round(f*6)%2 else 0); zz=lambda f: (z0-.006)*(1-f)+(back(y)+.002)*f; quad('cloth',[(-.048,yy(f0),zz(f0)),(.048,yy(f0),zz(f0)),(.048,yy(f1),zz(f1)),(-.048,yy(f1),zz(f1))],(0,sg,0),[[0,f0],[1,f0],[1,f1],[0,f1]],A(HIDE)*(1.0 if i%2 else .72))
     for x in (-.044,.044): [cyl((x,y,z0+.006),(x,y,z0+.0085),.0032,BRASS,'steel',k=8) for y in (.020,.062,.105,.148,.190)]
     cyl((0,.034,z0+.004),(0,.034,-r+.004),.009,TIN,'steel',k=14); tube([(0,.150,z0+.008),(0,.168,z0+.020),(0,.176,z0+.014)],.003,IRON,k=8)
-for n in (sys.argv[1:] or ['stuffer','smoker']):
+def wellin(): # the inside of the well: a dark shaft and the water in it, which also closes the pinholes in the scanned stones
+    lathe([(.845,.02),(.850,.30),(.845,.60),(.80,.80)],(.055,.050,.045),'metal',k=40); lathe([(.585,.80),(.585,.55),(.585,.16)][::-1],(.13,.12,.105),'metal',k=40); lathe([(.0001,.34),(.60,.34)][::-1],(.02,.035,.035),'gel',k=40)
+for n in (sys.argv[1:] or ['stuffer','smoker','wellin']):
     build.M.clear(); globals()[n](); ps=parts(); lo=min(q['pos'][:,1].min() for q in ps); [q.update(pos=q['pos']-A([0,lo,0])) for q in ps]; glb.shade(ps,rays=64,reach=.12,floor=True); glb.write('o-'+n,ps); P=np.concatenate([q['pos'] for q in ps]); print(n,np.ptp(P,axis=0).round(3),'lowest',P[:,1].min().round(3))

@@ -162,7 +162,7 @@ func _input(e: InputEvent) -> void:
 			KEY_G: main.ranch.draw_rifle()
 			KEY_Q:
 				if main.ranch.W.tool == 2 or main.ranch.W.placing: main.ranch.W.turn += 1
-				else: tap("turn" if main.ranch.ghost else "aim")
+				elif main.ranch.ghost or not main.ranch.garden.other(): tap("turn" if main.ranch.ghost else "aim")
 			KEY_X: tap("cancel")
 			KEY_V: main.ranch.noise()
 			KEY_M: panel = "" if panel == "map" else "map"

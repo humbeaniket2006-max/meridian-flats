@@ -8,6 +8,7 @@ const LONG := 1.7 # logs and planks: as long as fits flat in the pickup
 const ITEM := {log = {m = 50.0, size = Vector3(.34, .34, LONG), name = "log"}, planks = {m = 20.0, size = Vector3(.44, .15, LONG), name = "planks"}, # o: how far the model's origin lies below the middle
 	feed = {m = 23.0, size = Vector3(.40, .22, .66), name = "feed sack", mesh = "o-feedsack", o = 0.0}, milk = {m = 26.0, size = Vector3(.36, .67, .36), name = "can of milk", mesh = "o-milkcan", o = .335}, goatmilk = {m = 26.0, size = Vector3(.36, .67, .36), name = "can of goat milk", mesh = "o-milkcan", o = .335},
 	eggs = {m = 3.0, size = Vector3(.40, .24, .30), name = "eggs", mesh = "basket", o = .12}, crate = {m = 14.0, size = Vector3(.5, .3, .36), name = "box of cheese", mesh = "crate", o = 0.0},
+	bucket = {m = 4.0, size = Vector3(.32, .28, .32), name = "bucket", mesh = "o-bucket", o = .14}, veg = {m = 11.0, size = Vector3(.58, .40, .44), name = "crate of vegetables", mesh = "o-crate", o = .20},
 	fuel = {m = 18.0, size = Vector3(.34, .46, .20), name = "fuel can"}}
 const PIECE := {
 	base = {name = "Foundation", n = 6}, wall = {name = "Wall", n = 5, edge = 1}, door = {name = "Doorway", n = 4, edge = 1}, window = {name = "Window wall", n = 4, edge = 1},
@@ -56,11 +57,14 @@ func item(k: String, x: Transform3D, n := 6) -> RigidBody3D:
 		for d: float in [-1.0, 1.0]: var e := CylinderMesh.new(); e.top_radius = .172; e.bottom_radius = .172; e.height = .012; e.radial_segments = 12; e.rings = 0; part(m, e, main.M.endgrain, Vector3(0, d * (LONG / 2 - .002), 0)).scale = Vector3(1, 1, 1) * (1.0 if d < 0 else .90)
 	b.mass = ITEM[k].m; b.angular_damp = 3.0 if k == "log" else 1.2; b.collision_mask = 3; b.linear_damp = .05; b.set_meta("kind", k); b.set_meta("n", n); b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC; b.transform = x; var pm := PhysicsMaterial.new(); pm.friction = .85; b.physics_material_override = pm; add_child(b); props.append(b)
 	if k == "fuel": part(m, boxes([[Vector3(.045, .10, .045), Vector3(.12, .175, 0), Basis(Vector3.BACK, -.35)]], Color(.08, .08, .08)), main.M.paint)
-	if k in ["eggs", "fuel"]: count(b, mini(n, Fuel.CAN) if k == "fuel" else n)
+	if k in ["eggs", "fuel", "bucket"]: count(b, mini(n, Fuel.CAN) if k == "fuel" else n)
 	return b
 func count(b: RigidBody3D, n: int) -> void: # planks left in a bundle, eggs in a basket
 	b.set_meta("n", n)
 	if b.get_meta("kind") == "fuel": b.mass = 4.0 + n * 2.8 # an empty can is still a can
+	elif b.get_meta("kind") == "bucket": # stays when empty; the water stands higher the fuller it is
+		b.mass = 3.0 + n * 4.0; var w: MeshInstance3D = b.get_node_or_null("water"); if not w: w = R.white(b, .118, .004, Vector3.ZERO); w.name = "water"; w.material_override = main.std(Color(.10, .16, .17), .05, .3)
+		w.visible = n > 0; w.position = Vector3(0, -.06 + n * .045, 0); w.scale = Vector3(1.0 + n * .04, 1, 1.0 + n * .04)
 	elif n <= 0: gone(b)
 	elif b.get_meta("kind") == "eggs": lay(b.get_child(1), n)
 	else: (b.get_child(1) as MeshInstance3D).mesh = look("planks", n); b.mass = 4.0 + n * 2.7
