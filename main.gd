@@ -41,7 +41,8 @@ func _ready() -> void:
 	hud = load("res://hud.gd").new(); hud.main = self; hud.touching = OS.has_feature("mobile") or args.has("phone"); var cl := CanvasLayer.new(); cl.add_child(hud); add_child(cl); apply(); ready_ = true; ranch.lit = -9.0
 	if Ranch.again: Ranch.again = false; ranch.style(Ranch.open_ > 0); begin()
 	elif (args.has("test") or args.has("shot")) and not "0" in args.get("shot", ""): ranch.started = true
-	if args.has("shot") or args.has("test"): add_child((load("res://test.gd") as GDScript).new())
+	if args.has("film"): var g := GDScript.new(); g.source_code = FileAccess.get_file_as_string(args.film); print("film script ", error_string(g.reload())); add_child(g.new()) # the launch film; see film/film.gd
+	elif args.has("shot") or args.has("test"): add_child((load("res://test.gd") as GDScript).new())
 	else: await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw; print("first picture after %.0f s, " % (Time.get_ticks_msec() / 1000.0), RenderingServer.get_current_rendering_method())
 # ---- land
 func hq(i: int, j: int) -> float: return hts[clampi(j, 0, ROW - 1) * ROW + clampi(i, 0, ROW - 1)]

@@ -1,0 +1,61 @@
+# Films the launch video on an M1 Mac: builds the app once, then runs film/film.gd in it. Only on the branch launch-film.
+name: Launch film
+on:
+  push:
+    branches: [launch-film]
+permissions:
+  contents: write
+concurrency:
+  group: film
+  cancel-in-progress: true
+env:
+  GODOT: https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable
+jobs:
+  film:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache/restore@v5
+        id: app
+        with:
+          path: build/MeridianFlats-Mac.zip
+          key: film-app-${{ hashFiles('*.gd', 'shaders/**', 'export_presets.cfg') }}
+      - uses: actions/cache@v5
+        if: steps.app.outputs.cache-hit != 'true'
+        id: godot
+        with:
+          path: ~/godot
+          key: godot-4.8-stable-on-mac
+      - name: Build the app
+        if: steps.app.outputs.cache-hit != 'true'
+        run: |
+          if [ ! -d ~/godot/Godot.app ]; then mkdir -p ~/godot; (cd ~/godot; curl -fsSLo g.zip ${GODOT}_macos.arm64.zip && unzip -q g.zip; curl -fsSLo t.zip ${GODOT}_export_templates.tpz && unzip -q -j t.zip templates/macos.zip templates/version.txt && rm g.zip t.zip); fi
+          T=~/Library/Application\ Support/Godot/export_templates; mkdir -p "$T" && ln -s ~/godot "$T/4.8.stable"
+          printf '#!/bin/bash\nexec ~/godot/Godot.app/Contents/MacOS/Godot "$@"\n' > ~/godot/godot && chmod +x ~/godot/godot; export PATH=~/godot:$PATH
+          godot --headless --path . --import > import.txt 2>&1 || (tail -40 import.txt; exit 1)
+          ./export.sh macOS && unzip -tq build/MeridianFlats-Mac.zip
+      - uses: actions/cache/save@v5
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          path: build/MeridianFlats-Mac.zip
+          key: film-app-${{ hashFiles('*.gd', 'shaders/**', 'export_presets.cfg') }}
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/Library/Application Support/Godot/app_userdata/Meridian Flats
+            ~/Library/Caches/film
+          key: film-shaders-${{ github.run_id }}
+          restore-keys: film-shaders-
+      - name: Film
+        run: |
+          command -v ffmpeg >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg > /dev/null 2>&1
+          unzip -q build/MeridianFlats-Mac.zip -d app; mkdir -p clips
+          perl -e 'alarm shift; exec @ARGV' 3300 "app/Meridian Flats.app/Contents/MacOS/Meridian Flats" --resolution 1280x720 --fixed-fps 30 --disable-vsync --audio-driver Dummy -- shot=film tier=${TIER:-2} film=$PWD/film/film.gd out=/tmp/film $(cat film/args.txt 2>/dev/null) > clips/log.txt 2>&1 || echo "ended with $?"
+          grep -v "^frame" clips/log.txt | tail -60
+          for d in /tmp/film/*/; do n=$(basename $d); ffmpeg -y -loglevel error -framerate 30 -i $d%04d.jpg -c:v libx264 -crf 16 -preset medium -g 15 -pix_fmt yuv420p clips/$n.mp4; done; ls -la clips
+      - name: Hand the clips over
+        if: always()
+        run: | # the branch film-clips holds one commit, replaced each time, like mac-pictures
+          cd clips && git init -q -b film-clips && git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A && git commit -qm "Clips from ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" film-clips
