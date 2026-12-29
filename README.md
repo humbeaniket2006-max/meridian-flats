@@ -10,7 +10,7 @@ The Bluestem Café is a place you can walk into, open or lit up at night. Window
 
 ![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
 
-New in 0.8.6: a white farmhouse with a proper porch, and trim, gutters, lamps and tools on the barn, hen house, stable, hog hut and store. 0.8.5 brought long soft grass, real twigs on the firs and pines, a tent camp, horse jumps, and new feed sacks, milk cans and kitchen things; 0.8.4 brought diner furniture, food and a jukebox to the café, and a new quad bike.
+New in 0.8.7: smoother movement on foot, with crouching and climbing over fences. 0.8.6 brought a white farmhouse with a proper porch, and trim, gutters, lamps and tools on the barn, hen house, stable, hog hut and store. 0.8.5 brought long soft grass, real twigs on the firs and pines, a tent camp, horse jumps, and new feed sacks, milk cans and kitchen things; 0.8.4 brought diner furniture, food and a jukebox to the café, and a new quad bike.
 
 ![Ranch house, barn, general store and hen house](docs/new-buildings.jpg)
 
@@ -47,7 +47,7 @@ The ranch house is open too: living room, kitchen and a bedroom you can sleep in
 | `check.sh`, `mac.sh`, `.github/workflows/mac.yml` | Every push to a pull request builds the Mac app, runs all checks, and starts the app on an M1 Mac. Its pictures are on the branch `mac-pictures`. The Intel Mac there has a simulated graphics card that cannot draw, so it only starts the app and runs the checks |
 | `test.gd` | Story playthrough, physics and touch checks, pictures |
 
-Open the folder in Godot 4.8 and press Play. PC keys: WASD, Shift, E to act (hold when asked), J ranch book, Space, F torch or headlights, B market, M map, C view, G rifle, V shout, T building book, hold Tab for tools, Q turn or aim, N radio, 1 to 4 tools in a vehicle, Enter to skip a message.
+Open the folder in Godot 4.8 and press Play. PC keys: WASD, Shift, Space to jump or climb a fence, Ctrl to crouch, E to act (hold when asked), J ranch book, F torch or headlights, B market, M map, C view, G rifle, V shout, T building book, hold Tab for tools, Q turn or aim, N radio, 1 to 4 tools in a vehicle, Enter to skip a message.
 
     godot --headless --path . --fixed-fps 60 -- test=story   # plays all chapters
     godot --headless --path . --fixed-fps 60 -- test=open    # six days of the open ranch

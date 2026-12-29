@@ -2,7 +2,7 @@ extends Node3D
 ## Meridian Flats test scene. The land, buildings and models come from the web game; everything is placed from data/layout.json.
 var pocket := OS.has_feature("mobile"); var phone := pocket; var tier := 0; var M := {}; var meshes := {}; var hts: PackedFloat32Array; var maskimg: Image; var htex: ImageTexture; var L := {}
 var env: Environment; var sun: DirectionalLight3D; var cam: Camera3D; var hud: Control; var grass: Array = []; var truck: Vehicle; var tractor: Vehicle; var combine: Vehicle; var trailer: Vehicle; var fleet: Array = []; var veh: Vehicle; var farm: Farm; var ranch: Ranch; var bales: Array = []; var woods: Array = []; var stocktrailer: Vehicle; var view_ := 0; var cruise := 0.0; var lamps := false; var lampn: Array = []; var horse: Rig; var hero: CharacterBody3D; var man: Rig; var time := 0.0
-var mode := "walk"; var yaw := PI * 0.5; var pitch := -0.12; var cyaw := yaw; var vel := Vector3.ZERO; var hyaw := 0.0; var hv := 0.0; var face := PI * 0.5; var snap := true; var stick := Vector2.ZERO; var run := false; var gas := 0.0; var wheel := 0.0; var idle := 9.0; var camd := 4.0
+var mode := "walk"; var yaw := PI * 0.5; var pitch := -0.12; var cyaw := yaw; var vel := Vector3.ZERO; var hyaw := 0.0; var hv := 0.0; var face := PI * 0.5; var snap := true; var stick := Vector2.ZERO; var run := false; var duck := false; var walker: Walker; var gas := 0.0; var wheel := 0.0; var idle := 9.0; var camd := 4.0
 const STALL := Vector3(2.1, 0, 46.2); const ROW := 513; var args := {}; var planks: Array = []; var ready_ := false
 func keep(k: String, v: Variant) -> void:
 	if args.has("shot") or args.has("test"): return
@@ -63,7 +63,7 @@ func mats() -> void:
 	M.range = sh("range", {tex = t("range.jpg"), nrm = t("range_n.jpg")}); M.hide = sh("coat", {hair = t("hair.png"), tint = Color(.88, .86, .83)})
 	M.wool = sh("coat", {hair = t("hair.png"), tint = Color(.66, .64, .60), len = 9.0, deep = .0009, streak = .30, rim = .34, shine = .10}); M.feather = sh("coat", {hair = t("hair.png"), tint = Color(.80, .78, .75), len = 7.0, deep = .0005, streak = .12, rim = .14, rough = .62, shine = .22}); M.bristle = sh("coat", {hair = t("hair.png"), tint = Color(.80, .77, .74), len = 3.4, deep = .0012, streak = .45, rim = .16, rough = .66, shine = .22}); M.nap = sh("coat", {hair = t("hair.png"), tint = Color(.74, .72, .69), len = 3.6, deep = .0018, streak = .7, rim = .18, shine = .14})
 	for k: String in ["pig0", "pig1", "sheep0", "goat0", "goat1", "hen0", "hen1", "rooster0", "buck0", "doe0", "coyote0", "bear0", "wolf0", "moose0", "calf0", "calf1", "calf2", "calf3", "piglet0", "piglet1", "chick0", "lamb0", "kid0", "kid1", "foal0", "bull0", "bull1", "boar0", "boar1", "ram0", "billy0", "cat0", "fox0", "turkey0"].filter(func(q: String) -> bool: return ResourceLoader.exists("res://tex/" + q + ".jpg")): var o: Array = {"pig": [3.0, .0010, .005, .66, .22], "she": [7.0, .0012, .008, .95, .08], "hen": [7.0, .0004, .007, .62, .22], "chi": [7.0, .0004, .004, .80, .10], "roo": [7.0, .0004, .007, .55, .30]}.get(k.left(3), [3.2, .0024, .006, .88, .12]); M[k] = sh("coat", {hair = t("hair.png"), tex = t(k + ".jpg"), mapped = true, tint = Color(.90, .88, .86), len = o[0], deep = o[1], relief = o[2], rough = o[3], rim = .16, shine = o[4]})
-	for k: String in ["cow0", "cow1", "cow2", "cow3", "hand0", "hand1", "keeper0", "neighbour0", "june0", "ruth0", "cook0", "auctioneer0", "hired0", "horse0"]: var man_ := not k.left(3) in ["cow", "hor"]; M[k] = sh("coat", {hair = t("hair.png"), tex = t(k + ".jpg"), mapped = true, tint = Color(.84, .82, .80) if k != "horse0" else Color(1.05, 1.03, 1.0), len = 9.0 if man_ else 2.4, deep = .0006 if man_ else .0032, relief = .010 if man_ else .006, rough = .88 if man_ else (.62 if k == "horse0" else .90), rim = .16, shine = .26 if man_ or k == "horse0" else .12})
+	for k: String in ["cow0", "cow1", "cow2", "cow3", "hand0", "hand1", "keeper0", "neighbour0", "june0", "ruth0", "cook0", "auctioneer0", "hired0", "horse0"]: var man_ := not k.left(3) in ["cow", "hor"]; M[k] = sh("cloth" if k.begins_with("hand") else "coat", {hair = t("hair.png"), tex = t(k + ".jpg"), mapped = true, tint = Color(.84, .82, .80) if k != "horse0" else Color(1.05, 1.03, 1.0), len = 9.0 if man_ else 2.4, deep = .0006 if man_ else .0032, relief = .010 if man_ else .006, rough = .88 if man_ else (.62 if k == "horse0" else .90), rim = .16, shine = .26 if man_ or k == "horse0" else .12})
 func mesh(n: String) -> Mesh:
 	if not meshes.has(n):
 		var s: Node = load("res://models/" + n + ".glb").instantiate(); var g: Mesh = s.find_children("*", "MeshInstance3D", true, false)[0].mesh if not s is MeshInstance3D else s.mesh
@@ -291,7 +291,7 @@ func flowers(R: float, count: int) -> void: # alpha-cut cards: tall grass, daisi
 # ---- people, animals, pickup
 func actors() -> void:
 	cam = Camera3D.new(); cam.fov = 62; cam.near = .08; cam.far = 2600; add_child(cam); cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	hero = CharacterBody3D.new(); var c := CollisionShape3D.new(); var cp := CapsuleShape3D.new(); cp.radius = .3; cp.height = 1.78; c.shape = cp; c.position.y = .89; hero.add_child(c); hero.position = Vector3(9.5, height(9.5, 36) + .1, 36); hero.floor_snap_length = .4; hero.floor_max_angle = deg_to_rad(50); hero.collision_mask = 1; add_child(hero); man = Rig.new(load("res://models/hand.glb"), M.hand1); hero.add_child(man)
+	hero = CharacterBody3D.new(); var c := CollisionShape3D.new(); var cp := CapsuleShape3D.new(); cp.radius = .3; cp.height = 1.78; c.shape = cp; c.position.y = .89; hero.add_child(c); hero.position = Vector3(9.5, height(9.5, 36) + .1, 36); hero.floor_snap_length = .4; hero.floor_max_angle = deg_to_rad(50); hero.collision_mask = 1; add_child(hero); man = Rig.new(load("res://models/hand.glb"), M.hand1); hero.add_child(man); walker = Walker.new(self)
 	horse = Rig.new(load("res://models/horse.glb"), M.horse0); horse.position = STALL + Vector3(0, height(STALL.x, STALL.z), 0); hyaw = PI + .2; horse.rotation.y = hyaw; add_child(horse)
 	for q: Array in [["truck", 15.5, 24.0, .75], ["tractor", -17.0, 23.2, -1.62], ["trailer", -9.0, 23.0, -1.6], ["stocktrailer", -4.0, 27.5, 1.2], ["combine", -98.0, 50.0, -PI / 2]]:
 		set(q[0], add_vehicle(q[0], q[1], q[2], q[3]))
@@ -380,7 +380,7 @@ func act() -> void:
 	if a and a.sec == 0: a.act.call()
 func mount() -> void: mode = "ride"; hv = 0; cyaw = hyaw; hero.global_position = horse.position; hero.get_child(0).disabled = true; settle(); hud.say("Push forward to walk. Hold Gallop to run")
 func dismount() -> void: mode = "walk"; hero.get_child(0).disabled = false; hero.global_position = horse.position + Vector3(cos(hyaw), .15, -sin(hyaw)) * 1.15; face = hyaw; hv = 0; horse.rotation.x = 0.0; go_stall(); settle()
-func settle() -> void: hero.velocity = Vector3.ZERO; hero.reset_physics_interpolation(); snap = true
+func settle() -> void: walker.still(); hero.reset_physics_interpolation(); snap = true
 func alight_() -> void: alight(); settle()
 func go_stall() -> void:
 	if Vector2(horse.position.x - STALL.x, horse.position.z - STALL.z).length() < 7.0: home()
@@ -389,19 +389,14 @@ func home() -> void: horse.position = STALL + Vector3(0, height(STALL.x, STALL.z
 func keys() -> void:
 	if hud.touching: return
 	var k := func(a: Key, b: Key) -> float: return 1.0 if Input.is_key_pressed(a) or Input.is_key_pressed(b) else 0.0
-	stick = Vector2(k.call(KEY_D, KEY_RIGHT) - k.call(KEY_A, KEY_LEFT), k.call(KEY_S, KEY_DOWN) - k.call(KEY_W, KEY_UP)); run = Input.is_key_pressed(KEY_SHIFT); gas = -stick.y; wheel = -stick.x; if ranch and ranch.seat != "": stick.x = 0.0
+	stick = Vector2(k.call(KEY_D, KEY_RIGHT) - k.call(KEY_A, KEY_LEFT), k.call(KEY_S, KEY_DOWN) - k.call(KEY_W, KEY_UP)); run = Input.is_key_pressed(KEY_SHIFT); duck = Input.is_key_pressed(KEY_CTRL); gas = -stick.y; wheel = -stick.x; if ranch and ranch.seat != "": stick.x = 0.0
 	veh.hand = mode == "drive" and Input.is_key_pressed(KEY_SPACE)
 func _physics_process(dt: float) -> void:
 	if not ready_: return
 	time += dt; if not args.has("test") and not args.has("shot"): keys()
 	var dir := Vector3(sin(cyaw), 0, cos(cyaw)) * -stick.y + Vector3(-cos(cyaw), 0, sin(cyaw)) * stick.x
 	if mode == "walk":
-		var want := dir.limit_length(1.0) * ((6.2 if run and not ranch.held else 2.6) if ranch.hold <= 0 else 0.0); var hvl := Vector3(hero.velocity.x, 0, hero.velocity.z).lerp(want, 1.0 - exp(-dt * (9.0 if hero.is_on_floor() else 1.5))); hero.velocity = Vector3(hvl.x, hero.velocity.y - 18.0 * dt, hvl.z); hero.move_and_slide(); var v := Vector2(hero.get_real_velocity().x, hero.get_real_velocity().z).length()
-		if want.length() > .2: face = lerp_angle(face, atan2(want.x, want.z), 1.0 - exp(-dt * 11.0))
-		for i in hero.get_slide_collision_count():
-			var q := hero.get_slide_collision(i)
-			if q.get_collider() is RigidBody3D and not q.get_collider() is Vehicle: q.get_collider().apply_impulse(-q.get_normal() * 9.0 * dt * 10.0, q.get_position() - q.get_collider().global_position)
-		man.rotation.y = face; man.position = Vector3.ZERO; man.tw = ranch.hold if ranch.W.tool in [1, 3] else man.tw; man.walk(minf(v, 7.0), dt, "carry" if ranch.held else ("rifle" if ranch.rifle else ("kneel" if ranch.pail.visible else (("chop" if ranch.W.tool in [1, 3] else "work") if ranch.hold > 0 else ("basket" if ranch.basket.visible else "")))))
+		walker.go(dt, dir)
 	elif mode == "ride": ride(dt, dir)
 	elif mode == "drive":
 		if absf(gas) > .1 and (gas < 0 or cruise <= 0): cruise = 0.0
@@ -432,8 +427,9 @@ const CABS := ["truck", "boxtruck"] # closed cabs: the driver is not drawn
 var shoulder := 0.0 # 1 while setting something down: closer, and to one side so his back is out of the way
 func view(dt: float) -> void:
 	idle += dt; var foc: Vector3; var dist := 3.6; var up := 1.55; var X := veh.get_global_transform_interpolated(); var inside = view_ == 1 or ranch.rifle; var keep_: Array[RID] = [hero.get_rid()]
+	var wide := 0.0
 	match mode:
-		"walk": foc = hero.get_global_transform_interpolated().origin; dist = 5.2 if view_ == 2 else 3.6; shoulder = lerpf(shoulder, 1.0 if ranch.W.placing else 0.0, 1.0 if snap else 1.0 - exp(-dt * 8.0)); dist = lerpf(dist, 2.5, shoulder)
+		"walk": foc = hero.get_global_transform_interpolated().origin + Vector3(0, walker.ups - .42 * walker.low - .10 * walker.dip, 0); wide = clampf(walker.pace - 3.0, 0, 3.2) * 1.3; dist = 5.2 if view_ == 2 else 3.6; shoulder = lerpf(shoulder, 1.0 if ranch.W.placing else 0.0, 1.0 if snap else 1.0 - exp(-dt * 8.0)); dist = lerpf(dist, 2.5, shoulder)
 		"ride":
 			foc = horse.get_global_transform_interpolated().origin; dist = 5.4 + hv * .07 + (2.5 if view_ == 2 else 0.0); up = 2.0
 			if idle > 1.2 and hv > 1.0: cyaw = lerp_angle(cyaw, hyaw, dt * 1.4)
@@ -441,15 +437,15 @@ func view(dt: float) -> void:
 			foc = X.origin; dist = (veh.s.cam[0] + absf(veh.speed) * .05 + (3.0 if veh.towing else 0.0)) * (1.6 if view_ == 2 else 1.0); up = veh.s.cam[1]
 			for v: Vehicle in fleet: keep_.append(v.get_rid())
 			if idle > 1.0: cyaw = lerp_angle(cyaw, heading(), 1.0 - exp(-dt * 2.6)); pitch = lerpf(pitch, -.10 if inside else (-.34 if view_ == 2 else -.20), dt)
-	pitch = clampf(pitch, -1.1, .5); var d := Vector3(sin(cyaw) * cos(pitch), sin(pitch), cos(cyaw) * cos(pitch)); var wide := clampf(maxf(hv if mode == "ride" else 0.0, absf(veh.speed) * .6 if mode == "drive" else 0.0) * .9, 0, 12)
+	pitch = clampf(pitch, -1.1, .5); var d := Vector3(sin(cyaw) * cos(pitch), sin(pitch), cos(cyaw) * cos(pitch)); wide += clampf(maxf(hv if mode == "ride" else 0.0, absf(veh.speed) * .6 if mode == "drive" else 0.0) * .9, 0, 12)
 	if ranch.close != Vector3.ZERO: # lean in over the work, as if looking down at your own hands
 		var at = ranch.close; var o = foc - at; o.y = 0; var ep = at + o.normalized() * clampf(o.length(), .75, 1.0) + Vector3(0, .62, 0); cam.global_position = ep if snap else cam.global_position.lerp(ep, minf(1, dt * 7)); snap = false; var X2 := cam.global_transform.looking_at(at); cam.global_basis = cam.global_basis.slerp(X2.basis, minf(1, dt * 9)).orthonormalized() if not args.has("shot") else X2.basis; cam.fov = lerpf(cam.fov, 58.0, dt * 6); man.visible = false; camd = .7; field_eye(); return
 	if inside: # eyes of the driver, rider or walker
-		var eyep := X * Vector3(veh.s.eye) if mode == "drive" else foc + Vector3(0, 1.68 if mode == "walk" else 2.32 + absf(sin(horse.ph + .4)) * clampf(hv / 12.0, 0, 1) * .08, 0) + Vector3(sin(cyaw), 0, cos(cyaw)) * .12
+		var eyep := X * Vector3(veh.s.eye) if mode == "drive" else foc + Vector3(0, walker.eye() if mode == "walk" else 2.32 + absf(sin(horse.ph + .4)) * clampf(hv / 12.0, 0, 1) * .08, 0) + Vector3(sin(cyaw), 0, cos(cyaw)) * .12
 		cam.global_position = eyep; cam.look_at(eyep + d, X.basis.y if mode == "drive" else Vector3.UP); cam.fov = lerpf(cam.fov, 20.0 if ranch.aim else 70.0 + wide * .5, dt * 9.0); man.visible = false; field_eye(); return
 	man.visible = ranch.started and not (mode == "drive" and veh.kind in CABS); foc.y += up
-	var q := PhysicsRayQueryParameters3D.create(foc, foc - d * (dist + .3), 1, keep_); var h := get_world_3d().direct_space_state.intersect_ray(q); var want := minf(dist, foc.distance_to(h.position) - .3) if h else dist; camd = want if snap or want < camd else lerpf(camd, want, dt * 4.0); snap = false
-	var side := Vector3(-cos(cyaw), 0, sin(cyaw)) * (lerpf(.35, .85, shoulder) if mode == "walk" else 0.0); var pos := foc - d * maxf(camd, .7) + side; pos.y = maxf(pos.y, height(pos.x, pos.z) + .3); cam.global_position = pos; cam.look_at(foc + side + d * 3.0); cam.fov = lerpf(cam.fov, 62.0 + wide, dt * 3.0); field_eye()
+	var side := Vector3(-cos(cyaw), 0, sin(cyaw)) * (lerpf(.35, .85, shoulder) if mode == "walk" else 0.0); var q := PhysicsRayQueryParameters3D.create(foc, foc - d * (dist + .3) + side, 1, keep_); var h := get_world_3d().direct_space_state.intersect_ray(q); var want := minf(dist, foc.distance_to(h.position) - .3) if h else dist; camd = want if snap or want < camd else lerpf(camd, want, dt * 4.0); snap = false
+	side *= clampf(camd / dist, .2, 1.0); var pos := foc - d * maxf(camd, .7) + side; pos.y = maxf(pos.y, height(pos.x, pos.z) + .3); cam.global_position = pos; cam.look_at(foc + side + d * 3.0); cam.fov = lerpf(cam.fov, 62.0 + wide, dt * 3.0); field_eye()
 func title() -> void: # slow pass over the yard behind the title
 	var a := time * .035 + 2.2; var c := Vector3(24, 3.2, 6); cam.global_position = c + Vector3(sin(a) * 46, 7.5 + sin(time * .11) * 1.6, cos(a) * 46); cam.global_position.y = maxf(cam.global_position.y, height(cam.global_position.x, cam.global_position.z) + 3); cam.look_at(c); cam.fov = 50; man.visible = false; field_eye(); ground()
 func begin() -> void:
@@ -492,7 +488,7 @@ func next_vehicle() -> void: # step straight into the next machine
 	elif mode == "ride": dismount()
 	hud.fade = 1.0; board(l[i % l.size()])
 func jump() -> void:
-	if hero.is_on_floor(): hero.velocity.y = 6.0
+	walker.ask = 0.0
 func tool(n: String) -> void:
 	match n:
 		"rifle": ranch.draw_rifle(); return

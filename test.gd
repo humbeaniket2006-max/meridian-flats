@@ -24,6 +24,7 @@ func _ready() -> void:
 		if m.args.get("test", "") == "field": await field_()
 		if m.args.get("test", "") == "dealer": await dealer_()
 		if m.args.get("test", "") == "fuel": await fuel_()
+		if m.args.get("test", "") == "move": await move_()
 		if m.args.get("test", "") == "prof": await prof()
 	if is_inside_tree(): get_tree().quit()
 func step(n: int) -> void: # undrawn while playing: the software renderer is slow; needs --fixed-fps
@@ -42,6 +43,7 @@ func shots() -> void:
 	if "V" in w: await views()
 	if "N" in w: await samples()
 	if "O" in w: await crops_()
+	if "M" in w: await move_shots()
 	if "Y" in w: await milk_shots(); return
 	if "P" in w: await paint_shots()
 	if "D" in w: await dealer_shots()
@@ -475,6 +477,43 @@ func field_() -> void: # work the soil, sow, grow, cut: each crop by itself, and
 func tap_key(k: Key) -> void: # a real key press, through the same door the player uses
 	for d: bool in [true, false]: var e := InputEventKey.new(); e.keycode = k; e.pressed = d; m.hud._input(e)
 	await step(3)
+func drive_(sec: float, st: Vector2, run := false) -> void: # hold the stick for a while; the keys are not read during tests
+	m.stick = st; m.run = run; await step(int(sec * 60)); m.stick = Vector2.ZERO; m.run = false
+func move_() -> void: # the player on foot
+	var K: Ranch = m.ranch; var H: CharacterBody3D = m.hero; var w: Walker = m.walker; K.started = true; K.style(true); K.line.clear(); K.queue.clear(); K.S.storm = 0.0; K.S.hour = 10.0; await step(30)
+	var spot := Vector3(14, 0, 62); await stand(spot, 0.0); await step(20)
+	m.stick = Vector2(0, -1); await step(4); var early := w.pace; await step(40); var walk: float = w.pace; m.run = true; await step(50); var ran := w.pace; m.stick = Vector2.ZERO; m.run = false; await step(30); var rest := w.pace
+	ok("Speed builds up", early > .3 and early < walk, "%.2f then %.2f" % [early, walk]); ok("Walking pace", absf(walk - 2.6) < .35, "%.2f m/s" % walk); ok("Running pace", ran > 5.3 and ran < 6.5, "%.2f m/s" % ran); ok("Stops within half a second", rest < .1, "%.2f" % rest)
+	var y0 := H.global_position.y; m.jump(); var peak := 0.0; for i in 60: await step(1); peak = maxf(peak, H.global_position.y - y0)
+	ok("Jumps about a metre", peak > .75 and peak < 1.2, "%.2f m" % peak); ok("Lands again", H.is_on_floor())
+	m.duck = true; await step(30); ok("Crouching makes him lower", w.cap.height < 1.2 and w.eye() < 1.2, "eyes at %.2f m" % w.eye()); await drive_(1.0, Vector2(0, -1), true); m.duck = false
+	var lid := m.fixed(m.box(Vector3(3, .1, 3)), Transform3D(Basis(), H.global_position + Vector3(0, 1.42, 0))) as Node3D; m.duck = true; await step(20); m.duck = false; await step(30); ok("Stays down under something low", w.low > .4, "%.2f" % w.low); lid.queue_free(); await step(30); ok("Stands up when there is room", w.low < .05 and w.cap.height > 1.75, "%.2f" % w.low)
+	await stand(spot, 0.0); await step(10); var made: Array[Node3D] = []; var g0: float = m.height(spot.x, spot.z)
+	for i in 4: made.append(m.fixed(m.box(Vector3(3, .22 * (i + 1), .5)), Transform3D(Basis(), Vector3(spot.x, g0 + .11 * (i + 1), spot.z + 1.5 + i * .5))))
+	made.append(m.fixed(m.box(Vector3(3, .88, 3)), Transform3D(Basis(), Vector3(spot.x, g0 + .44, spot.z + 4.75)))); await step(5); await drive_(2.0, Vector2(0, -1)); ok("Walks up a flight of steps", H.global_position.y > g0 + .8 and H.global_position.z > spot.z + 3.4, "%.2f m up" % (H.global_position.y - g0))
+	for q in made: q.queue_free()
+	made.clear(); await stand(spot, 0.0); await step(10); made.append(m.fixed(m.box(Vector3(6, .70, .6)), Transform3D(Basis(), Vector3(spot.x, g0 + .35, spot.z + 1.6)))); await step(5); await drive_(1.2, Vector2(0, -1)); ok("A knee-high wall stops him", H.global_position.z < spot.z + 1.4, "%.2f" % (H.global_position.z - spot.z)); made[0].queue_free()
+	var fence: Node3D = null
+	for f: Node in m.get_tree().get_nodes_in_group("fence"): if (f as RigidBody3D).freeze and (fence == null or f.global_position.distance_to(spot) < fence.global_position.distance_to(spot)): fence = f
+	var nrm := fence.global_basis.z; nrm.y = 0; nrm = nrm.normalized(); var a0: Vector3 = fence.global_position - nrm * 1.6; await stand(Vector3(a0.x, 0, a0.z), atan2(nrm.x, nrm.z)); await step(10); m.stick = Vector2(0, -1); await step(24); m.jump(); await step(2); var up: bool = w.over.size() > 0; await step(60); m.stick = Vector2.ZERO; await step(10)
+	var side: float = (H.global_position - fence.global_position).dot(nrm); ok("Climbs over a fence", up and side > .3, "%.2f m past it" % side); ok("Is on the ground behind it", absf(H.global_position.y - m.height(H.global_position.x, H.global_position.z)) < .12)
+	await stand(spot, 0.0); var plate := m.fixed(m.box(Vector3(.6, .16, .8)), Transform3D(Basis(), H.global_position + Vector3(.36, .0, 0))) as Node3D; await step(50); ok("Each boot finds its own height", absf(m.man.foot[0] - m.man.foot[1]) > .05, "%.2f and %.2f" % [m.man.foot[0], m.man.foot[1]]); plate.queue_free()
+	await stand(spot, 0.0); m.board(m.truck); await step(20); m.alight_(); await step(20); ok("On foot again after the truck", m.mode == "walk" and w.cap.height > 1.75 and w.over.is_empty())
+func move_shots() -> void: # how he looks on foot, from the side
+	var K: Ranch = m.ranch; m.hud.visible = false; K.S.hour = 15.0; K.lit = -9.0; var H: CharacterBody3D = m.hero; var spot := Vector3(14, 0, 62)
+	var see := func(n: String, ang: float, d := 3.4) -> void:
+		var o: Vector3 = H.global_position; var a: float = m.face + ang; look(o + Vector3(sin(a) * d, 1.25, cos(a) * d), o + Vector3(0, .85, 0), 44); await RenderingServer.frame_post_draw; await snap("m_" + n); m.args.erase("free")
+	var fresh := func() -> void: await stand(spot, 0.0); await step(20)
+	await fresh.call(); await step(60); await see.call("idle", .6); await see.call("back", PI + .5, 2.2)
+	await fresh.call(); m.stick = Vector2(0, -1); await step(70); await see.call("walk", PI / 2); await step(12); await see.call("walk2", PI / 2)
+	m.run = true; await step(50); await see.call("run", PI / 2); await step(9); await see.call("run2", PI / 2); m.stick = Vector2(1, -.2); await step(9); await see.call("turn", 0.0); m.run = false; m.stick = Vector2.ZERO
+	await fresh.call(); m.duck = true; await step(30); await see.call("crouch", .9, 2.2); m.stick = Vector2(0, -1); await step(40); await see.call("sneak", PI / 2); m.duck = false; m.stick = Vector2.ZERO
+	await fresh.call(); m.jump(); await step(16); await see.call("jump", .9, 2.6); await step(24); await see.call("land", .9)
+	var fence: Node3D = null
+	for f: Node in m.get_tree().get_nodes_in_group("fence"): if (f as RigidBody3D).freeze and (fence == null or f.global_position.distance_to(spot) < fence.global_position.distance_to(spot)): fence = f
+	var nrm := fence.global_basis.z; nrm.y = 0; nrm = nrm.normalized(); var a0: Vector3 = fence.global_position - nrm * 1.6; await stand(Vector3(a0.x, 0, a0.z), atan2(nrm.x, nrm.z)); m.stick = Vector2(0, -1); await step(24); m.jump()
+	for i in 3: await step(13); await see.call("climb%d" % i, 1.1, 4.0)
+	m.stick = Vector2.ZERO; m.hud.visible = true; m.hud.touching = false; m.time = 10.0; K.S.day = 1; K.line.clear(); K.queue.clear(); await fresh.call(); m.cyaw = m.face; m.pitch = -.1; m.stick = Vector2(0, -1); m.run = true; await step(50); await play("m_view"); m.view_ = 1; await step(20); await play("m_eyes"); m.view_ = 0; m.run = false; m.stick = Vector2.ZERO
 func keys_() -> void: # every shortcut the PC player is told about
 	var K: Ranch = m.ranch; var S: Dictionary = K.S; var W: Wood = K.W; var H: Node = m.hud; K.started = true; K.style(true); K.line.clear(); K.queue.clear(); S.storm = 0.0; S.hour = 9.0; H.touching = false; await step(60); await stand(Vector3(12, 0, 50), 0.0); await step(3)
 	for q: Array in [[KEY_J, "book"], [KEY_B, "market"], [KEY_M, "map"], [KEY_T, "plans"], [KEY_ESCAPE, "set"]]: await tap_key(q[0]); var on: bool = H.panel == q[1]; await tap_key(q[0]); ok("%s opens and closes the %s" % [OS.get_keycode_string(q[0]), q[1]], on and H.panel == "", H.panel); H.panel = ""
@@ -568,7 +607,7 @@ func fuel_() -> void: # burning, running dry, the pump, the can, Wade's jug, rol
 	# Wade
 	S.money = 12.0; ok("Wade comes for what you have", await deal("Buy", "Wade brings") and S.money == 0.0 and S.help > 0); ok("One trip at a time", not await deal("Buy", "Wade brings")); await step(roundi(K.HOUR * 60) + 30); ok("An hour later there is fuel", T.fuel > 2.5 and S.help == 0.0, "%.2f gal" % T.fuel)
 	# the pump
-	S.money = 500.0; await park(T, Fuel.PUMP.x, Fuel.PUMP.z + 3.0, PI / 2); var g0 := T.fuel; await step(20); ok("The pump offers itself from the seat", "Hold to fill the pickup" in K.action().get("label", ""), K.action().get("label", "")); await hold_e(60 * 9); ok("Filled and paid by the gallon", T.fuel > 17.2 and absf(500.0 - S.money - (T.fuel - g0) * Fuel.PRICE) < .8, "%.1f gal, $%.2f" % [T.fuel - g0, 500.0 - S.money]); ok("Then the prompt lets you out", K.action().get("label", "") == "Get out", K.action().get("label", ""))
+	S.money = 500.0; await park(T, Fuel.PUMP.x, Fuel.PUMP.z + 3.0, PI / 2); var g0: float = T.fuel; await step(20); ok("The pump offers itself from the seat", "Hold to fill the pickup" in K.action().get("label", ""), K.action().get("label", "")); await hold_e(60 * 9); ok("Filled and paid by the gallon", T.fuel > 17.2 and absf(500.0 - S.money - (T.fuel - g0) * Fuel.PRICE) < .8, "%.1f gal, $%.2f" % [T.fuel - g0, 500.0 - S.money]); ok("Then the prompt lets you out", K.action().get("label", "") == "Get out", K.action().get("label", ""))
 	# the can
 	m.alight_(); await go(Ranch.COUNTER, 2.0); ok("The store sells a can", await deal("Buy", "Fuel can")); var c: RigidBody3D = W.lot("fuel")[0]; await step(60); ok("It is a real thing, five gallons in it", W.in_town(c) and c.get_meta("n") == 5 and c.global_basis.y.y > .95); K.lift(c); await go(Vector3(150, 0, -96), 0.0); await step(4); ok("In his arms", W.holds("fuel"))
 	W.load_it(); ok("Stows in the bed", W.bearer(c) == T); W.take(c); await park(m.tractor, 140, -90); m.tractor.fuel = 0.0; m.hero.global_position = m.tractor.to_global(Vector3(1.9, 0, .3)); m.hero.reset_physics_interpolation(); await step(10); ok("Pours into a dry tractor", "pour a gallon into the tractor, 5 left" in K.action().get("label", ""), K.action().get("label", "")); await hold_e(60 * 5); ok("Every gallon arrives", absf(m.tractor.fuel - 5.0) < .01 and c.get_meta("n") == 0 and is_instance_valid(c) and W.holds("fuel") and c.mass < 5, "%.1f gal, can %d" % [m.tractor.fuel, c.get_meta("n")])

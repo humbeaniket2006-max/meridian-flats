@@ -536,7 +536,7 @@ func roam(q: Dictionary, dt: float) -> void:
 	var far := p.distance_to(main.cam.global_position); r.visible = far < (120.0 if main.phone else 230.0); if far > 260 and K.has("wild"): return
 	q.t -= dt; var foe: Vector3 = main.focus(); var d := foe.distance_to(p)
 	if K.has("wild"):
-		var ear: float = (75.0 if main.mode == "drive" else (58.0 if fast else (30.0 if main.stick.length() > .1 else 17.0))) * K.hear
+		var ear: float = (75.0 if main.mode == "drive" else (58.0 if fast else (30.0 if main.stick.length() > .1 else 17.0) * lerpf(1.0, .55, main.walker.low if main.mode == "walk" else 0.0))) * K.hear
 		if d < ear and q.mode != "bolt": bolt(q, foe)
 		if q.mode == "bolt" and q.t < 0: q.mode = ""; q.sp = 0.0
 	if q.t < 0 and q.mode != "bolt":
