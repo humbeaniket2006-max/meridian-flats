@@ -234,8 +234,14 @@ func forest() -> void: # the wild edge of the map: real trees close by, photogra
 		if not out and not pocket: var kc := [k[0], floori(f[i] / 32.0), floori(f[i + 2] / 32.0)]; if not cl.has(kc): cl[kc] = []
 		if not out and not pocket: cl[[k[0], floori(f[i] / 32.0), floori(f[i + 2] / 32.0)]].append(cells[k][-1])
 	for k: Array in cl: crowd(fine[k[0]], cl[k]); hi.nodes.append(get_child(-1))
+	var cards := cells
+	if web: # a browser pays for every separate patch, so the far trees come in a few large ones: about 40 instead of 450
+		cards = {}
+		for k: Array in cells: var big := 3.0 if k[3] else 5.0; var kb := [k[0], floori(k[1] / big), floori(k[2] / big), k[3]]; if not cards.has(kb): cards[kb] = []
+		for k: Array in cells: var big := 3.0 if k[3] else 5.0; cards[[k[0], floori(k[1] / big), floori(k[2] / big), k[3]]].append_array(cells[k])
+	for k: Array in cards: crowd(tree_card(k[0]), cards[k], 0.0, false)
 	for k: Array in cells:
-		crowd(tree_card(k[0]), cells[k], 0.0, false); if k[3]: continue
+		if k[3]: continue
 		crowd(full[k[0]], cells[k], reach + 46.0, tier > 0 or not phone); var b := StaticBody3D.new(); add_child(b); var c := CylinderShape3D.new(); c.radius = .24; c.height = 5; for x: Transform3D in cells[k]: var o := b.create_shape_owner(b); b.shape_owner_add_shape(o, c); b.shape_owner_set_transform(o, Transform3D(Basis(), x.origin + Vector3(0, 2.4, 0)))
 func plants() -> void:
 	M.blade = M.hay; M.pines = sh("pines", {tex = t("pines.png"), nrm = t("pines_n.png"), cut = 48.0 if phone else 95.0}); forest()
