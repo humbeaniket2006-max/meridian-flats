@@ -30,7 +30,7 @@ jobs:
         if: steps.godot.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/godot && cd ~/godot
-          curl -fsSLo g.zip ${GODOT}_macos.universal.zip && unzip -q g.zip
+          curl -fsSLo g.zip ${GODOT}_macos.arm64.zip && unzip -q g.zip && mv *.app Godot.app
           curl -fsSLo t.zip ${GODOT}_export_templates.tpz && unzip -q -j t.zip templates/macos.zip templates/version.txt && rm g.zip t.zip
       - name: Set up
         run: |
