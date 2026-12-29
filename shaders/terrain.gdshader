@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 #include "noise.gdshaderinc"
 #include "crop.gdshaderinc"
-uniform sampler2D straw_a : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D straw_n : filter_linear_mipmap_anisotropic; uniform sampler2D tracks : filter_linear, repeat_disable;
+uniform float lift = 0.0; uniform sampler2D straw_a : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D straw_n : filter_linear_mipmap_anisotropic; uniform sampler2D tracks : filter_linear, repeat_disable;
 uniform sampler2D grass_a : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D grass_n : filter_linear_mipmap_anisotropic;
 uniform sampler2D moss_a : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D moss_n : filter_linear_mipmap_anisotropic;
 uniform sampler2D dirt_a : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D dirt_n : filter_linear_mipmap_anisotropic; uniform sampler2D mud_a : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D mud_n : filter_linear_mipmap_anisotropic;
@@ -41,5 +41,5 @@ void fragment() {
 	{ float cs = vn(p * 0.0075 + vec2(TIME * 0.012, TIME * 0.007)) * 0.65 + vn(p * 0.019 + vec2(TIME * 0.02, 0.0)) * 0.35; ALBEDO *= mix(0.80, 1.08, smoothstep(0.36, 0.56, cs)); } // cloud shadows drift across the land
 	NORMAL_MAP = mix(mix(texture(grass_n, p * 0.42).rgb, texture(moss_n, q * 0.31).rgb, k), mix(texture(dirt_n, p * 0.33).rgb, texture(mud_n, p * 0.29).rgb, mw), e); NORMAL_MAP = mix(NORMAL_MAP, sn, rough); NORMAL_MAP_DEPTH = mix(1.1, 0.0, smoothstep(30.0, 120.0, d));
 	float rl = mix(texture(relief, p * 0.42).g, texture(relief, p * 0.33).r, e), pud = wet * smoothstep(0.42, 0.20, rl + (n - 0.5) * 0.6) * max(e, 0.35); // roughness map: packed ground and stones are smoother, and rain fills the low spots
-	ALBEDO *= mix(1.0, 0.55, wet * mix(0.6, 1.0, e)); ROUGHNESS = mix(mix(0.98 - rl * 0.10, 1.0 - rl * 0.34, e), 0.06, pud); ROUGHNESS = mix(ROUGHNESS, ROUGHNESS * 0.7, wet); NORMAL_MAP = mix(NORMAL_MAP, vec3(0.5, 0.5, 1.0), pud); SPECULAR = mix(mix(0.0, 0.16, e) * (1.0 - far), 0.5, pud); AO = mix(mix(0.72, 1.0, far), 1.0, e) * mix(1.0, 0.55 + 0.55 * smoothstep(0.05, 0.5, rl), 1.0 - far); AO_LIGHT_AFFECT = 0.35;
+	ALBEDO *= mix(1.0, 0.55, wet * mix(0.6, 1.0, e)); ROUGHNESS = mix(mix(0.98 - rl * 0.10, 1.0 - rl * 0.34, e), 0.06, pud); ROUGHNESS = mix(ROUGHNESS, ROUGHNESS * 0.7, wet); NORMAL_MAP = mix(NORMAL_MAP, vec3(0.5, 0.5, 1.0), pud); SPECULAR = mix(mix(0.0, 0.16, e) * (1.0 - far), 0.5, pud); EMISSION = ALBEDO * lift;
 }

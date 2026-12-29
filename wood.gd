@@ -6,7 +6,7 @@ const H := 2.7 # one storey
 const F0 := .32 # how far the first floor stands above the ground
 const LONG := 1.7 # logs and planks: as long as fits flat in the pickup
 const ITEM := {log = {m = 50.0, size = Vector3(.34, .34, LONG), name = "log"}, planks = {m = 20.0, size = Vector3(.44, .15, LONG), name = "planks"}, # o: how far the model's origin lies below the middle
-	feed = {m = 23.0, size = Vector3(.40, .22, .66), name = "feed sack", mesh = "sack", o = 0.0}, milk = {m = 26.0, size = Vector3(.36, .67, .36), name = "can of milk", mesh = "can", o = .335}, goatmilk = {m = 26.0, size = Vector3(.36, .67, .36), name = "can of goat milk", mesh = "can", o = .335},
+	feed = {m = 23.0, size = Vector3(.40, .22, .66), name = "feed sack", mesh = "o-feedsack", o = 0.0}, milk = {m = 26.0, size = Vector3(.36, .67, .36), name = "can of milk", mesh = "o-milkcan", o = .335}, goatmilk = {m = 26.0, size = Vector3(.36, .67, .36), name = "can of goat milk", mesh = "o-milkcan", o = .335},
 	eggs = {m = 3.0, size = Vector3(.40, .24, .30), name = "eggs", mesh = "basket", o = .12}, crate = {m = 14.0, size = Vector3(.5, .3, .36), name = "box of cheese", mesh = "crate", o = 0.0},
 	fuel = {m = 18.0, size = Vector3(.34, .46, .20), name = "fuel can"}}
 const PIECE := {
@@ -40,6 +40,7 @@ func boxes(parts: Array, tint := Color(.86, .60, .36)) -> ArrayMesh: # [size, ce
 
 # ---- loose things: logs, planks, feed sacks, milk cans, egg baskets, boxes of cheese
 func look(k: String, n: int) -> Mesh:
+	if ITEM[k].has("mesh"): if ITEM[k].mesh.begins_with("o-"): main.skin(ITEM[k].mesh.substr(2))
 	if ITEM[k].has("mesh"): return main.mesh(ITEM[k].mesh)
 	var id := k + str(n)
 	if meshes.has(id): return meshes[id]
@@ -49,7 +50,7 @@ func look(k: String, n: int) -> Mesh:
 	return meshes[id]
 func item(k: String, x: Transform3D, n := 6) -> RigidBody3D:
 	var b := RigidBody3D.new(); var c := CollisionShape3D.new(); c.shape = main.box(ITEM[k].size); b.add_child(c); var m := part(b, look(k, n), null if ITEM[k].has("mesh") else (main.M.bark if k == "log" else (main.M.paint if k == "fuel" else main.M.timber)), Vector3(0, -ITEM[k].get("o", 0.0), 0))
-	if k == "goatmilk": var c2 := CylinderMesh.new(); c2.top_radius = .176; c2.bottom_radius = .176; c2.height = .05; c2.radial_segments = 24; c2.cap_top = false; c2.cap_bottom = false; c2.rings = 0; part(m, c2, main.std(Color(.16, .30, .44), .6), Vector3(0, .30, 0)) # a blue band tells it from cow's milk
+	if k == "goatmilk": var c2 := CylinderMesh.new(); c2.top_radius = .182; c2.bottom_radius = .182; c2.height = .05; c2.radial_segments = 24; c2.cap_top = false; c2.cap_bottom = false; c2.rings = 0; part(m, c2, main.std(Color(.16, .30, .44), .6), Vector3(0, .30, 0)) # a blue band tells it from cow's milk
 	if k == "log":
 		m.rotation.x = PI / 2
 		for d: float in [-1.0, 1.0]: var e := CylinderMesh.new(); e.top_radius = .172; e.bottom_radius = .172; e.height = .012; e.radial_segments = 12; e.rings = 0; part(m, e, main.M.endgrain, Vector3(0, d * (LONG / 2 - .002), 0)).scale = Vector3(1, 1, 1) * (1.0 if d < 0 else .90)

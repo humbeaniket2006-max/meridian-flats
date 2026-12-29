@@ -15,5 +15,5 @@ void vertex() {
 }
 void fragment() {
 	vec4 a = texture(tex, UV); vec2 s = vec2(textureSize(tex, 0)) * UV; float lod = max(0.0, 0.5 * log2(max(dot(dFdx(s), dFdx(s)), dot(dFdy(s), dFdy(s))))); ALPHA = min(1.0, a.a * (1.0 + lod * 0.28)); ALPHA_SCISSOR_THRESHOLD = 0.42; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = s;
-	vec3 c = a.rgb; float green = smoothstep(0.0, 0.10, c.g - max(c.r, c.b)); c = mix(c, vec3(dot(c, vec3(0.33))), 0.50 * green); c = mix(c, c * (md / 0.075), green * 0.6 * veg); c *= 1.35; ALBEDO = c * mix(0.55, 1.2, up); BACKLIGHT = c * vec3(0.8, 0.9, 0.45); ROUGHNESS = 1.0; AO = mix(0.5, 1.0, up); AO_LIGHT_AFFECT = 0.5;
+	vec3 c = a.rgb; float green = smoothstep(0.0, 0.10, c.g - max(c.r, c.b)); c = mix(c, vec3(dot(c, vec3(0.33))), 0.50 * green); c = mix(c, c * (md / 0.075), green * 0.6 * veg); c *= 1.35 + 1.9 * (1.0 - smoothstep(0.015, 0.09, dot(c, vec3(0.33)))); ALBEDO = c * mix(0.42, 1.2, up); BACKLIGHT = c * mix(0.6, 1.0, up) * vec3(0.8, 0.9, 0.45); ROUGHNESS = 1.0; AO = mix(0.5, 1.0, up);
 }

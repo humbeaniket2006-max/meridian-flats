@@ -10,7 +10,7 @@ The Bluestem Café is a place you can walk into, open or lit up at night. Window
 
 ![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
 
-New in 0.8.4: diner furniture, food and a jukebox in the café, and a new quad bike.
+New in 0.8.5: diner furniture, food and a jukebox in the café, and a new quad bike.
 
 ![Counter, jukebox, booths and Dale behind the counter](docs/new-diner.jpg)
 
