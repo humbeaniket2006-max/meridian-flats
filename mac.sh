@@ -16,8 +16,8 @@ say notice "$(system_profiler SPHardwareDataType SPDisplaysDataType | grep -i "c
 if system_profiler SPDisplaysDataType | grep -q "Paravirtualized"; then export MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS=0; fake=warning; WAYS=; first="--rendering-method mobile"; TIER=0; VIEWS=yard; SIZE=640x360; fi # what it cannot draw is a warning, not a failure
 codesign --verify --deep "$A" && echo "signature ok" || { say error "The app's signature is broken"; bad=1; }
 # 1. a plain start, as from Finder
-"$X" $first > out/start.txt 2>&1 & P=$!; for i in $(seq 48); do sleep 5; [ $i -eq 5 ] && screencapture -x out/loading.png 2>/dev/null; grep -q "^first picture" out/start.txt && break; pgrep -f "Contents/MacOS/Meridian Flats" >/dev/null || break; done; sleep 6; screencapture -x out/start.png 2>/dev/null
-if pgrep -f "Contents/MacOS/Meridian Flats" >/dev/null; then say notice "Starts and keeps running. $(grep '^first picture\|^Metal\|^Vulkan' out/start.txt || echo 'No picture within four minutes')"; else wait $P; c=$?; say ${fake:-error} "Closed by itself, code $c. $(crash out/start.txt)"; [ -n "$fake" ] || bad=1; fi
+"$X" $first > out/start.txt 2>&1 & P=$!; for i in $(seq 100); do sleep 5; [ $i -eq 5 ] && screencapture -x out/loading.png 2>/dev/null; grep -q "^first picture" out/start.txt && break; pgrep -f "Contents/MacOS/Meridian Flats" >/dev/null || break; done; sleep 6; screencapture -x out/start.png 2>/dev/null
+if pgrep -f "Contents/MacOS/Meridian Flats" >/dev/null; then say notice "Starts and keeps running. $(grep '^first picture\|^Metal\|^Vulkan' out/start.txt || echo 'No picture within eight minutes')"; else wait $P; c=$?; say ${fake:-error} "Closed by itself, code $c. $(crash out/start.txt)"; [ -n "$fake" ] || bad=1; fi
 pkill -f "Contents/MacOS/Meridian Flats"; sleep 3
 "$X" $first > out/again.txt 2>&1 & for i in $(seq 40); do sleep 3; grep -q "^first picture" out/again.txt && break; done; say notice "Second start: $(grep '^first picture' out/again.txt || echo no picture)"; pkill -f "Contents/MacOS/Meridian Flats"; sleep 3
 # 2. pictures from set viewpoints, drawn by the Mac

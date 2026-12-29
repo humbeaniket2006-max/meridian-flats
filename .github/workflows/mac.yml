@@ -17,7 +17,7 @@ env:
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: macos-15 # only a Mac can prepare the graphics code for Macs ahead of time (shader_baker in export_presets.cfg)
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
@@ -25,21 +25,24 @@ jobs:
         id: godot
         with:
           path: ~/godot
-          key: godot-4.8-stable-mac
+          key: godot-4.8-stable-on-mac
       - name: Get Godot
         if: steps.godot.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/godot && cd ~/godot
-          curl -fsSLo g.zip ${GODOT}_linux.x86_64.zip && unzip -q g.zip && mv Godot_v4.8-stable_linux.x86_64 godot
+          curl -fsSLo g.zip ${GODOT}_macos.universal.zip && unzip -q g.zip
           curl -fsSLo t.zip ${GODOT}_export_templates.tpz && unzip -q -j t.zip templates/macos.zip templates/version.txt && rm g.zip t.zip
       - name: Set up
         run: |
-          mkdir -p ~/.local/share/godot/export_templates && ln -s ~/godot ~/.local/share/godot/export_templates/4.8.stable
+          T=~/Library/Application\ Support/Godot/export_templates; mkdir -p "$T" && ln -s ~/godot "$T/4.8.stable"
+          printf '#!/bin/bash\nexec ~/godot/Godot.app/Contents/MacOS/Godot "$@"\n' > ~/godot/godot && chmod +x ~/godot/godot
           echo ~/godot >> $GITHUB_PATH
       - name: Import the project
         run: godot --headless --path . --import > import.txt 2>&1 || (tail -40 import.txt; exit 1)
       - name: Build the Mac app
-        run: ./export.sh macOS && unzip -tq build/MeridianFlats-Mac.zip
+        run: |
+          ./export.sh macOS && unzip -tq build/MeridianFlats-Mac.zip
+          echo "::notice title=Build::$(du -m build/MeridianFlats-Mac.zip | cut -f1) MB, $(grep -c 'shader_cache.*metal' build/export.txt) prepared shaders"
       - uses: actions/upload-artifact@v5
         with:
           name: MeridianFlats-Mac
