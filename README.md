@@ -90,3 +90,7 @@ The mountains are eroded terrain with baked snow, rock and forest (`src/range.py
 ## Licences
 
 See `docs/LICENCES.md`.
+
+## Browser version
+
+`./web.sh` builds it into `build/web`. Upload that whole folder to any web host; the page needs no special server settings and no sign-in. It uses the light content set and WebGL, so it looks a little simpler than the Mac and Windows apps. Crouch is Z there, because Ctrl+W closes a browser tab. Each player's ranch is saved in their own browser. To try it on your own computer: `python3 -m http.server -d build/web`, then open http://localhost:8000. Opening `index.html` by double click does not work.

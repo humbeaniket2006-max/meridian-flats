@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian Flats</title>
+<meta name="claude:search" content="Meridian Flats, a 3D ranch simulator played in the browser with keyboard and mouse. Walk an open cattle ranch, milk, build, drive the pickup and tractor, sow and harvest. Made in Godot; the first visit downloads a large game.">
+<meta name="description" content="A cattle ranch in an open 3D world, played in the browser. Built in Godot with Claude.">
+<style>
+html, body { margin: 0; height: 100%; background: #17251f; color: #e8ece6; font: 17px/1.5 system-ui, sans-serif; overflow: hidden; }
+#canvas { display: block; outline: none; }
+#status { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; background: #17251f url("$GODOT_SPLASH") center / cover no-repeat; }
+#box { width: 100%; box-sizing: border-box; padding: 60px 24px 34px; background: linear-gradient(transparent, rgba(10, 18, 14, .92) 45%); text-align: center; }
+#bar { width: min(460px, 80vw); height: 8px; margin: 10px auto; border-radius: 4px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+#fill { width: 0; height: 100%; background: #e2b04a; }
+#small { font-size: 14px; color: #b9c4ba; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">This browser cannot show the game.</canvas>
+<div id="status"><div id="box"><div id="say" role="status">Downloading the ranch</div><div id="bar"><div id="fill"></div></div><div id="small">Needs a computer with a keyboard and mouse.</div></div></div>
+<script>
+// The two big files are stored zipped and cut into parts, because free hosts limit file size and do not zip them. This puts them back together while they download.
+const PARTS = {/*PARTS*/}, plain = window.fetch.bind(window);
+window.fetch = function (url, o) {
+	const p = PARTS[String(url.url || url).split('?')[0].split('/').pop()];
+	if (!p) return plain(url, o);
+	let i = 0, r = null;
+	const joined = new ReadableStream({ async pull(c) {
+		for (;;) {
+			if (!r) {
+				if (i >= p.n) return c.close();
+				const a = await plain(p.name + '-' + i++ + '.bin'); if (!a.ok) throw new Error('Part of the game did not download (' + a.status + ')'); r = a.body.getReader();
+			}
+			const q = await r.read(); if (q.done) { r = null; continue; }
+			return c.enqueue(q.value);
+		}
+	} });
+	return Promise.resolve(new Response(joined.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': p.type } }));
+};
+</script>
+<script>
+// Each frame the engine asks the graphics card two things it was told moments before, and waits for the answer. Remembering them here saves that wait.
+const getContext = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function (kind, o) {
+	const g = getContext.call(this, kind, o); if (!g || kind !== 'webgl2' || g.kept) return g;
+	const P = WebGL2RenderingContext.prototype; let cut = false, to = null; g.kept = true;
+	g.enable = (c) => { if (c === g.SCISSOR_TEST) cut = true; P.enable.call(g, c); };
+	g.disable = (c) => { if (c === g.SCISSOR_TEST) cut = false; P.disable.call(g, c); };
+	g.bindFramebuffer = (t, f) => { if (t !== g.READ_FRAMEBUFFER) to = f; P.bindFramebuffer.call(g, t, f); };
+	g.deleteFramebuffer = (f) => { if (f === to) to = null; P.deleteFramebuffer.call(g, f); };
+	g.getParameter = (q) => q === g.SCISSOR_TEST ? cut : q === g.DRAW_FRAMEBUFFER_BINDING ? to : P.getParameter.call(g, q);
+	return g;
+};
+</script>
+<script src="$GODOT_URL"></script>
+<script>
+const setup = $GODOT_CONFIG; /*TEST*/
+const say = document.getElementById('say'), fill = document.getElementById('fill'), status_ = document.getElementById('status');
+const stop = (t) => { say.textContent = t; fill.parentNode.style.display = 'none'; };
+const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) stop('Please open this page on a computer. The game is too heavy for phones and needs a keyboard and mouse.');
+else if (missing.length) stop('This browser is missing something the game needs: ' + missing.join(', '));
+else if (!window.DecompressionStream) stop('Please update your browser to play.');
+else new Engine(setup).startGame({ onProgress(a, b) {
+	if (!b) return; const k = Math.min(1, a / b); fill.style.width = k * 100 + '%'; say.textContent = k < 1 ? 'Downloading the ranch, ' + Math.round(k * 100) + '%' : 'Building the ranch. The page may freeze for a short while';
+} }).then(() => status_.remove(), (e) => { console.error(e); stop('The game could not start. ' + (e && e.message || e)); });
+</script>
+</body>
+</html>
