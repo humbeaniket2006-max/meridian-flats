@@ -149,7 +149,7 @@ func c_herd() -> void:
 	for q: Dictionary in K.cows:
 		if q.r.position.distance_to(c) < best.position.distance_to(c): best = q.r
 	var o := best.position
-	await film("herd", 3.0, dolly(o + Vector3(-5.0, 1.5, 3.8), o + Vector3(-3.4, 1.4, 4.6), o + Vector3(.6, .9, 0), o + Vector3(.2, .95, 0), 46, 3.0))
+	await film("herd", 3.0, dolly(o + Vector3(-3.6, 1.25, 2.5), o + Vector3(-2.7, 1.2, 3.1), o + Vector3(.8, .85, 0), o + Vector3(.4, .9, 0), 46, 3.0))
 
 func c_wheat() -> void:
 	await away()
@@ -208,7 +208,7 @@ func c_hens() -> void:
 	for i in 5: K.add_stock("hen")
 	K.add_stock("rooster")
 	await step(200)
-	await film("hens", 2.2, dolly(pt(94.5, .75, 21.0), pt(92.6, .7, 20.4), pt(87, .5, 13.6), pt(87, .6, 13.4), 50, 2.2))
+	await film("hens", 2.2, dolly(pt(91.4, .6, 18.8), pt(90.2, .55, 18.2), pt(86.8, .4, 14.2), pt(86.4, .45, 14.0), 48, 2.2))
 
 func herdlet(kinds: Array, x: float, z: float, y: float) -> Array:
 	var l := []
@@ -233,7 +233,7 @@ func trot(l: Array, dt := 1.0 / 30) -> void:
 func c_piglets() -> void:
 	await away()
 	await hour(10.0)
-	var l := herdlet([["pig", 0, 250.0, 0.0, 0.0, 0.0, .55], ["pig", 0, 32.0, -.9, -.9, .1, .62], ["pig", 1, 30.0, -.2, -1.25, -.05, .6], ["pig", 0, 28.0, .75, -.8, .12, .64], ["pig", 1, 26.0, .4, -1.8, 0.0, .66]], 24, 66, PI * .62)
+	var l := herdlet([["pig", 0, 250.0, 0.0, 0.0, 0.0, .55], ["pig", 0, 32.0, -.9, -.9, .1, .62], ["pig", 1, 30.0, -.2, -1.25, -.05, .6], ["pig", 0, 28.0, .75, -.8, .12, .64], ["pig", 1, 26.0, .4, -1.8, 0.0, .66]], 83.5, -4.5, PI * .62)
 	for i in 30: trot(l)
 	var o: Vector3 = l[0].position
 	await film("piglets", 2.2, dolly(o + Vector3(1.7, .55, -2.9), o + Vector3(2.1, .55, -2.7), o + Vector3(.2, .3, -.3), o + Vector3(.9, .3, -.6), 44, 2.2), func(_x: float) -> void: trot(l))
@@ -245,7 +245,8 @@ func c_goats() -> void:
 	K.add_stock("goat")
 	K.add_stock("sheep")
 	await step(100)
-	await film("goats", 2.0, dolly(pt(102.5, 1.5, 3), pt(104.2, 1.4, 1.6), pt(116, .6, -5), pt(116, .6, -5), 44, 2.0))
+	var g: Vector3 = K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "sheep")[0].r.position
+	await film("goats", 2.0, dolly(g + Vector3(-2.6, .95, 2.3), g + Vector3(-1.9, .9, 2.7), g + Vector3(.5, .5, 0), g + Vector3(.2, .5, 0), 44, 2.0))
 
 # ---- wood
 func c_fell() -> void:
@@ -306,7 +307,7 @@ func c_build() -> void: # board by board
 				W.dress(q)
 			q.air.visible = false
 	var n: Node3D = s.node
-	await film("build", 2.6, dolly(n.to_global(Vector3(-6.0, 1.8, 8.6)), n.to_global(Vector3(-4.2, 2.3, 9.0)), n.to_global(Vector3(1.4, 1.5, 0)), n.to_global(Vector3(1.4, 1.7, 0)), 52, 2.6), each)
+	await film("build", 2.6, dolly(n.to_global(Vector3(6.6, 1.7, -6.2)), n.to_global(Vector3(5.4, 2.0, -7.0)), n.to_global(Vector3(1.4, 1.5, 0)), n.to_global(Vector3(1.4, 1.8, 0)), 54, 2.6), each)
 
 # ---- field
 func c_harvest() -> void:
@@ -326,7 +327,7 @@ func c_harvest2() -> void:
 	m.gas = .8
 	await step(20)
 	m.gas = .8
-	await film("harvest2", 2.0, beside(m.combine, Vector3(-9, 9, -17), Vector3(-6, 11.5, -19), Vector3(0, 0, 8), Vector3(0, 0, 12), 52, 2.0), Callable(), 20)
+	await film("harvest2", 2.0, beside(m.combine, Vector3(9, 7.5, 16), Vector3(7, 9.5, 19), Vector3(0, .5, 0), Vector3(0, .5, -1), 52, 2.0), Callable(), 20)
 	m.farm.thresh = false
 	m.gas = 0.0
 	m.alight_()
@@ -454,7 +455,7 @@ func c_gallop() -> void:
 
 # ---- night and weather
 func c_stalk() -> void:
-	await hour(20.75)
+	await hour(20.4)
 	await away(20, 30)
 	S.pack = 1
 	K.spawn_coyotes(3)
@@ -466,24 +467,24 @@ func c_stalk() -> void:
 		var h := r.get_global_transform_interpolated().origin
 		var f := Vector3(sin(r.rotation.y), 0, cos(r.rotation.y))
 		var s := Vector3(-f.z, 0, f.x)
-		look(h + f * lerpf(2.6, 2.9, x / 2.4) + s * 1.7 + Vector3(0, .75, 0), h - f * 1.2 + Vector3(0, .5, 0), 46), Callable(), 14)
+		look(h + f * lerpf(1.9, 2.2, x / 2.4) + s * 1.3 + Vector3(0, .85, 0), h - f * 1.0 + Vector3(0, .5, 0), 44), Callable(), 14)
 	for c: Dictionary in K.coyotes: c.r.queue_free()
 	K.coyotes.clear()
 
 func c_lamps() -> void: # headlamps, the horn, and they run
-	await hour(20.9)
+	await hour(20.45)
 	S.pack = 1
 	K.spawn_coyotes(4)
 	var o := [Vector2(138, 90), Vector2(141, 94.5), Vector2(143, 88), Vector2(146, 92.5)]
 	for i in 4: K.coyotes[i].r.position = K.at3(o[i].x, o[i].y)
 	m.board(m.truck)
-	m.place(m.truck, Vector3(90, 0, 91), PI / 2)
+	m.place(m.truck, Vector3(108, 0, 91), PI / 2)
 	if not m.lamps: m.tool("light")
-	m.gas = .5
-	await step(60)
-	m.gas = .7
+	m.gas = 1.0
+	await step(50)
+	m.gas = .9
 	var done := [false]
-	await film("lamps", 4.0, dolly(pt(151, .85, 95.5), pt(153, .95, 95), pt(126, 1.0, 91), pt(133, 1.0, 91.5), 46, 4.0), func(x: float) -> void:
+	await film("lamps", 4.0, dolly(pt(150, 1.3, 94.5), pt(151.5, 1.3, 94), pt(126, .9, 91), pt(133, .9, 91.2), 38, 4.0), func(x: float) -> void:
 		m.lit(1.0 / 30)
 		if x > 2.3 and not done[0]:
 			done[0] = true
@@ -521,4 +522,4 @@ func c_over() -> void:
 func c_end() -> void: # the next morning, under the title
 	await away(0, 200)
 	await hour(6.65)
-	await film("end", 9.0, dolly(pt(-78, 13, 74), pt(-62, 19, 62), pt(60, 7, -8), pt(60, 8, -8), 50, 9.0), Callable(), 20)
+	await film("end", 9.0, dolly(pt(-58, 20, 66), pt(-34, 23, 50), pt(60, 7, -8), pt(60, 8, -8), 50, 9.0), Callable(), 20)
