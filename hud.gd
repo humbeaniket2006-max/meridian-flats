@@ -293,8 +293,10 @@ func draw_keys() -> void: # what each key does right now, listed at the lower ri
 		if k.night > .25 or main.torchon: l.append(["F", "Torch", main.torchon])
 		if k.coyotes.size(): l.append(["V", "Shout"])
 		l.append(["Shift", "Gallop" if main.mode == "ride" else "Run"])
-	for i in l.size(): cap_(l[i][0], Vector2(VS.x - 188, VS.y - 34 - (l.size() - 1 - i) * 35), l[i][1], l[i].size() > 2 and l[i][2])
-	var x := 24.0; if (main.time < 45 and k.S.day < 2) or panel != "": for q: Array in [["WASD", "Move"], ["J", "Ranch book"], ["B", "Market"], ["M", "Map"]] + ([["Tab", "Hold for tools"], ["T", "Building book"]] if main.mode == "walk" else [["Tab", "Next vehicle"]]) + [["C", "View"], ["Esc", "Settings"]]: x += cap_(q[0], Vector2(x, VS.y - 26), q[1]) + 18
+		if main.mode == "walk" and (k.rifle or main.duck): l.append(["Ctrl", "Crouch", main.duck])
+	var row: bool = (main.time < 45 and k.S.day < 2) or panel != "" # the key row along the bottom
+	for i in l.size(): cap_(l[i][0], Vector2(VS.x - 188, VS.y - (72 if row else 34) - (l.size() - 1 - i) * 35), l[i][1], l[i].size() > 2 and l[i][2])
+	var x := 24.0; if row: for q: Array in [["WASD", "Move"], ["J", "Ranch book"], ["B", "Market"], ["M", "Map"]] + ([["Space", "Jump, climb"], ["Ctrl", "Crouch"], ["Tab", "Hold for tools"], ["T", "Building book"]] if main.mode == "walk" else [["Tab", "Next vehicle"]]) + [["C", "View"], ["Esc", "Settings"]]: x += cap_(q[0], Vector2(x, VS.y - 26), q[1]) + 18
 	if main.mode == "walk" and not k.rifle: draw_circle(VS / 2, 2.4, Color(INK, .75), true, -1, true)
 func draw_act(h: Array) -> void: # one button does the job in front of you; a ring fills while you hold it
 	if not B.has("act") or panel != "": return
