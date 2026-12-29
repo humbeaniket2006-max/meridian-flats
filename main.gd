@@ -1,6 +1,6 @@
 extends Node3D
 ## Meridian Flats test scene. The land, buildings and models come from the web game; everything is placed from data/layout.json.
-var phone := OS.has_feature("mobile"); var tier := 0; var M := {}; var meshes := {}; var hts: PackedFloat32Array; var maskimg: Image; var htex: ImageTexture; var L := {}
+var pocket := OS.has_feature("mobile"); var phone := pocket; var tier := 0; var M := {}; var meshes := {}; var hts: PackedFloat32Array; var maskimg: Image; var htex: ImageTexture; var L := {}
 var env: Environment; var sun: DirectionalLight3D; var cam: Camera3D; var hud: Control; var grass: Array = []; var truck: Vehicle; var tractor: Vehicle; var combine: Vehicle; var trailer: Vehicle; var fleet: Array = []; var veh: Vehicle; var farm: Farm; var ranch: Ranch; var bales: Array = []; var woods: Array = []; var stocktrailer: Vehicle; var view_ := 0; var cruise := 0.0; var lamps := false; var lampn: Array = []; var horse: Rig; var hero: CharacterBody3D; var man: Rig; var time := 0.0
 var mode := "walk"; var yaw := PI * 0.5; var pitch := -0.12; var cyaw := yaw; var vel := Vector3.ZERO; var hyaw := 0.0; var hv := 0.0; var face := PI * 0.5; var snap := true; var stick := Vector2.ZERO; var run := false; var gas := 0.0; var wheel := 0.0; var idle := 9.0; var camd := 4.0
 const STALL := Vector3(2.1, 0, 46.2); const ROW := 513; var args := {}; var planks: Array = []; var ready_ := false
@@ -59,7 +59,7 @@ func mats() -> void:
 	M.metal = hard({rough = .42, metal = .6, dirt = .4, still = 0.0}); M.paint = hard({rough = .48, dirt = .35, still = 0.0}); M.plaster = hard({rough = .92, dirt = .5}); M.brick = hard({rough = .92, dirt = .6}); M.cloth = hard({rough = .93, dirt = .1}); M.car = hard({rough = .36, metal = .05, shine = .7, dirt = .30, dust = .75, still = 0.0, rim = .15, rust = 1.0}); M.chrome = hard({rough = .16, metal = 1.0, dirt = .25, dust = .35, still = 0.0, rust = .1}); M.gel = hard({rough = .10, shine = 1.0, dirt = .1, dust = .3, still = 0.0}); M.tyre = hard({rough = .9, dirt = .75, still = 0.0})
 	M.glass = std(Color(.55, .62, .64, .42), .04, .5); M.glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; M.glass.cull_mode = BaseMaterial3D.CULL_DISABLED; M.glass.rim_enabled = true; M.glass.rim = .6; M.window = sh("window", {}); M.pane = std(Color(.42, .42, .38), .0, .7); M.pane.emission_enabled = true; M.pane.emission = Color(.80, .84, .80); M.lamp = sh("lamp", {}); M.screw = std(Color.WHITE, .4, .5); M.screw.cull_mode = BaseMaterial3D.CULL_DISABLED; M.grain = StandardMaterial3D.new(); M.grain.albedo_texture = t("straw.jpg"); M.grain.albedo_color = Color(1.0, .80, .48); M.grain.uv1_scale = Vector3(5, 5, 5); M.grain.roughness = 1.0; M.water = StandardMaterial3D.new(); M.water.albedo_color = Color(.10, .17, .19); M.water.roughness = .05; M.water.metallic_specular = .7; M.ghost = StandardMaterial3D.new(); M.ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; M.ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; M.ghost.albedo_color = Color(.4, .9, .5, .5)
 	M.bark = hard({map = "bark", rough = .92, dirt = .0, moss = .9, vc = 0.0}); M.bark.set_shader_parameter("bump", 1.6); var cut := 62.0 if phone else 130.0; M.barkf = M.bark.duplicate(); M.barkf.set_shader_parameter("cut", cut)
-	M.leaf = sh("leaf", {tex = t("leaf.png"), nrm = t("leaf_n.png"), tint = Color(.86, .90, .74)}); M.needle = sh("leaf", {tex = t("needle.png"), nrm = t("needle_n.png"), tint = Color(1.05, 1.12, 1.0), back = .55, sway = .5}); for k: String in ["leaf", "needle"]: M[k + "f"] = M[k].duplicate(); M[k + "f"].set_shader_parameter("cut", cut)
+	M.leaf = sh("leaf", {tex = t("leaf.png"), nrm = t("leaf_n.png"), tint = Color(.86, .90, .74)}); M.needle = sh("leaf", {tex = t("needle.png"), nrm = t("needle_n.png"), tint = Color(1.05, 1.12, 1.0), back = .55, sway = .5}); M.twig = sh("leaf", {tex = t("twig.png"), nrm = t("twig_n.png"), tint = Color(1.18, 1.06, .80), back = .60, sway = .7, edge = .40}); for k: String in ["leaf", "needle"]: M[k + "f"] = M[k].duplicate(); M[k + "f"].set_shader_parameter("cut", cut)
 	M.range = sh("range", {tex = t("range.jpg"), nrm = t("range_n.jpg")}); M.hide = sh("coat", {hair = t("hair.png"), tint = Color(.88, .86, .83)})
 	M.wool = sh("coat", {hair = t("hair.png"), tint = Color(.66, .64, .60), len = 9.0, deep = .0009, streak = .30, rim = .34, shine = .10}); M.feather = sh("coat", {hair = t("hair.png"), tint = Color(.80, .78, .75), len = 7.0, deep = .0005, streak = .12, rim = .14, rough = .62, shine = .22}); M.bristle = sh("coat", {hair = t("hair.png"), tint = Color(.80, .77, .74), len = 3.4, deep = .0012, streak = .45, rim = .16, rough = .66, shine = .22}); M.nap = sh("coat", {hair = t("hair.png"), tint = Color(.74, .72, .69), len = 3.6, deep = .0018, streak = .7, rim = .18, shine = .14})
 	for k: String in ["pig0", "pig1", "sheep0", "goat0", "goat1", "hen0", "hen1", "rooster0", "buck0", "doe0", "coyote0", "bear0", "wolf0", "moose0", "calf0", "calf1", "calf2", "calf3", "piglet0", "piglet1", "chick0", "lamb0", "kid0", "kid1", "foal0", "bull0", "bull1", "boar0", "boar1", "ram0", "billy0", "cat0", "fox0", "turkey0"].filter(func(q: String) -> bool: return ResourceLoader.exists("res://tex/" + q + ".jpg")): var o: Array = {"pig": [3.0, .0010, .005, .66, .22], "she": [7.0, .0012, .008, .95, .08], "hen": [7.0, .0004, .007, .62, .22], "chi": [7.0, .0004, .004, .80, .10], "roo": [7.0, .0004, .007, .55, .30]}.get(k.left(3), [3.2, .0024, .006, .88, .12]); M[k] = sh("coat", {hair = t("hair.png"), tex = t(k + ".jpg"), mapped = true, tint = Color(.90, .88, .86), len = o[0], deep = o[1], relief = o[2], rough = o[3], rim = .16, shine = o[4]})
@@ -160,7 +160,7 @@ func barn_inside(x: Transform3D) -> void: # drawn only when near; the stall divi
 func bulb(p: Vector3, e: float, r: float) -> void: # a bare bulb and the light it gives, both gone from far away
 	var l := OmniLight3D.new(); l.position = p - Vector3(0, .15, 0); l.omni_range = r; l.omni_attenuation = 1.1; l.light_energy = e; l.light_color = Color(1, .84, .60); l.distance_fade_enabled = true; l.distance_fade_begin = 45.0; l.distance_fade_length = 15.0; l.light_volumetric_fog_energy = .2; add_child(l)
 	var b := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = .05; sp.height = .11; sp.radial_segments = 10; sp.rings = 5; b.mesh = sp; var m := StandardMaterial3D.new(); m.emission_enabled = true; m.emission = Color(1, .86, .62); m.emission_energy_multiplier = 5.0; b.material_override = m; b.position = p; b.visibility_range_end = 75.0; add_child(b)
-const THING := {well = [.9, .0], stove = [.35, .1], fridge = [.3, .0], sink = [.45, .0], table = [.55, .0], chair = [.55, .0], bed = [.9, .0], sofa = [.5, .0], woodstove = [.55, .3], dresser = [.5, .0], lamp = [.5, .2], hive = [.6, .0], extractor = [.28, .7], grinder = [.28, .7], cooler = [.5, .0], campfire = [.95, .0], scarecrow = [.95, .0], barrow = [.5, .3], hopper = [.4, .6], canopy = [.95, .0], sedan = [.28, .15], wagon = [.28, .15], farmtruck = [.36, .1], quad = [.45, .0], stool = [.30, .25], coffeemachine = [.35, .3], till = [.55, .1], piecase = [.30, .1], griddle = [.40, .2], dinerfridge = [.30, .0], dinertable = [.35, .0], dinerchair = [.35, .1], booth = [.40, .0], jukebox = [.35, .0], mug = [.25, .0], burger = [.70, .0], breakfast = [.60, .0], pie = [.75, .0], cakestand = [.20, .0], shake = [.25, .0], napkins = [.50, .1], sauces = [.35, .0], flowers = [.50, .0], pendant = [.30, .0], sinkunit = [.35, .3], crate = [.85, .0], hatstand = [.80, .0], chalkboard = [.80, .0]} # painted objects: how rough, how metallic
+const THING := {well = [.9, .0], stove = [.35, .1], fridge = [.3, .0], sink = [.45, .0], table = [.55, .0], chair = [.55, .0], bed = [.9, .0], sofa = [.5, .0], woodstove = [.55, .3], dresser = [.5, .0], lamp = [.5, .2], hive = [.6, .0], extractor = [.28, .7], grinder = [.28, .7], cooler = [.5, .0], campfire = [.95, .0], scarecrow = [.95, .0], barrow = [.5, .3], hopper = [.4, .6], canopy = [.95, .0], sedan = [.28, .15], wagon = [.28, .15], farmtruck = [.36, .1], quad = [.45, .0], stool = [.30, .25], coffeemachine = [.35, .3], till = [.55, .1], piecase = [.30, .1], griddle = [.40, .2], dinerfridge = [.30, .0], dinertable = [.35, .0], dinerchair = [.35, .1], booth = [.40, .0], jukebox = [.35, .0], mug = [.25, .0], burger = [.70, .0], breakfast = [.60, .0], pie = [.75, .0], cakestand = [.20, .0], shake = [.25, .0], napkins = [.50, .1], sauces = [.35, .0], flowers = [.50, .0], pendant = [.30, .0], sinkunit = [.35, .3], crate = [.85, .0], hatstand = [.80, .0], chalkboard = [.80, .0], feedsack = [.85, .0], milkcan = [.42, .55], eggbasket = [.60, .0], bucket = [.45, .5], pot = [.28, .6], sausages = [.45, .0], steak = [.40, .0], honeyjar = [.18, .0], beeframe = [.55, .0], jump = [.45, .0], milker = [.30, .6], tent = [.90, .0], wateringcan = [.45, .5]} # painted objects: how rough, how metallic
 func skin(n: String) -> String: # the picture for a painted object, made the first time it is needed; gives back its model name
 	var k := "o-" + n
 	if not M.has(k):
@@ -201,6 +201,12 @@ func build() -> void:
 	for i in 3: rbody("barrel", box(Vector3(.52, .9, .52)), Vector3(0, .45, 0), Transform3D(Basis(), Vector3(16.5 + i * .75, height(17, 36) + .01, 37.5 + (i % 2) * .5)), 18).sleeping = true
 	var gp := Vector3(-8.2, height(-8, 40), 41.0); var post := fixed(box(Vector3(.16, 1.6, .16)), Transform3D(Basis(), gp + Vector3(0, .8, 0))); var pm := MeshInstance3D.new(); var pb := BoxMesh.new(); pb.size = Vector3(.16, 1.6, .16); pm.mesh = pb; pm.material_override = M.wood; post.add_child(pm)
 	var gate := rbody("gate", box(Vector3(3.4, 1.2, .1)), Vector3(0, .75, 0), Transform3D(Basis(), gp + Vector3(-1.95, 0, 0)), 45); gate.angular_damp = 1.2; var hj := HingeJoint3D.new(); hj.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), gp + Vector3(-.12, .7, 0)); add_child(hj); hj.node_a = hj.get_path_to(post); hj.node_b = hj.get_path_to(gate)
+const TWIGS := {fir = "firn", fir2 = "fir2n", pine = "pinen"} # the same trees built from single twigs, for the ones you stand beside; how near is set by twigs()
+var hi := {mats = [], nodes = [], pairs = []}
+func twigs(d: float) -> void:
+	for q: Array in hi.mats: q[0].set_shader_parameter(q[1], d)
+	for n: GeometryInstance3D in hi.nodes: n.visible = d > 0; n.visibility_range_end = d + 26.0
+	for q: Array in hi.pairs: q[0].visibility_range_begin = d; q[1].visible = d > 0; q[1].visibility_range_end = d
 const CARD := {fir = [0, 3, 18.0, .52], pine = [3, 3, 18.5, .52], fir2 = [6, 2, 9.5, .66]} # first picture, how many, height, width for that height
 func tree_card(n: String) -> Mesh: # a flat photograph of a tree, for the distance
 	if not meshes.has("card_" + n):
@@ -212,10 +218,17 @@ func forest() -> void: # the wild edge of the map: real trees close by, photogra
 	var f := FileAccess.get_file_as_bytes("res://data/forest.bin").to_float32_array(); var cells := {}; var reach: float = M.pines.get_shader_parameter("cut"); var full := {}
 	for n: String in CARD:
 		var g: ArrayMesh = mesh(n).duplicate(); full[n] = g
-		for i in g.get_surface_count(): var m: ShaderMaterial = g.surface_get_material(i).duplicate(); m.set_shader_parameter("only", reach); g.surface_set_material(i, m)
+		for i in g.get_surface_count(): var m: ShaderMaterial = g.surface_get_material(i).duplicate(); m.set_shader_parameter("only", reach); g.surface_set_material(i, m); hi.mats.append([m, "cut"])
+	var cl := {}; var fine := {}
+	for n: String in TWIGS:
+		var g: ArrayMesh = mesh(TWIGS[n]).duplicate(); fine[n] = g
+		for i in g.get_surface_count(): var m: ShaderMaterial = g.surface_get_material(i).duplicate(); g.surface_set_material(i, m); hi.mats.append([m, "only"])
 	for i in range(0, f.size(), 6):
 		var out := maxf(absf(f[i]), absf(f[i + 2])) > 505; var z := 340.0 if out else 96.0; var k := [["fir", "fir2", "pine"][int(f[i + 4])], floori(f[i] / z), floori(f[i + 2] / z), out]; if not cells.has(k): cells[k] = []
 		cells[k].append(Transform3D(Basis(Vector3.UP, f[i + 5]).scaled(Vector3.ONE * f[i + 3]), Vector3(f[i], f[i + 1], f[i + 2])))
+		if not out and not pocket: var kc := [k[0], floori(f[i] / 32.0), floori(f[i + 2] / 32.0)]; if not cl.has(kc): cl[kc] = []
+		if not out and not pocket: cl[[k[0], floori(f[i] / 32.0), floori(f[i + 2] / 32.0)]].append(cells[k][-1])
+	for k: Array in cl: crowd(fine[k[0]], cl[k]); hi.nodes.append(get_child(-1))
 	for k: Array in cells:
 		crowd(tree_card(k[0]), cells[k], 0.0, false); if k[3]: continue
 		crowd(full[k[0]], cells[k], reach + 46.0, tier > 0 or not phone); var b := StaticBody3D.new(); add_child(b); var c := CylinderShape3D.new(); c.radius = .24; c.height = 5; for x: Transform3D in cells[k]: var o := b.create_shape_owner(b); b.shape_owner_add_shape(o, c); b.shape_owner_set_transform(o, Transform3D(Basis(), x.origin + Vector3(0, 2.4, 0)))
@@ -224,7 +237,8 @@ func plants() -> void:
 	for n: String in ["oak", "cotton", "elm", "fir", "fir2"]:
 		var far := {}
 		for a: Array in L.inst[n]:
-			var x := Transform3D(Basis(Vector3.UP, a[3]).scaled(Vector3.ONE * a[4]), Vector3(a[0], height(a[0], a[2]) - .05, a[2])); var kind := "pine" if n == "fir" and woods.size() % 3 == 0 else n; var m := inst(kind); m.transform = x; m.visibility_range_end = M.pines.get_shader_parameter("cut") if CARD.has(n) else (62.0 if phone else 130.0); m.lod_bias = 4.0; add_child(m); m.add_to_group("near"); var c := CylinderShape3D.new(); c.radius = .28 * a[4]; c.height = 5
+			var x := Transform3D(Basis(Vector3.UP, a[3]).scaled(Vector3.ONE * a[4]), Vector3(a[0], height(a[0], a[2]) - .05, a[2])); var kind := "pine" if n == "fir" and woods.size() % 3 == 0 else n; var m := inst(kind); m.transform = x; m.visibility_range_end = M.pines.get_shader_parameter("cut") if CARD.has(n) else (62.0 if phone else 130.0); m.lod_bias = 4.0; add_child(m); m.add_to_group("near"); if TWIGS.has(kind) and not pocket: var tw := inst(TWIGS[kind]); m.add_child(tw); hi.pairs.append([m, tw])
+			var c := CylinderShape3D.new(); c.radius = .28 * a[4]; c.height = 5
 			var k := [floori(a[0] / 160.0), floori(a[2] / 160.0), kind]; if not far.has(k): far[k] = []
 			var w := {n = n, i = woods.size(), x = x, near = m, k = k, mi = far[k].size()}; woods.append(w); far[k].append(x)
 			if absf(a[0]) < 260 and absf(a[2]) < 300: w.body = fixed(c, Transform3D(Basis(), x.origin + Vector3(0, 2.4, 0)))
@@ -237,9 +251,17 @@ func plants() -> void:
 			cells[k].append(Transform3D(Basis(Vector3.UP, a[3]).scaled(Vector3.ONE * a[4]), Vector3(a[0], a[1], a[2])))
 		for k: Vector2i in cells:
 			crowd(mesh(n), cells[k], 320.0)
-	if phone: field(12.0, 7500, 0.0, .78, .44, 2); field(46.0, 12000, 11.0, 1.50, .50, 2)
-	else: field(20.0, 26000, 0.0, .80, .44, 3); field(95.0, 72000, 19.0, 1.50, .52, 2); field(13.0, 1500, 0.0, 1.0, .46, 0)
+	if phone: field(12.0, 7500, 0.0, .78, .50, 2); field(46.0, 12000, 11.0, 1.50, .54, 2); field(8.0, 2600, 0.0, 1.0, .56, 0)
+	else: field(20.0, 26000, 0.0, .80, .50, 3); field(95.0, 72000, 19.0, 1.50, .56, 2); field(12.0, 7000, 0.0, 1.0, .58, 0)
 	pebbles(); flowers(24.0 if phone else 48.0, 1500 if phone else 6500)
+func tuft() -> ArrayMesh: # fourteen single blades, each curved and tapering to a point, for the grass at your feet
+	var v := PackedVector3Array(); var uv := PackedVector2Array(); var nn := PackedVector3Array(); var ix := PackedInt32Array(); var r := RandomNumberGenerator.new(); r.seed = 21
+	for b in 14:
+		var a := r.randf() * TAU; var o := Vector3(cos(a), 0, sin(a)) * sqrt(r.randf()) * .26; var h := r.randf_range(.55, 1.0); var f := r.randf() * TAU; var d := Vector3(cos(f), 0, sin(f)); var s := Vector3(-d.z, 0, d.x) * r.randf_range(.0045, .0085); var lean := r.randf_range(.10, .42); var k := v.size(); var u: float = [.5195, .5715, .9665][b % 3]
+		for j in 4:
+			var q := j / 3.0; var c := o + d * lean * q * q * h + Vector3.UP * h * (q - .18 * lean * q * q); var w := s * (1.0 - q * q * .92); v.append_array([c - w, c + w]); uv.append_array([Vector2(u - .002, .86 - q * .6), Vector2(u + .002, .86 - q * .6)]); nn.append_array([(Vector3.UP + d * .3 - s * 60.0).normalized(), (Vector3.UP + d * .3 + s * 60.0).normalized()])
+			if j < 3: var e := k + j * 2; ix.append_array([e, e + 1, e + 2, e + 1, e + 3, e + 2])
+	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_NORMAL] = nn; ar[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); return m
 func field(R: float, count: int, inner: float, wide: float, tall: float, planes: int) -> void: # turf: crossed cards cut out of one long strip of photographed grass; with no planes, the scanned blades themselves
 	var v := PackedVector3Array(); var uv := PackedVector2Array(); var ix := PackedInt32Array(); var r := RandomNumberGenerator.new(); r.seed = 7
 	for q in planes:
@@ -247,7 +269,7 @@ func field(R: float, count: int, inner: float, wide: float, tall: float, planes:
 	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new()
 	if planes: m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
 	var pads := []; pads.resize(8); pads.fill(Vector4(9999, 0, 0, 0)); pads[0] = Vector4(0, 46, 4.4, 3.2); pads[1] = Vector4(-34, -14, 5, 6); pads[2] = Vector4(62, 72, 1.6, 1.6)
-	if planes == 0: m = mesh("blades").duplicate()
+	if planes == 0: m = tuft()
 	var g := sh("grass", {tex = t("turf.png" if planes else "blades.png"), real = 0.0 if planes else m.get_aabb().end.y, heights = htex, mask = t("dirtmask.png"), ruts = t("ruts.png"), home = HOME, R = R, inner = inner, tall = tall, pads = pads}); m.surface_set_material(0, g); var xs := []
 	for i in count: xs.append(Transform3D(Basis(), Vector3(r.randf() * 2 * R, r.randf(), r.randf() * 2 * R)))
 	var mm := crowd(m, xs, 0.0, false); mm.custom_aabb = AABB(Vector3(-600, -40, -600), Vector3(1200, 80, 1200)); get_child(-1).layers = 2; grass.append([mm, g, count, planes == 0])
@@ -615,7 +637,8 @@ func pace(ms: float) -> void: # called once a second. First it changes how many 
 func apply() -> void:
 	tier = clampi(tier, 0, 2 if phone else 4)
 	var v := get_viewport(); var w := get_window(); cap = [0.72, .85, 1.0][tier] if phone else [.70, .85, 1.0, 1.0, 1.0][tier]; res = cap; top = cap; RenderingServer.viewport_set_measure_render_time(w.get_viewport_rid(), true); w.scaling_3d_scale = res; w.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL if OS.get_name() == "macOS" and "apple" in RenderingServer.get_video_adapter_name().to_lower() else (Viewport.SCALING_3D_MODE_BILINEAR if phone else Viewport.SCALING_3D_MODE_FSR); w.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][tier] if phone else [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_8X][tier]; w.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if phone and tier == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
-	for g in grass: g[0].visible_instance_count = int(g[2] * ([0.0, 0.0, .45, 1.0, 1.0][tier] if g[3] else ([.45, .75, 1.0][tier] if phone else [.35, .55, .75, 1.0, 1.0][tier])))
+	twigs(0.0 if pocket else ([10.0, 18.0, 28.0][tier] if phone else [12.0, 20.0, 30.0, 38.0, 50.0][tier]))
+	for g in grass: g[0].visible_instance_count = int(g[2] * ([.0 if pocket else .3, .3 if phone else .25, .6, 1.0, 1.0][tier] if g[3] else ([.45, .75, 1.0][tier] if phone else [.35, .55, .75, 1.0, 1.0][tier])))
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if phone and tier < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = [45.0, 70.0, 110.0][tier] if phone else [80.0, 120.0, 180.0, 260.0, 380.0][tier]
 	env.adjustment_contrast = 1.10 if phone else 1.24; env.adjustment_saturation = .98 if phone else 1.16
 	env.glow_enabled = not phone or tier > 0; env.glow_intensity = .55; env.glow_bloom = .03; env.glow_hdr_threshold = 1.0; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN

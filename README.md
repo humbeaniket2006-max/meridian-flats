@@ -10,7 +10,9 @@ The Bluestem Café is a place you can walk into, open or lit up at night. Window
 
 ![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
 
-New in 0.8.4: diner furniture, food and a jukebox in the café, and a new quad bike.
+New in 0.8.5: long soft grass, real twigs on the firs and pines, a tent camp, horse jumps, and new feed sacks, milk cans and kitchen things. 0.8.4 brought diner furniture, food and a jukebox to the café, and a new quad bike.
+
+![Grass before and after, the tent camp and the kitchen table](docs/new-grass.jpg)
 
 ![Counter, jukebox, booths and Dale behind the counter](docs/new-diner.jpg)
 
