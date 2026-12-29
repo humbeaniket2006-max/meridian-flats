@@ -13,10 +13,10 @@ func life() -> void:
 	ranch = Ranch.new(self); add_child(ranch)
 func soil(x: float, z: float) -> float: return maxf(dirt(x, z), .9 if Farm.F.has_point(Vector2(x, z)) else 0.0)
 func t(n: String) -> Texture2D: return load("res://tex/" + n)
-var lite := false
+var lite := false; var web := RenderingServer.get_current_rendering_method() == "gl_compatibility" # the browser version: WebGL, no Ctrl keys, no reopening
 func first_start() -> bool: # built-in Intel or AMD graphics get the fast renderer; Apple and separate cards keep the full one
-	var cf := ConfigFile.new(); cf.load("user://set.cfg"); if OS.has_feature("mobile") or cf.has_section_key("g", "renderer"): return false
-	var n := RenderingServer.get_video_adapter_name().to_lower(); var weak := RenderingServer.get_video_adapter_type() in [RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, RenderingDevice.DEVICE_TYPE_CPU] and not "apple" in n and not "arc" in n; keep("renderer", "fast" if weak else "full"); keep("tier", 0 if weak or OS.get_memory_info().physical < 6000000000 else (2 if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU else 1)); return weak and not lite and renderer("fast")
+	var cf := ConfigFile.new(); cf.load("user://set.cfg"); if web or OS.has_feature("mobile") or cf.has_section_key("g", "renderer"): return false
+	var gpu: GDScript = load("res://gpu.gd"); var weak: bool = gpu.weak(); keep("renderer", "fast" if weak else "full"); keep("tier", 0 if weak or OS.get_memory_info().physical < 6000000000 else (2 if gpu.strong() else 1)); return weak and not lite and renderer("fast")
 func renderer(k: String) -> bool: # the choice is read when the program starts, so the game reopens itself
 	keep("renderer", k); var o := FileAccess.open("user://override.cfg", FileAccess.WRITE); if not o: return false
 	o.store_string("[rendering]\n\nrenderer/rendering_method=\"%s\"\n" % ("mobile" if k == "fast" else "forward_plus")); o.close(); if ranch and ranch.started: ranch.save_game()
@@ -389,7 +389,7 @@ func home() -> void: horse.position = STALL + Vector3(0, height(STALL.x, STALL.z
 func keys() -> void:
 	if hud.touching: return
 	var k := func(a: Key, b: Key) -> float: return 1.0 if Input.is_key_pressed(a) or Input.is_key_pressed(b) else 0.0
-	stick = Vector2(k.call(KEY_D, KEY_RIGHT) - k.call(KEY_A, KEY_LEFT), k.call(KEY_S, KEY_DOWN) - k.call(KEY_W, KEY_UP)); run = Input.is_key_pressed(KEY_SHIFT); duck = Input.is_key_pressed(KEY_CTRL); gas = -stick.y; wheel = -stick.x; if ranch and ranch.seat != "": stick.x = 0.0
+	stick = Vector2(k.call(KEY_D, KEY_RIGHT) - k.call(KEY_A, KEY_LEFT), k.call(KEY_S, KEY_DOWN) - k.call(KEY_W, KEY_UP)); run = Input.is_key_pressed(KEY_SHIFT); duck = Input.is_key_pressed(KEY_Z if web else KEY_CTRL); gas = -stick.y; wheel = -stick.x; if ranch and ranch.seat != "": stick.x = 0.0
 	veh.hand = mode == "drive" and Input.is_key_pressed(KEY_SPACE)
 func _physics_process(dt: float) -> void:
 	if not ready_: return
@@ -628,7 +628,7 @@ func field_eye() -> void:
 var cap := 1.0; var res := 1.0; var top := 1.0; var auto := true; var late := 0; var easy := 0; var best := 3 # the game climbs to Ultra by itself; Cinematic is chosen by hand
 const LEVELS := ["Low", "Medium", "High", "Ultra", "Cinematic"]
 func pace(ms: float) -> void: # called once a second. First it changes how many pixels are drawn, then the graphics level, to fit whatever computer this is
-	var w := get_window(); var gpu := RenderingServer.viewport_get_measured_render_time_gpu(w.get_viewport_rid()); var slow := ms > 24.0; late = late + 1 if slow else 0; easy = easy + 1 if not slow and gpu > .1 and gpu < 9.0 else 0
+	var w := get_window(); var gpu := RenderingServer.viewport_get_measured_render_time_gpu(w.get_viewport_rid()) if not web else (5.0 if ms < 17.6 else 0.0); var slow := ms > 24.0; late = late + 1 if slow else 0; easy = easy + 1 if not slow and gpu > .1 and gpu < 9.0 else 0
 	if slow and res > .5: top = maxf(.5, res - .03); res = maxf(.5, res - (.12 if ms > 34.0 else .06)); easy = 0
 	elif easy > 3 and res < minf(cap, top): res = minf(minf(cap, top), res + .04)
 	if auto and late >= 5 and res <= .51 and tier > 0: best = tier - 1; tier -= 1; late = 0; easy = 0; apply(); hud.say("Graphics set to %s for a smoother game" % LEVELS[tier])
@@ -640,11 +640,12 @@ func apply() -> void:
 	twigs(0.0 if pocket else ([10.0, 18.0, 28.0][tier] if phone else [12.0, 20.0, 30.0, 38.0, 50.0][tier]))
 	for g in grass: g[0].visible_instance_count = int(g[2] * ([.0 if pocket else .3, .3 if phone else .25, .6, 1.0, 1.0][tier] if g[3] else ([.45, .75, 1.0][tier] if phone else [.35, .55, .75, 1.0, 1.0][tier])))
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if phone and tier < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = [45.0, 70.0, 110.0][tier] if phone else [80.0, 120.0, 180.0, 260.0, 380.0][tier]
-	env.adjustment_contrast = 1.10 if phone else 1.24; env.adjustment_saturation = .98 if phone else 1.16
+	if web and tier == 0: sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 34.0 # one shadow picture instead of two: far fewer things to draw
+	env.adjustment_contrast = .97 if web else (1.10 if phone else 1.24); env.adjustment_saturation = .86 if web else (.98 if phone else 1.16)
 	env.glow_enabled = not phone or tier > 0; env.glow_intensity = .55; env.glow_bloom = .03; env.glow_hdr_threshold = 1.0; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][tier] if phone else [RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][tier]); sun.light_angular_distance = 0.0 if phone and tier < 2 else .8; sun.shadow_blur = 1.5 if phone and tier < 2 else 1.0; RenderingServer.sub_surface_scattering_set_quality(RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM if tier >= 2 else RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_LOW)
 	var vs := get_viewport().get_visible_rect().size; var mh: int = [256, 256, 400][tier] if phone else [384, 512, 640, 720, 1080][tier]; if mirror: mirror.size = Vector2i(int(mh * vs.x / maxf(vs.y, 1.0)), mh)
-	env.ssao_enabled = not phone and tier > 0; env.ssao_radius = 1.4; env.ssao_intensity = 2.4; env.ssil_enabled = not phone and tier >= 3; env.ssil_intensity = .8; env.ssr_enabled = not phone and tier >= 3; env.ssr_max_steps = 48; var rd := RenderingServer.get_rendering_device(); env.volumetric_fog_enabled = not phone and tier > 0 and rd != null and (not rd.has_feature(RenderingDevice.SUPPORTS_IMAGE_ATOMIC_32_BIT) or rd.texture_is_format_supported_for_usage(RenderingDevice.DATA_FORMAT_R32_UINT, RenderingDevice.TEXTURE_USAGE_STORAGE_ATOMIC_BIT)); env.volumetric_fog_albedo = Color(.95, .93, .88); env.volumetric_fog_anisotropy = .65; env.volumetric_fog_length = 200; env.volumetric_fog_temporal_reprojection_enabled = not args.has("shot"); env.volumetric_fog_detail_spread = 1.6; env.volumetric_fog_ambient_inject = .25; env.volumetric_fog_sky_affect = 0.0
+	env.ssao_enabled = not phone and tier > 0; env.ssao_radius = 1.4; env.ssao_intensity = 2.4; env.ssil_enabled = not phone and tier >= 3; env.ssil_intensity = .8; env.ssr_enabled = not phone and tier >= 3; env.ssr_max_steps = 48; env.volumetric_fog_enabled = not phone and tier > 0 and load("res://gpu.gd").fog(); env.volumetric_fog_albedo = Color(.95, .93, .88); env.volumetric_fog_anisotropy = .65; env.volumetric_fog_length = 200; env.volumetric_fog_temporal_reprojection_enabled = not args.has("shot"); env.volumetric_fog_detail_spread = 1.6; env.volumetric_fog_ambient_inject = .25; env.volumetric_fog_sky_affect = 0.0
 	if v: v.positional_shadow_atlas_size = 0 if phone else 2048
 	RenderingServer.directional_shadow_atlas_set_size(2048 if phone else [2048, 4096, 4096, 8192, 16384][tier], true)
 	if M.has("close"): var fine := tier > 0 or not phone; M.close[0][1].visible = fine; M.close[1][0].set_shader_parameter("sink", M.close[0][0].get_shader_parameter("patch") if fine else 0.0)

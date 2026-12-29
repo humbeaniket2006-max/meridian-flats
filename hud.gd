@@ -88,14 +88,18 @@ func tap(n: String) -> void:
 	if n.begins_with("go:"): panel = ""; main.travel(n.substr(3)); return
 	if n.begins_with("tier"):
 		var q := int(n.substr(4)); main.auto = q == 5; main.keep("auto", main.auto); main.tier = q if q < 5 else main.tier
-		if main.lite and q in [3, 4]: say("Ultra and Cinematic need the Full renderer below")
+		if main.lite and q in [3, 4]: say("Ultra and Cinematic need the Mac or Windows app" if main.web else "Ultra and Cinematic need the Full renderer below")
 		main.apply(); frames.clear(); return
-	if n.begins_with("rend"): var k := "fast" if n == "rend0" else "full"; if (k == "fast") != main.lite: main.renderer(k)
+	if n.begins_with("rend") and not main.web: var k := "fast" if n == "rend0" else "full"; if (k == "fast") != main.lite: main.renderer(k)
 	if n.begins_with("rend"): return
 	if n.begins_with("win"): full = n == "win1"; get_window().mode = Window.MODE_FULLSCREEN if full else Window.MODE_WINDOWED; main.keep("full", full); return
 	if n.begins_with("sens"): sens = clampf(sens + (.15 if n == "sens1" else -.15), .25, 3.0); main.keep("sens", sens); return
 	if n == "speed": var sp := Speed.new(main); main.add_child(sp); sp.run(); return
-	if n == "quit": main.ranch.save_game(); get_tree().quit(); return
+	if n == "quit":
+		main.ranch.save_game()
+		if main.web: panel = ""; say("Saved in this browser. You can close the tab")
+		else: get_tree().quit()
+		return
 	if n.begins_with("steer"): arrows = n == "steer1"; main.keep("arrows", arrows); return
 	if n.begins_with("pin"): var q: Dictionary = rows[int(n.substr(3))]; main.ranch.pin = {name = q.name, at = q.at}; main.rt = -9.0; main.goalt = -9.0; panel = ""; return
 	match n:
@@ -123,7 +127,12 @@ func tap(n: String) -> void:
 		"swap": main.next_vehicle()
 		"jump": main.jump()
 		"header", "thresh", "pipe", "hitch", "tip", "gear", "lower", "seed", "light", "cruise", "horn", "music", "torch": main.tool(n)
+var caught := false # browser only: the mouse was held, so losing it means Esc was pressed or the tab was left
 func _input(e: InputEvent) -> void:
+	if main.web and e is InputEventMouseButton and e.pressed and not free_mouse() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED; return
+	handle(e)
+	if main.web and (e is InputEventMouseButton or e is InputEventKey) and e.pressed and not free_mouse() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED # browsers only hold the mouse right after a click or key
+func handle(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
 		touching = true
 		if e.pressed:
@@ -208,7 +217,11 @@ func _process(dt: float) -> void:
 	msgt -= dt; banner -= dt; gaint -= dt; fade = maxf(0, fade - dt * 1.4); layout()
 	if not touching and DisplayServer.get_name() != "headless":
 		var want := Input.MOUSE_MODE_VISIBLE if free_mouse() else Input.MOUSE_MODE_CAPTURED
-		if Input.mouse_mode != want: Input.mouse_mode = want
+		if main.web:
+			var on := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+			if caught and not on and not free_mouse() and not Speed.on: panel = "set"
+			caught = on
+		if Input.mouse_mode != want and (not main.web or want == Input.MOUSE_MODE_VISIBLE): Input.mouse_mode = want
 	pt -= dt
 	if pt < 0 and frames.size() > 60 and main.ranch.started and not Speed.on and not main.args.has("shot") and not main.args.has("test"):
 		pt = 1.0; var sm := 0.0
@@ -278,6 +291,7 @@ func cap_(k: String, p: Vector2, lab: String, lit := false, big := false) -> flo
 	var lw := (f7 if big else f6).get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 23 if big else 17).x; draw_string_outline(f7 if big else f6, p + Vector2(kw + 9, (23 if big else 17) * .35), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 23 if big else 17, 5, Color(0, 0, 0, .55)); draw_string(f7 if big else f6, p + Vector2(kw + 9, (23 if big else 17) * .35), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, 23 if big else 17, INK); return kw + 9 + lw
 func draw_keys() -> void: # what each key does right now, listed at the lower right
 	var k: Ranch = main.ranch; var f: Farm = main.farm; var l: Array = []
+	if main.web and not free_mouse() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: txt("Click to look around with the mouse", Vector2(VS.x / 2, VS.y * .62), 24)
 	if k.ghost: l = [["Q", "Turn"], ["X", "Cancel"]]
 	elif main.mode == "drive":
 		var v: Vehicle = main.veh; var lit := {header = f.down, thresh = f.thresh, pipe = f.out, hitch = v.towing != null, light = main.lamps, tip = f.tipping, gear = f.gear != "", lower = f.low}; var t: Array = {"truck": ["hitch", "horn", "light"], "tractor": tractor_keys(), "combine": ["header", "thresh", "pipe"], "atv": ["light", "horn"], "boxtruck": ["horn", "light"]}[v.kind]
@@ -293,10 +307,10 @@ func draw_keys() -> void: # what each key does right now, listed at the lower ri
 		if k.night > .25 or main.torchon: l.append(["F", "Torch", main.torchon])
 		if k.coyotes.size(): l.append(["V", "Shout"])
 		l.append(["Shift", "Gallop" if main.mode == "ride" else "Run"])
-		if main.mode == "walk" and (k.rifle or main.duck): l.append(["Ctrl", "Crouch", main.duck])
+		if main.mode == "walk" and (k.rifle or main.duck): l.append(["Z" if main.web else "Ctrl", "Crouch", main.duck])
 	var row: bool = (main.time < 45 and k.S.day < 2) or panel != "" # the key row along the bottom
 	for i in l.size(): cap_(l[i][0], Vector2(VS.x - 188, VS.y - (72 if row else 34) - (l.size() - 1 - i) * 35), l[i][1], l[i].size() > 2 and l[i][2])
-	var x := 24.0; if row: for q: Array in [["WASD", "Move"], ["J", "Ranch book"], ["B", "Market"], ["M", "Map"]] + ([["Space", "Jump, climb"], ["Ctrl", "Crouch"], ["Tab", "Hold for tools"], ["T", "Building book"]] if main.mode == "walk" else [["Tab", "Next vehicle"]]) + [["C", "View"], ["Esc", "Settings"]]: x += cap_(q[0], Vector2(x, VS.y - 26), q[1]) + 18
+	var x := 24.0; if row: for q: Array in [["WASD", "Move"], ["J", "Ranch book"], ["B", "Market"], ["M", "Map"]] + ([["Space", "Jump, climb"], ["Z" if main.web else "Ctrl", "Crouch"], ["Tab", "Hold for tools"], ["T", "Building book"]] if main.mode == "walk" else [["Tab", "Next vehicle"]]) + [["C", "View"], ["Esc", "Settings"]]: x += cap_(q[0], Vector2(x, VS.y - 26), q[1]) + 18
 	if main.mode == "walk" and not k.rifle: draw_circle(VS / 2, 2.4, Color(INK, .75), true, -1, true)
 func draw_act(h: Array) -> void: # one button does the job in front of you; a ring fills while you hold it
 	if not B.has("act") or panel != "": return
@@ -375,8 +389,12 @@ func draw_set_pc() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VS), Color(0, 0, 0, .5)); var c := Vector2(VS.x / 2 - 260, VS.y / 2 - 40); plate(Rect2(c.x - 36, c.y - 206, 592, 526), false, Color(.12, .15, .17, .97)); txt("Settings", Vector2(c.x, c.y - 166), 28, INK, f7, -1); Icons.draw(self, "close", B.close.get_center(), 24, INK, 2.6); txt("Graphics", Vector2(c.x, c.y - 96), 18, DIM, null, -1); txt("%sdrawing at %d%%" % [stat + ", " if stat != "" else "", roundi(main.res * 100)], Vector2(c.x + 516, c.y - 96), 18, GOLD, null, 1)
 	for i in 6: plate(B["tier%d" % i], main.auto if i == 5 else (main.tier == i and not main.auto)); txt((main.LEVELS + ["Auto"])[i], B["tier%d" % i].get_center(), 17, Color(INK, .45) if main.lite and i in [3, 4] else INK)
 	if main.auto: txt("Auto chose %s" % main.LEVELS[main.tier], Vector2(c.x + 86, c.y - 96), 16, DIM, null, -1)
-	txt("Renderer. Changing it reopens the game", Vector2(c.x, c.y + 2), 18, DIM, null, -1); for i in 2: plate(B["rend%d" % i], main.lite == (i == 0)); txt(["Fast (Intel)", "Full (M1 and up)"][i], B["rend%d" % i].get_center(), 21); plate(B["win%d" % i], full == (i == 1)); txt(["Window", "Fullscreen"][i], B["win%d" % i].get_center(), 21); plate(B["sens%d" % i]); txt(["-", "+"][i], B["sens%d" % i].get_center(), 28, INK, f7)
-	txt("Display", Vector2(c.x, c.y + 98), 18, DIM, null, -1); plate(B.quit); txt("Save and quit", B.quit.get_center(), 21); txt("Mouse %d%%" % roundi(sens * 100), Vector2(c.x + 318, c.y + 213), 17, DIM, null, 1)
+	txt("Browser version" if main.web else "Renderer. Changing it reopens the game", Vector2(c.x, c.y + 2), 18, DIM, null, -1)
+	if main.web: txt("Your ranch is saved in this browser only", B.rend0.position + Vector2(0, 25), 20, INK, null, -1)
+	for i in 2:
+		if not main.web: plate(B["rend%d" % i], main.lite == (i == 0)); txt(["Fast (Intel)", "Full (M1 and up)"][i], B["rend%d" % i].get_center(), 21)
+		plate(B["win%d" % i], full == (i == 1)); txt(["Window", "Fullscreen"][i], B["win%d" % i].get_center(), 21); plate(B["sens%d" % i]); txt(["-", "+"][i], B["sens%d" % i].get_center(), 28, INK, f7)
+	txt("Display", Vector2(c.x, c.y + 98), 18, DIM, null, -1); plate(B.quit); txt("Save" if main.web else "Save and quit", B.quit.get_center(), 21); txt("Mouse %d%%" % roundi(sens * 100), Vector2(c.x + 318, c.y + 213), 17, DIM, null, 1)
 	if B.has("speed"): plate(B.speed); txt("Run the speed test, under a minute", B.speed.get_center(), 21)
 func draw_set() -> void:
 	if not touching: draw_set_pc(); return

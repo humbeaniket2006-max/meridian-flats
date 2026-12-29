@@ -1,0 +1,97 @@
+# Builds the browser version and plays it in Chrome on Apple hardware (M1 and Intel). Its pictures go to the branch web-pictures.
+name: Browser test
+on:
+  push:
+    branches: [browser]
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: web-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+env:
+  GODOT: https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable
+jobs:
+  build:
+    name: Build for the browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v5
+        id: godot
+        with:
+          path: ~/godot
+          key: godot-4.8-stable-web
+      - name: Get Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSLo g.zip ${GODOT}_linux.x86_64.zip && unzip -q g.zip && mv Godot_v4.8-stable_linux.x86_64 godot
+          curl -fsSLo t.zip ${GODOT}_export_templates.tpz && unzip -q -j t.zip templates/web_nothreads_release.zip templates/web_nothreads_debug.zip templates/version.txt && rm g.zip t.zip
+      - name: Set up
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates && ln -s ~/godot ~/.local/share/godot/export_templates/4.8.stable
+          echo ~/godot >> $GITHUB_PATH
+      - name: Import the project
+        run: godot --headless --path . --import > import.txt 2>&1 || (tail -40 import.txt; exit 1)
+      - name: Build
+        run: TEST=1 ./web.sh
+      - uses: actions/upload-artifact@v5
+        with:
+          name: web-test-build
+          path: build/web
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 3
+  mac:
+    name: Chrome, ${{ matrix.name }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: M1, os: macos-15 }
+          - { name: Intel, os: macos-15-intel, slow: "1", views: "yard,barn", tier: "0" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: web
+      - uses: actions/download-artifact@v5
+        with:
+          name: web-test-build
+          path: site
+      - name: Play it in Chrome
+        env:
+          SLOW: ${{ matrix.slow }}
+          VIEWS: ${{ matrix.views }}
+          TIER: ${{ matrix.tier }}
+        run: |
+          npm init -y > /dev/null && npm i --no-audit --no-fund playwright-core > /dev/null
+          node web/test.mjs site out
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: web-pictures-${{ matrix.name }}
+          path: out
+          retention-days: 7
+  show:
+    name: Browser pictures
+    needs: mac
+    if: always() && needs.mac.result != 'skipped' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps: # the branch web-pictures holds one commit, replaced each time
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: web-pictures-*
+          path: pictures
+      - run: |
+          cd pictures && git init -q -b web-pictures
+          git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A && git commit -qm "Browser pictures from ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" web-pictures

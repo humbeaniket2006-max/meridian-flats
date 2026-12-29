@@ -23,4 +23,8 @@ void vertex() {
 void fragment() {
 	vec4 a = texture(tex, UV); if (real > 0.0) a = vec4(0.104, 0.120, 0.046, 1.0); vec2 s = vec2(textureSize(tex, 0)) * UV; float lod = max(0.0, 0.5 * log2(max(dot(dFdx(s), dFdx(s)), dot(dFdy(s), dFdy(s))))); ALPHA = min(1.0, a.a * (1.0 + lod * 0.42)) * (real > 0.0 ? 1.0 : smoothstep(0.0, 0.10, up - 0.16 * vn(vec2(UV.x * 90.0, 3.0)))); ALPHA_SCISSOR_THRESHOLD = 0.38; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = s;
 	float ds = length(VERTEX), fr = smoothstep(6.0, 34.0, ds); a.rgb = mix(vec3(0.112, 0.116, 0.047), a.rgb, mix(0.62, 0.30, fr)); float l = dot(a.rgb, vec3(0.3, 0.6, 0.1)); /* calmer than the photograph, more so further out */ vec3 c = mix(a.rgb, l * vec3(1.02, 1.12, 0.52), 0.62) * mix(vec3(1.0), col, 0.62) * 1.58; c = mix(c, c * vec3(1.24, 1.12, 0.74), smoothstep(0.45, 1.0, up) * 0.55 * (1.0 - fr)); // tips catch the sun and dry a little
-	ALBEDO = c * mix(mix(0.50, 1.36, up), 0.90, fr); ROUGHNESS = 1.0; BACKLIGHT = c * vec3(1.25, 1.2, 0.55) * mix(0.35, 1.15, up) * (1.0 - 0.6 * fr); ALBEDO *= mix(0.74, 1.0, up); AO = mix(0.42, 1.0, up); }
+	ALBEDO = c * mix(mix(0.50, 1.36, up), 0.90, fr); ROUGHNESS = 1.0; BACKLIGHT = c * vec3(1.25, 1.2, 0.55) * mix(0.35, 1.15, up) * (1.0 - 0.6 * fr); ALBEDO *= mix(0.74, 1.0, up);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	BACKLIGHT *= 0.45; ALBEDO *= vec3(0.86, 0.80, 0.90); // calmer in the browser, where light adds up more strongly
+#endif
+	 AO = mix(0.42, 1.0, up); }

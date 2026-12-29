@@ -12,4 +12,7 @@ void fragment() {
 	vec4 a = texture(tex, UV); vec2 s = vec2(textureSize(tex, 0)) * UV; float lod = max(0.0, 0.5 * log2(max(dot(dFdx(s), dFdx(s)), dot(dFdy(s), dFdy(s))))); a.a *= 1.0 + lod * (edge < 0.41 ? 0.08 : 0.22); ALPHA = min(a.a, 1.0); ALPHA_SCISSOR_THRESHOLD = edge; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = s;
 	vec3 c = a.rgb * tint * mix(vec3(0.92, 1.0, 0.9), vec3(1.14, 1.0, 0.84), hue); ALBEDO = c * vec3(0.95, 0.90, 0.95) * mix(0.62, 1.12, sh) * (0.74 + 0.47 * back); NORMAL_MAP = texture(nrm, UV).rgb; NORMAL_MAP_DEPTH = 0.7 * step(lod, 3.0); if (!FRONT_FACING) NORMAL = -NORMAL;
 	ROUGHNESS = 0.85; SPECULAR = 0.12 * step(lod, 2.0); AO = mix(0.55, 1.0, sh);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	ALBEDO *= vec3(0.74, 0.78, 0.86); // near trees came out yellow in the browser
+#endif
 }
