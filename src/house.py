@@ -64,4 +64,7 @@ for q in new:
     if o is None: ps.append(q); continue
     o['idx']=np.r_[o['idx'],q['idx']+len(o['pos'])]
     for k in ('pos','nor','uv','col'): o[k]=np.r_[o[k],q[k]]
+for q in ps: # a white farmhouse; thin rails were baked far too dark
+    if q['mat']=='siding': q['col'][:,:3]*=A([.60,.58,.52])/COL
+    if q['mat']=='paint': k=q['pos'][:,2]>6.9; q['col'][k,3]=.55+.45*q['col'][k,3]
 glb.write('house',ps)
