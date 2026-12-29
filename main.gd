@@ -12,7 +12,7 @@ func crops() -> void:
 func life() -> void:
 	ranch = Ranch.new(self); add_child(ranch)
 func soil(x: float, z: float) -> float: return maxf(dirt(x, z), .9 if Farm.F.has_point(Vector2(x, z)) else 0.0)
-func t(n: String) -> Texture2D: return load("res://tex/" + n)
+func t(n: String) -> Texture: return load("res://tex/" + n)
 var lite := false; var web := RenderingServer.get_current_rendering_method() == "gl_compatibility" # the browser version: WebGL, no Ctrl keys, no reopening
 func first_start() -> bool: # built-in Intel or AMD graphics get the fast renderer; Apple and separate cards keep the full one
 	var cf := ConfigFile.new(); cf.load("user://set.cfg"); if web or OS.has_feature("mobile") or cf.has_section_key("g", "renderer"): return false
@@ -109,7 +109,7 @@ func land_data() -> Resource: # two seconds of work on a PC and more on a phone,
 	if args.has("bake"): print("bake ", ResourceSaver.save(o, f, ResourceSaver.FLAG_COMPRESS)); get_tree().quit()
 	return o
 func land() -> void:
-	M.ground = sh("terrain", {grass_a = t("grass.jpg"), grass_n = t("grass_n.jpg"), moss_a = t("moss.png"), moss_n = t("moss_n.png"), dirt_a = t("dirt.jpg"), dirt_n = t("dirt_n.jpg"), mud_a = t("mud.jpg"), mud_n = t("mud_n.jpg"), relief = t("relief.png"), mask = t("dirtmask.png"), ruts = t("ruts.png"), home = HOME})
+	M.ground = sh("terrain", {all_a = t("web/ground.webp"), all_n = t("web/ground_n.webp"), relief = t("relief.png"), mask = t("dirtmask.png"), ruts = t("ruts.png"), home = HOME} if web else {grass_a = t("grass.jpg"), grass_n = t("grass_n.jpg"), moss_a = t("moss.png"), moss_n = t("moss_n.png"), dirt_a = t("dirt.jpg"), dirt_n = t("dirt_n.jpg"), mud_a = t("mud.jpg"), mud_n = t("mud_n.jpg"), relief = t("relief.png"), mask = t("dirtmask.png"), ruts = t("ruts.png"), home = HOME})
 	var bk := land_data(); var cs: Array = bk.get_meta("c")
 	for j in 16: for i in 16:
 		for l in 2:

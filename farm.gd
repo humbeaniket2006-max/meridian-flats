@@ -9,7 +9,9 @@ var main: Node3D; var img: Image; var tex: ImageTexture; var dirty := false; var
 func _init(m: Node3D) -> void:
 	main = m; img = Image.create(int(F.size.x / CELL), int(F.size.y / CELL), false, Image.FORMAT_RGBA8); img.fill(Color(1, 0, 0)); img.fill_rect(Rect2i(img.get_width() - 24, 0, 24, img.get_height()), Color(0, 0, 0)); recount(); tex = ImageTexture.create_from_image(img)
 	tracks = Image.create(1024, 1024, false, Image.FORMAT_R8); ttex = ImageTexture.create_from_image(tracks)
-	for g: ShaderMaterial in [main.M.ground] + main.M.close.map(func(q: Array) -> ShaderMaterial: return q[0]): g.set_shader_parameter("crop", tex); g.set_shader_parameter("tracks", ttex); g.set_shader_parameter("straw_a", main.t("straw.jpg")); g.set_shader_parameter("straw_n", main.t("straw_n.jpg"))
+	for g: ShaderMaterial in [main.M.ground] + main.M.close.map(func(q: Array) -> ShaderMaterial: return q[0]):
+		g.set_shader_parameter("crop", tex); g.set_shader_parameter("tracks", ttex)
+		if not main.web: g.set_shader_parameter("straw_a", main.t("straw.jpg")); g.set_shader_parameter("straw_n", main.t("straw_n.jpg"))
 func _ready() -> void:
 	var ph: bool = main.phone; patch("wheat", 15.0 if ph else 26.0, 9000 if ph else 27000, "crops.png", 1.0, 2); patch("clump", 20.0 if ph else 34.0, 1500 if ph else 5000, "clump.png", 1.5, 2); shells()
 	c = main.combine; hdr = main.inst("header"); hdr.position = Vector3(0, .55, 2.75); c.add_child(hdr); reel = Node3D.new(); reel.add_child(main.inst("reel2")); reel.position = Vector3(0, .82, 1.12); hdr.add_child(reel); pipe = main.inst("pipe"); pipe.position = Vector3(1.15, 3.55, .55); c.add_child(pipe)
