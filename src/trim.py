@@ -77,6 +77,7 @@ def coop():
         for z in (-1,1): box((x*1.615,1.6,z*1.245),(.055,.95,.016),CREAM,'paint'); box((x*1.645,1.6,z*1.20),(.016,.95,.055),CREAM,'paint')
         for s in (-1,1): bar((x*1.72,2.42,s*1.46),(0,3.24,s*1.46),.018,.06,CREAM,'paint')
         for s in (-1,1): box((x*1.665,1.70,s*.52),(.014,.46,.15),(.045,.10,.085)); [box((x*1.68,1.70+q,s*.52),(.008,.025,.14),(.045,.10,.085),grain=2) for q in (-.3,.3)]
+    for x in (-1,1): [box((x*1.668,1.70,z),(.014,.49,.03),CREAM,'paint') for z in (-.35,.35)]; [box((x*1.668,y,0),(.014,.03,.38),CREAM,'paint',grain=2) for y in (1.23,2.17)]; box((x*1.668,1.70,0),(.010,.45,.014),CREAM,'paint')
     for s in (-1,1): box((s*.39,1.10,1.26),(.045,.48,.02),CREAM,'paint')
     box((0,1.60,1.26),(.46,.045,.02),CREAM,'paint',grain=0); box((0,3.27,0),(.10,.022,1.52),TIN,'metal',grain=2); box((-.62,1.12,1.265),(.24,.42,.016),RED); [box((-.62,1.12+q,1.285),(.23,.03,.008),CREAM,'paint',grain=0) for q in (-.3,.3)]
     box((0,1.62,-1.262),(.44,.90,.018),RED); [box((0,1.62+q,-1.285),(.42,.05,.010),CREAM,'paint',grain=0) for q in (-.72,0,.72)]; bar((-.36,.98,-1.285),(.36,1.56,-1.285),.010,.045,CREAM,'paint',up=(-.6,.8,0)); cyl((.33,1.55,-1.29),(.33,1.55,-1.34),.02,IRON,'metal',k=8)
@@ -121,5 +122,7 @@ def store():
 def tone(n,mat,to): # repaint one material of a building, keeping its own light and dark
     ps=read(n); q=next(q for q in ps if q['mat']==mat); q['col']=q['col'].copy(); q['col'][:,:3]*=A(to)/q['col'][:,:3].mean(0); glb.write(n,ps)
 for n in (sys.argv[1:] or ['house','barn','coop','shelter','hoghut','store']):
+    if n=='coop': # its panes lay in the same plane as the boards and flickered
+        ps=read(n); q=next(q for q in ps if q['mat']=='window'); x=q['pos'][:,0].copy(); q['pos']=q['pos'].copy(); q['pos'][:,0]=np.sign(x)*np.where(abs(x)>1.62,1.662,1.60); glb.write(n,ps)
     if n=='store': tone('store','siding',(.44,.395,.30))
     build.M.clear(); globals()[n](); new=parts(); old=[dict(q,col=q['col'].copy()) for q in read(n)]; glb.shade(new+old,rays=48,reach=1.2,floor=True); glb.write('trim-'+n,new); print(n,sum(len(q['idx'])//3 for q in new),'triangles',[q['mat'] for q in new])
