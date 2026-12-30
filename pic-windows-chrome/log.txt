@@ -1,0 +1,12 @@
+Page answered 200. Graphics: ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)
+First visit: playable after 91 s
+In the yard: 2.1 frames a second
+Second visit: playable after 10 s
+2 kinds of error lines: error WARNING: Screen-space AA is only available when using the Forward+ or Mobile renderer. | error    at: viewport_set_screen_space_aa (servers/rendering/renderer_viewport.cpp:1463)
+
+log Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+log OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+log Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.
+error WARNING: Screen-space AA is only available when using the Forward+ or Mobile renderer.
+error    at: viewport_set_screen_space_aa (servers/rendering/renderer_viewport.cpp:1463)
+log first picture after 6 s, gl_compatibility
