@@ -26,6 +26,7 @@ func _ready() -> void:
 		if m.args.get("test", "") == "fuel": await fuel_()
 		if m.args.get("test", "") == "move": await move_()
 		if m.args.get("test", "") == "garden": await garden_()
+		if m.args.get("test", "") == "special": await special_()
 		if m.args.get("test", "") == "prof": await prof()
 	if is_inside_tree(): get_tree().quit()
 func step(n: int) -> void: # undrawn while playing: the software renderer is slow; needs --fixed-fps
@@ -57,6 +58,7 @@ func shots() -> void:
 		look(o + Vector3(1.7, 1.25, 2.6), o + Vector3(.3, .72, 0), 46); await snap("pump"); m.hud.visible = true; m.args.erase("free"); m.hud.touching = false; m.board(m.truck); await play("gauge")
 	if "G" in w: await goods_shots()
 	if "J" in w: await garden_shots()
+	if "E" in w: await special_shots()
 	if "a" in w: look(Vector3(8, m.height(8, 40) + 1.7, 41), Vector3(40, 2.5, -4)); await snap("yard")
 	if "b" in w: look(Vector3(-3.5, 1.7, 36.5), Vector3(.8, 1.4, 46)); await snap("stable")
 	if "c" in w: look(Vector3(36, 1.6, 57), Vector3(48, .8, 48), 50); await snap("cows")
@@ -536,6 +538,23 @@ func garden_() -> void: # the well, the beds and the feed tower
 	var sack := W.item("feed", Transform3D(Basis(), m.hero.global_position + Vector3(0, 1, 0))); K.lift(sack); await step(3); ok("Takes a feed sack", "tip the sack in" in str(K.action().get("label", "")), str(K.action().get("label", ""))); K.action().act.call(); ok("One more load", S.tower == 2.0)
 	K.construct("o-planter", 20.0, 60.0, 0.0); await step(40); ok("A bed you build works too", G.beds.size() == 7 and S.beds.size() == 7); var rows := K.book().filter(func(q: Dictionary) -> bool: return q.name == "The garden"); ok("The ranch book lists the garden", rows.size() == 1, rows[0].state if rows else "")
 	var kept: Dictionary = JSON.parse_string(JSON.stringify(S)); S.beds = kept.beds; G.tick(1.0); await step(40); ok("Survives saving", G.beds[0].plant != null and S.beds.size() == 7); ok("Vegetables can be sold", K.goods("Sell").any(func(q: Dictionary) -> bool: return q.name == "Vegetables" and q.have >= 2))
+func special_() -> void: # the café's two specials of the day
+	var K: Ranch = m.ranch; var S: Dictionary = K.S; var W: Wood = K.W; var H: Node = m.hud; K.started = true; K.style(true); K.line.clear(); K.queue.clear(); S.storm = 0.0; S.hour = 10.0; await step(60)
+	ok("Two different specials on the first day", S.special.size() == 2 and S.special[0][0] != S.special[1][0], str(S.special)); var seen := {}; var fine := true; var wide := 0.0; var row := 0.0; var f: Font = K.board.font; S.orders = [{k = "milk", n = 3, due = 99, pay = 171.0}]
+	for i in 60: K.specials(); wide = maxf(wide, f.get_multiline_string_size(K.board.text, 0, -1, 64).x * K.board.pixel_size); row = maxf(row, m.hud.f6.get_string_size(K.book().filter(func(q: Dictionary) -> bool: return "Bluestem" in q.name)[0].state, 0, -1, 19).x); for q: Array in S.special: seen[q[0]] = 1; fine = fine and q[1] > 1.29 and q[1] < 1.81 and q[2] == Ranch.WANTS[q[0]][2]
+	ok("Every kind has its turn, 30 to 80% over the market", fine and seen.size() == Ranch.WANTS.size(), str(seen.keys())); ok("The writing fits the board, and the line in the book", wide < .40 and row < 395, "%.2f m, %d px" % [wide, row])
+	ok("Each is a real thing with a market price", Ranch.WANTS.keys().all(func(k: String) -> bool: return Wood.ITEM.has(k) and (k == "crate" or Ranch.BASE.has(k))))
+	S.special = [["eggs", 1.5, 12], ["crate", 1.4, 2]]; S.orders = []; S.rep = 0; S.mul.eggs = 1.2; K.write_board(); ok("The board says so", "Eggs +50%" in K.board.text and "Cheese +40%" in K.board.text, K.board.text.replace("\n", " / "))
+	var bk := func() -> String: var r: Array = K.book().filter(func(q: Dictionary) -> bool: return "Bluestem" in q.name); return r[0].state if r else ""
+	ok("The ranch book names them", "eggs, cheese" in bk.call(), bk.call()); S.orders = [{k = "cheese", n = 1, due = 9, pay = 180.0}]; ok("Next to an order too", "$180. Extra: eggs, cheese" in bk.call(), bk.call()); S.orders = []
+	var card := func(n: String) -> Dictionary: H.panel = "cafe"; H.qty.clear(); H.layout(); var r: Array = H.list.filter(func(q: Dictionary) -> bool: return q.name.begins_with(n)); return r[0] if r else {}
+	for k: String in ["eggs", "crate"]: for b: RigidBody3D in W.lot(k): W.gone(b)
+	await step(5); W.item("eggs", Transform3D(Basis(), K.at3(60, 60) + Vector3(0, .3, 0)), 9); await step(5); ok("Eggs at the ranch do not count", card.call("Eggs").off == "None here", card.call("Eggs").off)
+	W.item("eggs", Transform3D(Basis(), K.at3(188, -106) + Vector3(0, .3, 0)), 20); await step(20); var c: Dictionary = card.call("Eggs"); ok("Half as much again as the market, twelve at most", is_equal_approx(c.unit, 1.5 * 1.2 * 1.5) and c.max == 12 and c.off == "", "$%.2f, %d" % [c.unit, c.max])
+	var i: int = H.list.find(c); H.qty[c.name] = 5; H.layout(); S.money = 0.0; H.trade("row:%d:go" % i); ok("Sells five", is_equal_approx(S.money, 13.5) and W.have("eggs", "town") == 15 and S.special[0][2] == 7 and W.have("eggs", "ranch") == 9, "$%.2f, %d left" % [S.money, W.have("eggs", "town")]); ok("The market price stays put", S.mul.eggs == 1.2)
+	c = card.call("Eggs"); H.trade("row:%d:go" % H.list.find(c)); c = card.call("Eggs"); ok("Then it has enough", W.have("eggs", "town") == 8 and c.off == "Has enough for today" and "Eggs: full" in K.board.text and not "eggs" in bk.call(), "%s, %s" % [c.off, bk.call()])
+	S = JSON.parse_string(JSON.stringify(S)); K.S.special = S.special; K.write_board(); W.item("crate", Transform3D(Basis(), K.at3(190, -106) + Vector3(0, .3, 0))); await step(20); c = card.call("Cheese"); ok("Survives saving, and boxed cheese counts", c.max == 1 and is_equal_approx(c.unit, 175.0) and "Eggs: full" in K.board.text, "$%.0f" % c.unit)
+	H.trade("row:%d:go" % H.list.find(c)); ok("The box is sold", W.have("crate", "town") == 0 and K.S.special[1][2] == 1); H.panel = ""; K.new_day(); ok("New ones the next morning", K.S.special.size() == 2 and K.S.special.all(func(q: Array) -> bool: return q[2] == Ranch.WANTS[q[0]][2]), str(K.S.special))
 func keys_() -> void: # every shortcut the PC player is told about
 	var K: Ranch = m.ranch; var S: Dictionary = K.S; var W: Wood = K.W; var H: Node = m.hud; K.started = true; K.style(true); K.line.clear(); K.queue.clear(); S.storm = 0.0; S.hour = 9.0; H.touching = false; await step(60); await stand(Vector3(12, 0, 50), 0.0); await step(3)
 	for q: Array in [[KEY_J, "book"], [KEY_B, "market"], [KEY_M, "map"], [KEY_T, "plans"], [KEY_ESCAPE, "set"]]: await tap_key(q[0]); var on: bool = H.panel == q[1]; await tap_key(q[0]); ok("%s opens and closes the %s" % [OS.get_keycode_string(q[0]), q[1]], on and H.panel == "", H.panel); H.panel = ""
@@ -673,6 +692,10 @@ func dealer_shots() -> void:
 func speed_() -> void:
 	m.ranch.started = true; var q := Speed.new(m); q.fast = .12; m.add_child(q); q.run(); await q.tree_exited; var t: String = DisplayServer.clipboard_get() if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD) else ""; print(t); ok("Speed test finishes with six rows", Speed.out.size() == 6 and not Speed.on and not m.args.has("free")); await step(5); m.hud.layout(); ok("Results stay up until closed", m.hud.panel == "speed" and m.hud.B.has("close"))
 	m.hud.panel = "set"; m.hud.layout(); ok("Settings has the button", m.hud.B.has("speed"))
+func special_shots() -> void: # the café's board, its counter and the line in the ranch book
+	var K: Ranch = m.ranch; var S: Dictionary = K.S; m.hud.touching = false; m.time = 90.0; S.hour = 10.0; K.style(true); K.started = true; K.line.clear(); K.queue.clear(); S.storm = 0.0; S.special = [["goatmilk", 1.6, 3], ["veg", 1.4, 4]]; K.write_board()
+	for i in 3: K.W.item("veg", Transform3D(Basis(), K.at3(188 + i, -106) + Vector3(0, .3, 0)))
+	await step(30); m.hud.visible = false; var b: Vector3 = K.board.global_position; look(b + K.board.global_basis.z * 1.5 + Vector3(.1, .25, 0), b, 46); await snap("board"); m.hud.visible = true; m.args.erase("free"); await stand(Ranch.CAFE, PI); m.hud.open("cafe"); await play("cafe"); m.hud.panel = ""; m.hud.open("book"); await play("book"); m.hud.panel = ""
 func garden_shots() -> void: # the bucket, a picked crate and the feed hopper as the player sees them
 	var K: Ranch = m.ranch; var S: Dictionary = K.S; var G: Garden = K.garden; m.args.erase("free"); m.hud.touching = false; m.time = 90.0; S.hour = 9.5; K.style(true); K.started = true; S.storm = 0.0
 	S.beds = [[0, 1.0, 80.0], [1, .8, 50.0], [3, .6, 0.0], [4, .5, 40.0], [5, .3, 50.0], [1, .3, 50.0]]; var b: RigidBody3D = K.W.lot("bucket")[0]; await stand(Vector3(-15.6, 0, -17.6), 2.4); m.cyaw = 2.4; m.pitch = -.25; K.lift(b); await step(20); K.action().act.call(); await step(20); await play("carry")
