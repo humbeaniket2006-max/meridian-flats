@@ -1,0 +1,16 @@
+# Temporary: speed of two browser builds, turn about on one machine.
+name: Speed A B
+on: { push: { branches: [link-check] } }
+permissions: { contents: read, actions: read }
+jobs:
+  ab:
+    strategy: { fail-fast: false, matrix: { n: [1, 2] } }
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: web-test-build, path: old, run-id: 52690197838, github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v5
+        with: { name: web-test-build, path: new, run-id: 52702653539, github-token: "${{ github.token }}" }
+      - run: npm init -y > /dev/null && npm i --no-audit --no-fund playwright-core > /dev/null && node ab.mjs
