@@ -210,14 +210,14 @@ def pig():
 def fleece(X,r=.026,seed=3): # small woolly clumps: light in the middle of each, dark where they meet
     lo,hi=X.min(0),X.max(0); n=int(np.prod(hi-lo)/r**3*1.6); q=np.random.default_rng(seed).random((n,3))*(hi-lo)+lo; q=q[cKDTree(X[::7]).query(q)[0]<r]; d=cKDTree(q).query(X,k=2,workers=-1)[0]; e=ss(0,.55,(d[:,1]-d[:,0])/r); return .62*e+.38*ss(1.0,.15,d[:,0]/r)
 def sheep():
-    S=1.7; t=turned(S,[(-.12,-.1),(-.12,.18),(-.07,.35),(.03,.47),(.15,.555),(.30,.63)],.18,.36,.40,1.09,.42,.24)
+    S=1.7; t=turned(S,[(-.12,-.1),(-.12,.18),(-.07,.35),(.03,.47),(.15,.555),(.30,.63)],.18,.36,.40,1.09,.42,.24); was={}
     def fix(m): # the picture has a turned head and a hood of wool behind it: turn the head, sink the hood, slim the neck, smooth what hung down
-        dull(m,A([-.2,-.02,.2,.41,-.40,-.12])*S,120); t(m); q=m['p']/S; x,y,z=q.T
+        was.update(at=cKDTree(m['p']-m['off']),m=m); dull(m,A([-.2,-.02,.2,.41,-.40,-.12])*S,120); t(m); q=m['p']/S; x,y,z=q.T
         top=np.interp(z,[.15,.20,.25,.30,.35,.55],[.98,1.09,1.13,1.16,1.18,1.20]); want=np.interp(z,[.0,.15,.25,.35,.45,.53,.60],[.98,.98,.985,1.01,1.05,1.11,1.20]); k=(y>.70)*(z>.0)*(z<.60); y=np.where(k,.70+(y-.70)*(want-.70)/(np.where(z<.15,.98,top)-.70),y)
         g=1-(.34*ss(.20,.44,z)*ss(.62,.80,y)+.14*ss(.24,.44,z)*ss(.80,.62,y))*ss(.66,.56,z); x=-.10+(x+.10)*g; z=z-.10*ss(.36,.52,z)*ss(.80,.58,y)
-        m['p']=np.c_[x,y,z]*S; relax(m,ss(.06,.18,z)*ss(.60,.50,z)*ss(.44,.54,y),160); relax(m,ss(.46,.52,z)*ss(.70,.64,z)*ss(1.07,1.12,y)*(np.abs(x+.10)<.10),40)
+        m['p']=np.c_[x,y,z]*S; relax(m,ss(.06,.18,z)*ss(.60,.50,z)*ss(.44,.54,y),160); relax(m,ss(.46,.52,z)*ss(.70,.64,z)*ss(1.07,1.12,y)*(np.abs(x+.10)<.10),40); was['now']=m['p']/S
     def wool(a,X):
-        x,y,z=X.T/S; l=lum(a)[:,None]; face=ss(.05,.10,(x-.03)*.80+(z-.47)*.60)*ss(.70,.76,y); k=(ss(.40,.47,y)*(1-face))[:,None]; X=X+.012*np.sin(X[:,[1,2,0]]*70)+.006*np.sin(X[:,[2,0,1]]*190); f=(.5*fleece(X,.045)+.3*fleece(X,.022,5)+.2*fleece(X,.011,7))[:,None]; return a*(1-k)+k*((.84*A([226,216,194])*(.70+.40*f)*(.80+.22*ss(.42,.75,y)[:,None])+.16*l*A([1.0,.955,.86])))
+        x,y,z=X.T/S; l=lum(a)[:,None]; n=was['now'][was['at'].query(X-was['m']['off'],workers=-1)[1]]; face=ss(.545,.60,n[:,2]+.15*(n[:,1]-.95))*ss(.66,.72,n[:,1]); k=(ss(.40,.47,y)*(1-face))[:,None]; X=X+.012*np.sin(X[:,[1,2,0]]*70)+.006*np.sin(X[:,[2,0,1]]*190); f=(.5*fleece(X,.045)+.3*fleece(X,.022,5)+.2*fleece(X,.011,7))[:,None]; return a*(1-k)+k*((.84*A([226,216,194])*(.70+.40*f)*(.80+.22*ss(.42,.75,y)[:,None])+.16*l*A([1.0,.955,.86])))
     animal('sheep','sheep11',S,{0:wool},9000,height=1.2,fix=fix,neck=(.68,.26),head=(1.0,.50),tail=(.80,-.58),wide=1.6,tl=lambda x,y,z: (np.abs(x)<.09)*(z<-.60)*(y<.8)*(y>.46)*1.)
 def goat():
     S=1.75; t=turned(S,[(-.02,-.1),(-.02,.24),(0.,.36),(.06,.46),(.14,.55),(.20,.61)],.22,.38,.62,1.02,.44,.18)
