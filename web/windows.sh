@@ -1,0 +1,14 @@
+#!/bin/bash
+# Used by .github/workflows/windows.yml on Windows: starts the app as a player would, draws set viewpoints, then runs the driving and story checks. The machine has no graphics card, so Windows draws in software: slow, but the same Direct3D code.
+cd "$(dirname "$0")/.."; mkdir -p out /c/tmp/s /d/tmp/s; X="$PWD/game/MeridianFlats.exe"; bad=0
+say() { echo "$2"; echo "::$1 title=Windows::$(printf '%s' "$2" | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}1')"; }
+kill_() { taskkill //F //IM MeridianFlats.exe > /dev/null 2>&1; sleep 3; }
+for n in start again; do
+	"$X" --log-file "$(cygpath -w "$PWD/out/$n.txt")" & for i in $(seq 160); do sleep 5; grep -q "^first picture" out/$n.txt 2>/dev/null && break; done
+	sleep 5; tasklist | grep -qi MeridianFlats && say notice "$n: running. $(grep -h '^first picture\|^D3D12\|^Vulkan\|^OpenGL' out/$n.txt || echo no picture)" || { say error "$n: closed by itself. $(tail -c 800 out/$n.txt)"; bad=1; }; kill_
+done
+for way in mobile forward_plus; do
+	rm -f /c/tmp/s/* /d/tmp/s/*; timeout 1100 "$X" --rendering-method $way --resolution 960x540 --fixed-fps 60 --disable-vsync --audio-driver Dummy --log-file "$(cygpath -w "$PWD/out/pictures-$way.txt")" -- shot=V tier=$([ $way = mobile ] && echo 1 || echo 2) only=yard,herd,woods,bstore; kill_
+	mkdir -p out/$way; cp /c/tmp/s/*.jpg /d/tmp/s/*.jpg out/$way/ 2>/dev/null; n=$(ls out/$way | wc -l); [ $n -gt 0 ] && say notice "$way: $n pictures. $(grep -h '^shot' out/pictures-$way.txt | awk '{print $2, $3 "ms"}' | tr '\n' ' ')" || { say $([ $way = mobile ] && echo error || echo warning) "$way: no pictures. $(tail -c 700 out/pictures-$way.txt)"; [ $way = mobile ] && bad=1; }
+done
+exit $bad

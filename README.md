@@ -10,6 +10,8 @@ The Bluestem Café is a place you can walk into, open or lit up at night. Window
 
 ![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
 
+New in 0.9.3: the shadows and gloss that were painted into the skins of the animals and people are gone, so the light of the game shapes them. A Windows version is built and started on Windows for every change.
+
 New in 0.9.2: darker, denser woods, calmer colours with more haze, a reshaped sheep with real-looking wool, and a clean shadow under the hat.
 
 New in 0.9.1: the Bluestem Café has two specials a day. It pays 30 to 80% over the usual price for a limited amount of eggs, milk, goat milk, boxed cheese or vegetables. Look at the board outside the café, or in the ranch book.
