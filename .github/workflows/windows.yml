@@ -21,7 +21,13 @@ jobs:
       - uses: actions/checkout@v5
       - name: Get Godot
         run: |
-          mkdir -p ~/godot && cd ~/godot && curl -fsSLo g.zip ${GODOT}_win64.exe.zip && unzip -q g.zip && curl -fsSLo t.zip ${GODOT}_export_templates.tpz && unzip -q -j t.zip 'templates/windows_*x86_64*' templates/version.txt
+          mkdir -p ~/godot && cd ~/godot && curl -fsSLo g.zip ${GODOT}_win64.exe.zip && curl -fsSLo t.zip ${GODOT}_export_templates.tpz
+          python -c "
+          import zipfile, os
+          for z in ('g.zip', 't.zip'):
+              for n in zipfile.ZipFile(z).namelist():
+                  b = os.path.basename(n)
+                  if b and (z == 'g.zip' or b == 'version.txt' or (b.startswith('windows_') and 'x86_64' in b)): open(b, 'wb').write(zipfile.ZipFile(z).read(n))"
           T="$APPDATA/Godot/export_templates/4.8.stable"; mkdir -p "$T" && cp windows_* version.txt "$T/"; printf '#!/bin/bash\nexec ~/godot/Godot_v4.8-stable_win64_console.exe "$@"\n' > godot && chmod +x godot; cygpath -w ~/godot >> $GITHUB_PATH; ls
       - name: Import the project
         run: ~/godot/godot --headless --path . --import > import.txt 2>&1 || (tail -40 import.txt; exit 1)
