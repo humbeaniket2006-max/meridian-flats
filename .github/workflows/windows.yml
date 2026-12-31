@@ -1,4 +1,4 @@
-# Push a tag such as v0.9.3 to publish: the app goes on the Releases page once it has run on Windows.
+# To publish: on GitHub, Releases, Draft a new release, new tag such as v0.9.3, Publish. The app is added to that release once it has run on Windows, after about 25 minutes.
 # Builds the Windows app, then starts it on a real Windows machine and keeps its pictures. The app is the download "MeridianFlats-Windows".
 name: Windows test
 on:
@@ -81,5 +81,7 @@ jobs:
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           zip -qr MeridianFlats-Windows.zip "Meridian Flats" && sha256sum MeridianFlats-Windows.zip | tee MeridianFlats-Windows.zip.sha256
-          gh release create "$GITHUB_REF_NAME" MeridianFlats-Windows.zip MeridianFlats-Windows.zip.sha256 --title "Meridian Flats ${GITHUB_REF_NAME#v} for Windows" --notes-file docs/RELEASE.md
+          T="Meridian Flats ${GITHUB_REF_NAME#v} for Windows"
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 && gh release edit "$GITHUB_REF_NAME" --title "$T" --notes-file docs/RELEASE.md || gh release create "$GITHUB_REF_NAME" --title "$T" --notes-file docs/RELEASE.md
+          gh release upload "$GITHUB_REF_NAME" MeridianFlats-Windows.zip MeridianFlats-Windows.zip.sha256 --clobber
           echo "::notice title=Published::$(du -m MeridianFlats-Windows.zip | cut -f1) MB"
