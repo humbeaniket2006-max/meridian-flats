@@ -40,7 +40,7 @@ func snap(n: String) -> void:
 	for i in 2: await RenderingServer.frame_post_draw; print("frame ", Time.get_ticks_msec() - t0)
 	var im := get_viewport().get_texture().get_image()
 	if OS.has_feature("web"): JavaScriptBridge.eval("(window.pics ??= {})['%s'] = '%s'" % [n, Marshalls.raw_to_base64(im.save_jpg_to_buffer(.92))]) # web/test.mjs collects them
-	else: im.save_jpg("/tmp/s/g_" + n + ".jpg", .92)
+	else: im.save_jpg(("C:" if OS.get_name() == "Windows" else "") + "/tmp/s/g_" + n + ".jpg", .92)
 	print("shot ", n, " ", Time.get_ticks_msec() - t0, " ms, video memory ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, " MB, ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, "k tris, ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " draws")
 func look(p: Vector3, a: Vector3, fov := 58.0) -> void: m.args["free"] = "1"; m.cam.global_position = p; m.cam.look_at(a); m.cam.fov = fov; m.field_eye(); m.ground(); m.reflect()
 func shots() -> void:
