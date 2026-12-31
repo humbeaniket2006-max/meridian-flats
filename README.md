@@ -2,6 +2,13 @@
 
 A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or follow a 17-chapter story. For Windows and Mac, with an older touch version for Android.
 
+<p>
+  <a href="https://github.com/humbeaniket2006-max/meridian-flats/releases/latest/download/MeridianFlats-Windows.zip"><img src="docs/download-windows.svg" width="300" alt="Download for Windows"></a>
+  <a href="https://github.com/humbeaniket2006-max/meridian-flats/releases/latest/download/MeridianFlats-Mac.zip"><img src="docs/download-mac.svg" width="300" alt="Download for Mac"></a>
+</p>
+
+Extract the zip, then open the game. It has no paid signature, so the system asks first. On Windows press "More info", then "Run anyway". On a Mac open it once, then allow it under System Settings, Privacy & Security, "Open Anyway". The first start can take a few minutes. [All versions and notes](https://github.com/humbeaniket2006-max/meridian-flats/releases/latest)
+
 ![Meridian Flats: the barn, cattle by the windpump, sunset, inside the barn, the yard and the pickup](docs/pictures.jpg)
 
 ![Wheat, sunflowers in bloom and dried, and corn](docs/new-crops.jpg)
@@ -9,6 +16,8 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 The Bluestem Café is a place you can walk into, open or lit up at night. Windows in the house, store and coop have rooms behind them.
 
 ![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
+
+New in 0.9.3: the shadows and gloss that were painted into the skins of the animals and people are gone, so the light of the game shapes them. A Windows version is built and started on Windows for every change. Published versions are on the [Releases page](https://github.com/humbeaniket2006-max/meridian-flats/releases).
 
 New in 0.9.2: darker, denser woods, calmer colours with more haze, a reshaped sheep with real-looking wool, and a clean shadow under the hat.
 
