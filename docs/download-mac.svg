@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="72" viewBox="0 0 300 72" role="img" aria-label="Download for Mac">
+<rect x="1" y="1" width="298" height="70" rx="12" fill="#1f4d38" stroke="#e8dcc0" stroke-width="2"/>
+<g stroke="#f4ecd8" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M38 20v22M28 33l10 10 10-10M25 53h26"/></g>
+<g font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" fill="#f4ecd8"><text x="70" y="33" font-size="18" font-weight="700">Download for Mac</text><text x="70" y="53" font-size="13" fill="#cfd8c4">Apple chip or Intel</text></g>
+</svg>

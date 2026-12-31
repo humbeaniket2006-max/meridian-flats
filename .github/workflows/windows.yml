@@ -80,8 +80,4 @@ jobs:
         with: { name: MeridianFlats-Windows, path: "Meridian Flats" }
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          zip -qr MeridianFlats-Windows.zip "Meridian Flats" && sha256sum MeridianFlats-Windows.zip | tee MeridianFlats-Windows.zip.sha256
-          T="Meridian Flats ${GITHUB_REF_NAME#v} for Windows"
-          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 && gh release edit "$GITHUB_REF_NAME" --title "$T" --notes-file docs/RELEASE.md || gh release create "$GITHUB_REF_NAME" --title "$T" --notes-file docs/RELEASE.md
-          gh release upload "$GITHUB_REF_NAME" MeridianFlats-Windows.zip MeridianFlats-Windows.zip.sha256 --clobber
-          echo "::notice title=Published::$(du -m MeridianFlats-Windows.zip | cut -f1) MB"
+          zip -qr MeridianFlats-Windows.zip "Meridian Flats" && ./.github/publish.sh MeridianFlats-Windows.zip
