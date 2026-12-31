@@ -3,11 +3,13 @@
 A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or follow a 17-chapter story. For Windows and Mac, with an older touch version for Android.
 
 <p>
-  <a href="https://github.com/humbeaniket2006-max/meridian-flats/releases/latest/download/MeridianFlats-Windows.zip"><img src="docs/download-windows.svg" width="300" alt="Download for Windows"></a>
-  <a href="https://github.com/humbeaniket2006-max/meridian-flats/releases/latest/download/MeridianFlats-Mac.zip"><img src="docs/download-mac.svg" width="300" alt="Download for Mac"></a>
+  <a href="https://github.com/humbeaniket2006-max/meridian-flats/releases/latest/download/MeridianFlats-Setup.exe"><img src="docs/download-windows.svg" width="300" alt="Download for Windows"></a>
+  <a href="https://github.com/humbeaniket2006-max/meridian-flats/releases/latest/download/MeridianFlats-Mac.dmg"><img src="docs/download-mac.svg" width="300" alt="Download for Mac"></a>
 </p>
 
-Extract the zip, then open the game. It has no paid signature, so the system asks first. On Windows press "More info", then "Run anyway". On a Mac open it once, then allow it under System Settings, Privacy & Security, "Open Anyway". The first start can take a few minutes. [All versions and notes](https://github.com/humbeaniket2006-max/meridian-flats/releases/latest)
+**Windows:** open the downloaded file and press Install. The game gets an icon on the desktop and in the Start menu. **Mac:** open the downloaded file and drag the game into Applications.
+
+The game has no paid signature, so the system asks first. On Windows press "More info", then "Run anyway". On a Mac open the game once, then allow it under System Settings, Privacy & Security, "Open Anyway". The first start can take a few minutes. [All versions and notes](https://github.com/humbeaniket2006-max/meridian-flats/releases/latest)
 
 ![Meridian Flats: the barn, cattle by the windpump, sunset, inside the barn, the yard and the pickup](docs/pictures.jpg)
 
@@ -16,6 +18,8 @@ Extract the zip, then open the game. It has no paid signature, so the system ask
 The Bluestem Café is a place you can walk into, open or lit up at night. Windows in the house, store and coop have rooms behind them.
 
 ![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
+
+New in 0.9.4: a proper installer for Windows and a disk image for Mac, and the installed game opens full screen (F11 switches). The rancher has a whole jacket: a clean hem, closed sleeves and his own hands.
 
 New in 0.9.3: the shadows and gloss that were painted into the skins of the animals and people are gone, so the light of the game shapes them. A Windows version is built and started on Windows for every change. Published versions are on the [Releases page](https://github.com/humbeaniket2006-max/meridian-flats/releases).
 

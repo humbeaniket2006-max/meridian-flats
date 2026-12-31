@@ -1,9 +1,9 @@
 MERIDIAN FLATS FOR WINDOWS
 
-1. Extract the whole zip first. Do not start the game from inside the zip.
-2. Open MeridianFlats.exe.
-3. Windows may say "Windows protected your PC", because the game has no paid signature. Press "More info", then "Run anyway".
-4. The first start prepares the graphics and can take a few minutes. Later starts are quicker.
+Start the game from its icon on the desktop or in the Start menu.
+The first start prepares the graphics and can take a few minutes. Later starts are quicker.
+F11 switches between full screen and a window.
 
-Needs 64-bit Windows 10 or 11, a keyboard and a mouse. If it runs slowly, choose a lower graphics level in Settings.
-Your ranch is saved on this computer. The controls are shown in the game.
+Needs 64-bit Windows 10 or 11, a keyboard and a mouse. If it runs slowly, choose a lower graphics level in Settings (Esc).
+Your ranch is saved on this computer, and is kept when you update or remove the game.
+To remove the game: Windows Settings, Apps, Meridian Flats, Uninstall.

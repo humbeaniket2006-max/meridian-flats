@@ -5,7 +5,7 @@ var main: Node3D; var touching := OS.has_feature("mobile"); var B := {}; var who
 var mini: ColorRect; var over: Control; var big := false; var arrows := false; var wheel := 0.0; var wheel0 := 0.0; var lever := 0.0; var panel := ""; var tab := "Sell"; var qty := {}; var list: Array = []; var scroll := 0.0; var moved := 0.0; var pend := ""; var fade := 0.0; var banner := 0.0; var gain := 0.0; var gaint := 0.0; var sure := false; var sureof := ""; var rows: Array = []; var sens := 1.0; var full := false; var pt := 1.5; var thumbs := {}; var bigmap: Texture2D
 const INK := Color(.96, .96, .94); const DIM := Color(.74, .78, .79); const SLATE := Color(.135, .165, .19, .84); const EDGE := Color(.62, .68, .72, .38); const GOLD := Color(.98, .78, .33); const GREEN := Color(.45, .85, .36); const RED := Color(.83, .27, .18); const ORANGE := Color(.97, .63, .20)
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; bigmap = main.t("map.jpg"); mini = ColorRect.new(); mini.mouse_filter = MOUSE_FILTER_IGNORE; mini.material = main.sh("minimap", {map = bigmap, crop = main.farm.tex}); add_child(mini); over = Control.new(); over.mouse_filter = MOUSE_FILTER_IGNORE; add_child(over); over.draw.connect(marks); var cf := ConfigFile.new(); if cf.load("user://set.cfg") == OK: arrows = cf.get_value("g", "arrows", false); sens = cf.get_value("g", "sens", 1.0); full = cf.get_value("g", "full", false)
+	set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; bigmap = main.t("map.jpg"); mini = ColorRect.new(); mini.mouse_filter = MOUSE_FILTER_IGNORE; mini.material = main.sh("minimap", {map = bigmap, crop = main.farm.tex}); add_child(mini); over = Control.new(); over.mouse_filter = MOUSE_FILTER_IGNORE; add_child(over); over.draw.connect(marks); var cf := ConfigFile.new(); if cf.load("user://set.cfg") == OK: arrows = cf.get_value("g", "arrows", false); sens = cf.get_value("g", "sens", 1.0); full = cf.get_value("g", "full", OS.has_feature("template") and (OS.has_feature("windows") or OS.has_feature("macos")) and not main.args.has("shot") and not main.args.has("test"))
 	if full and not touching: get_window().mode = Window.MODE_FULLSCREEN
 func say(s: String) -> void: msg = s; msgt = 4.0
 func free_mouse() -> bool: return touching or panel != "" or not main.ranch.started or main.args.has("test") or main.args.has("shot")
@@ -177,6 +177,7 @@ func handle(e: InputEvent) -> void:
 			KEY_M: panel = "" if panel == "map" else "map"
 			KEY_ESCAPE: if not Speed.on: panel = "" if panel != "" else "set"
 			KEY_C: tap("camera")
+			KEY_F11: if not main.web: tap("win0" if full else "win1")
 			KEY_TAB:
 				if main.mode == "walk" and panel == "": ring = true; ringv = Vector2.ZERO
 				else: tap("swap")

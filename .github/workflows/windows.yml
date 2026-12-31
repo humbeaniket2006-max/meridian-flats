@@ -1,5 +1,5 @@
-# To publish: on GitHub, Releases, Draft a new release, new tag such as v0.9.3, Publish. The app is added to that release once it has run on Windows, after about 25 minutes.
-# Builds the Windows app, then starts it on a real Windows machine and keeps its pictures. The app is the download "MeridianFlats-Windows".
+# To publish: on GitHub, Releases, Draft a new release, new tag such as v0.9.4, Publish. The installer is added to that release once the game it installs has run on Windows, after about 30 minutes.
+# Builds the Windows app and its installer (pack/windows.iss), then installs it on a clean Windows machine, starts it, keeps its pictures and removes it again. The installer is the download "MeridianFlats-Windows".
 name: Windows test
 on:
   pull_request:
@@ -39,9 +39,13 @@ jobs:
           mkdir -p build; ~/godot/godot --path . --audio-driver Dummy --export-release Windows build/MeridianFlats.exe > build/export.txt 2>&1 || true; grep -i -A3 "error" build/export.txt | head -30
           [ -s build/MeridianFlats.exe ] && [ $(stat -c %s build/MeridianFlats.exe) -gt 100000000 ] || { tail -40 build/export.txt; exit 1; }
           mkdir "build/Meridian Flats" && mv build/*.exe "build/Meridian Flats/"; for d in build/*.dll build/*/D3D12*; do [ ! -e "$d" ] || mv "$d" "build/Meridian Flats/"; done; ls -la "build/Meridian Flats"; cp docs/WINDOWS.txt "build/Meridian Flats/Read me first.txt"
-          echo "::notice title=Build::$(du -sm 'build/Meridian Flats' | cut -f1) MB: $(ls 'build/Meridian Flats' | tr '\n' ',')"
+          echo "::notice title=Build::$(du -sm 'build/Meridian Flats' | cut -f1) MB: $(ls 'build/Meridian Flats' | tr '\n' ',') $(powershell -c "(Get-Item 'build/Meridian Flats/MeridianFlats.exe').VersionInfo | ForEach-Object { \$_.ProductName + ' ' + \$_.ProductVersion }")"
+      - name: Make the installer
+        run: |
+          I="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"; [ -e "$I" ] || choco install innosetup -y --no-progress | tail -3
+          MSYS2_ARG_CONV_EXCL='*' "$I" /Qp "/DV=$(grep -m1 -oP 'version/name="\K[^"]+' export_presets.cfg)" 'pack\windows.iss'; ls -la build/*.exe; echo "::notice title=Installer::$(du -m build/MeridianFlats-Setup.exe | cut -f1) MB"
       - uses: actions/upload-artifact@v5
-        with: { name: MeridianFlats-Windows, path: "build/Meridian Flats", retention-days: 14 }
+        with: { name: MeridianFlats-Windows, path: build/MeridianFlats-Setup.exe, compression-level: 0, retention-days: 14 }
   play:
     name: Windows
     needs: build
@@ -51,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
-        with: { name: MeridianFlats-Windows, path: game }
+        with: { name: MeridianFlats-Windows }
       - run: ./web/windows.sh
       - uses: actions/upload-artifact@v5
         if: always()
@@ -77,7 +81,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
-        with: { name: MeridianFlats-Windows, path: "Meridian Flats" }
+        with: { name: MeridianFlats-Windows }
       - env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          zip -qr MeridianFlats-Windows.zip "Meridian Flats" && ./.github/publish.sh MeridianFlats-Windows.zip
+        run: ./.github/publish.sh MeridianFlats-Setup.exe
