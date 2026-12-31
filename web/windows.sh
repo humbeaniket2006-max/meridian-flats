@@ -7,8 +7,9 @@ for n in start again; do # on weak graphics the first start reopens the game by 
 	"$X" --log-file "$(cygpath -w "$PWD/out/$n.txt")" & for i in $(seq $([ $n = start ] && echo 24 || echo 160)); do sleep 5; grep -q "^first picture" out/$n.txt 2>/dev/null && break; done
 	sleep 5; tasklist | grep -qi MeridianFlats && say notice "$n: running. $(grep -h '^first picture\|^D3D12\|^Vulkan\|^OpenGL' out/$n.txt || echo no picture)" || { say error "$n: closed by itself. $(tail -c 800 out/$n.txt)"; bad=1; }; kill_
 done
-for way in mobile forward_plus; do
-	rm -f /c/tmp/s/*; timeout 1100 "$X" --rendering-method $way --resolution 960x540 --fixed-fps 60 --disable-vsync --audio-driver Dummy --log-file "$(cygpath -w "$PWD/out/pictures-$way.txt")" -- shot=V tier=$([ $way = mobile ] && echo 1 || echo 2) only=yard,herd,woods,bstore; kill_
+for way in mobile forward_plus morning; do # morning: the full version at 7.2 hours, for the mist
+	m=${way/morning/forward_plus}; v=yard,herd,woods,bstore; h=9.5; [ $way = morning ] && v=woods,meadow && h=7.2
+	rm -f /c/tmp/s/*; timeout 1100 "$X" --rendering-method $m --resolution 960x540 --fixed-fps 60 --disable-vsync --audio-driver Dummy --log-file "$(cygpath -w "$PWD/out/pictures-$way.txt")" -- shot=V tier=$([ $way = mobile ] && echo 1 || echo 2) only=$v hour=$h; kill_
 	mkdir -p out/$way; cp /c/tmp/s/*.jpg out/$way/ 2>/dev/null; n=$(ls out/$way | wc -l); [ $n -gt 0 ] && say notice "$way: $n pictures. $(grep -h '^shot' out/pictures-$way.txt | awk '{print $2, $3 "ms"}' | tr '\n' ' ')" || { say $([ $way = mobile ] && echo error || echo warning) "$way: no pictures. $(tail -c 700 out/pictures-$way.txt)"; [ $way = mobile ] && bad=1; }
 done
 exit $bad
