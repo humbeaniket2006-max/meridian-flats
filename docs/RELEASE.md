@@ -3,7 +3,7 @@ Run your own cattle ranch in an open 3D world: raise animals, grow crops, build,
 **To play on Windows (64-bit Windows 10 or 11)**
 1. Download `MeridianFlats-Setup.exe` below and open it.
 2. If Windows says "Windows protected your PC", press **More info**, then **Run anyway**. The game has no paid signature.
-3. Press **Install**. The game gets an icon on the desktop and in the Start menu. To remove it, use Settings, Apps.
+3. Press **Next**, then **Install**. The game gets an icon on the desktop and in the Start menu. To remove it, use Settings, Apps.
 4. The first start prepares the graphics and can take a few minutes.
 
 **To play on a Mac (Apple chip or Intel)**

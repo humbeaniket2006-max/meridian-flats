@@ -7,7 +7,7 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
   <a href="https://github.com/humbeaniket2006-max/meridian-flats/releases/latest/download/MeridianFlats-Mac.dmg"><img src="docs/download-mac.svg" width="300" alt="Download for Mac"></a>
 </p>
 
-**Windows:** open the downloaded file and press Install. The game gets an icon on the desktop and in the Start menu. **Mac:** open the downloaded file and drag the game into Applications.
+**Windows:** open the downloaded file, press Next, then Install. The game gets an icon on the desktop and in the Start menu. **Mac:** open the downloaded file and drag the game into Applications.
 
 The game has no paid signature, so the system asks first. On Windows press "More info", then "Run anyway". On a Mac open the game once, then allow it under System Settings, Privacy & Security, "Open Anyway". The first start can take a few minutes. [All versions and notes](https://github.com/humbeaniket2006-max/meridian-flats/releases/latest)
 
