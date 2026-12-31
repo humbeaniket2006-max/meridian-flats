@@ -35,7 +35,7 @@ jobs:
         run: |
           mkdir -p build; ~/godot/godot --path . --audio-driver Dummy --export-release Windows build/MeridianFlats.exe > build/export.txt 2>&1 || true; grep -i -A3 "error" build/export.txt | head -30
           [ -s build/MeridianFlats.exe ] && [ $(stat -c %s build/MeridianFlats.exe) -gt 100000000 ] || { tail -40 build/export.txt; exit 1; }
-          mkdir "build/Meridian Flats" && mv build/*.exe build/*.dll "build/Meridian Flats/" 2>/dev/null; ls -la "build/Meridian Flats"; cp docs/WINDOWS.txt "build/Meridian Flats/Read me first.txt"
+          mkdir "build/Meridian Flats" && mv build/*.exe "build/Meridian Flats/"; for d in build/*.dll build/*/D3D12*; do [ ! -e "$d" ] || mv "$d" "build/Meridian Flats/"; done; ls -la "build/Meridian Flats"; cp docs/WINDOWS.txt "build/Meridian Flats/Read me first.txt"
           echo "::notice title=Build::$(du -sm 'build/Meridian Flats' | cut -f1) MB: $(ls 'build/Meridian Flats' | tr '\n' ',')"
       - uses: actions/upload-artifact@v5
         with: { name: MeridianFlats-Windows, path: "build/Meridian Flats", retention-days: 14 }
