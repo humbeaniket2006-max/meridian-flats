@@ -90,7 +90,7 @@ func tap(n: String) -> void:
 	if n.begins_with("site:"): main.ranch.start_build(1, int(n.substr(5))); panel = ""; return
 	if n.begins_with("go:"): panel = ""; main.travel(n.substr(3)); return
 	if n.begins_with("tier"):
-		var q := int(n.substr(4)); main.auto = q == 5; main.keep("auto", main.auto); main.tier = q if q < 5 else main.tier
+		var q := int(n.substr(4)); main.auto = q == 5; main.keep("auto", main.auto); main.keep("chosen", q < 5); main.lean = main.lean and q == 5; main.tier = q if q < 5 else main.tier
 		if main.lite and q in [3, 4]: say("Ultra and Cinematic need the Mac or Windows app" if main.web else "Ultra and Cinematic need the Full renderer below")
 		main.apply(); frames.clear(); return
 	if n.begins_with("rend") and not main.web: var k := "fast" if n == "rend0" else "full"; if (k == "fast") != main.lite: main.renderer(k)
@@ -111,6 +111,7 @@ func tap(n: String) -> void:
 			else: main.ranch.accept(); panel = ""
 		"style": main.ranch.style(not main.ranch.S.free); panel = ""
 		"book": open("book")
+		"skip": main.ranch.tutor.stop()
 		"act": main.act()
 		"exit": main.alight_()
 		"market": open("market")
@@ -176,7 +177,7 @@ func handle(e: InputEvent) -> void:
 			KEY_Q:
 				if main.ranch.W.tool == 2 or main.ranch.W.placing: main.ranch.W.turn += 1
 				elif main.ranch.ghost or not main.ranch.garden.other(): tap("turn" if main.ranch.ghost else "aim")
-			KEY_X: tap("cancel")
+			KEY_X: tap("cancel" if main.ranch.ghost or not main.ranch.tutor.on() else "skip")
 			KEY_V: main.ranch.noise()
 			KEY_M: panel = "" if panel == "map" else "map"
 			KEY_ESCAPE: if not Speed.on: panel = "" if panel != "" else "set"
@@ -316,6 +317,7 @@ func draw_keys() -> void: # what each key does right now, listed at the lower ri
 		if k.coyotes.size(): l.append(["V", "Shout"])
 		l.append(["Shift", "Gallop" if main.mode == "ride" else "Run"])
 		if main.mode == "walk" and (k.rifle or main.duck): l.append(["Z" if main.web else "Ctrl", "Crouch", main.duck])
+	if k.tutor.on() and not k.ghost: l.append(["X", "Skip the lesson"])
 	var row: bool = (main.time < 45 and k.S.day < 2) or panel != "" # the key row along the bottom
 	for i in l.size(): cap_(l[i][0], Vector2(VS.x - 188, VS.y - (72 if row else 34) - (l.size() - 1 - i) * 35), l[i][1], l[i].size() > 2 and l[i][2])
 	var x := 24.0; if row: for q: Array in [["WASD", "Move"], ["J", "Ranch book"], ["B", "Market"], ["M", "Map"]] + ([["Space", "Jump, climb"], ["Z" if main.web else "Ctrl", "Crouch"], ["Tab", "Hold for tools"], ["T", "Building book"]] if main.mode == "walk" else [["Tab", "Next vehicle"]]) + [["C", "View"], ["Esc", "Settings"]]: x += cap_(q[0], Vector2(x, VS.y - 26), q[1]) + 18

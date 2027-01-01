@@ -18,11 +18,29 @@ html, body { margin: 0; height: 100%; background: #14110e; color: #e8ece6; font:
 #fill { width: 0; height: 100%; background: #e2b04a; }
 button { margin-top: 18px; padding: 12px 22px; border: 0; border-radius: 6px; background: #e9b949; color: #1d160c; font: 600 17px system-ui, sans-serif; cursor: pointer; }
 #small { font-size: 14px; color: #b9c4ba; }
+#need { position: fixed; inset: 0; overflow: auto; display: grid; place-items: center; background: #14110e url("$GODOT_SPLASH") center / cover no-repeat; }
+#need > div { box-sizing: border-box; width: min(760px, 100%); margin: 24px 0; padding: 28px 34px 30px; border-radius: 10px; background: rgba(16, 19, 17, .93); }
+#need h1 { margin: 0 0 4px; font-size: 30px; line-height: 1.2; } #need p { margin: 0 0 14px; color: #c8d1c8; font-size: 16px; }
+#need table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; } #need th, #need td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-top: 1px solid rgba(255, 255, 255, .13); }
+#need thead th { border-top: 0; color: #e2b04a; } #need tbody th { width: 96px; color: #b9c4ba; font-weight: 400; }
+#mine { margin: 16px 0 0; padding: 11px 14px; border-left: 4px solid #8fbf6a; background: rgba(255, 255, 255, .06); font-size: 15px; } #mine.low { border-color: #e2b04a; }
+#need a { color: #f0c866; } #need button { margin: 18px 18px 0 0; }
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
 <body>
 <canvas id="canvas">This browser cannot show the game.</canvas>
+<div id="need"><div>
+<h1>Meridian Flats</h1><p>A 3D cattle ranch in your browser. It is a large game, so check your computer first.</p>
+<table><thead><tr><th></th><th>Minimum</th><th>Recommended</th></tr></thead><tbody>
+<tr><th>Computer</th><td>Windows or Mac with keyboard and mouse. No phones</td><td>The same</td></tr>
+<tr><th>Graphics</th><td>Intel Iris Plus or similar. Runs slowly, with a simple picture</td><td>Apple M1 or newer, or a graphics card like GTX 1650 or RX 570</td></tr>
+<tr><th>Memory</th><td>8 GB</td><td>16 GB</td></tr>
+<tr><th>Browser</th><td>Chrome, Edge or Firefox, up to date</td><td>Chrome, with other tabs closed</td></tr>
+<tr><th>Download</th><td colspan="2">About 165 MB on the first visit</td></tr></tbody></table>
+<div id="mine"></div>
+<button id="go">Start the game</button><span>Better picture and speed: <a href="https://github.com/humbeaniket2006-max/meridian-flats/releases/latest">the free app for Windows and Mac</a></span>
+</div></div>
 <div id="status"><div id="box"><div id="say" role="status">Downloading the ranch</div><div id="bar"><div id="fill"></div></div><div id="small">Needs a computer with a keyboard and mouse.</div></div></div>
 <script>
 // The two big files are stored zipped and cut into parts, because free hosts limit file size and do not zip them. This puts them back together while they download.
@@ -67,18 +85,28 @@ let ready = 0; // when the game took over from this page
 window.addEventListener('webglcontextlost', (e) => {
 	e.stopImmediatePropagation(); document.exitPointerLock?.(); document.body.append(status_);
 	let last = Date.now(); try { last = +sessionStorage.getItem('lost') || 0; sessionStorage.setItem('lost', Date.now()); } catch {}
-	if (performance.now() - (ready || performance.now()) < 60000 && Date.now() - last > 300000) { stop('The browser lost the graphics card. Opening the ranch again'); setTimeout(() => location.reload(), 600); return; }
+	if (performance.now() - (ready || performance.now()) < 60000 && Date.now() - last > 300000) { stop('The browser lost the graphics card. Opening the ranch again'); try { sessionStorage.setItem('again', 1); } catch {} setTimeout(() => location.reload(), 600); return; }
 	stop('The browser lost the graphics card. Your ranch is kept from its last save.');
-	const b = document.createElement('button'); b.textContent = 'Open the ranch again'; b.onclick = () => location.reload(); document.getElementById('box').append(b); b.focus();
+	const b = document.createElement('button'); b.textContent = 'Open the ranch again'; b.onclick = () => { try { sessionStorage.setItem('again', 1); } catch {} location.reload(); }; document.getElementById('box').append(b); b.focus();
 }, true);
-const stop = (t) => { say.textContent = t; fill.parentNode.style.display = 'none'; };
+const stop = (t) => { document.getElementById('need')?.remove();  say.textContent = t; fill.parentNode.style.display = 'none'; };
+// What this computer draws with. Graphics built into an Intel processor start at the lightest level.
+const card = (() => { try { const g = document.createElement('canvas').getContext('webgl2'), e = g.getExtension('WEBGL_debug_renderer_info'), s = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension('WEBGL_lose_context')?.loseContext(); return s; } catch { return ''; } })();
+const weak = /intel|swiftshader|llvmpipe|basic render|mali|adreno/i.test(card) && !/\barc\b/i.test(card), known = /apple m\d|nvidia|geforce|radeon|\barc\b/i.test(card);
+const name = card.replace(/^ANGLE \([^,]*, /i, '').replace(/^ANGLE Metal Renderer: /i, '').split(/,| Direct3D| OpenGL|\/PCIe| \(0x|\(0x/i)[0].replace(/\((R|TM)\)/gi, '').replace(/\)$/, '').replace(/\s+/g, ' ').trim();
+const mine = document.getElementById('mine');
+mine.textContent = weak ? 'This computer' + (name ? ' has ' + name : '') + '. That is below what we recommend: the game will run, slowly, with the lightest picture. The app may run better.' : known ? 'This computer has ' + name + '. Good for this game.' : 'We could not tell which graphics this computer has.';
+if (weak || !known) mine.className = 'low';
+if (weak && !setup.args?.length) setup.args = ['--', 'lean'];
 const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
 if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) stop('Please open this page on a computer. The game is too heavy for phones and needs a keyboard and mouse.');
 else if (missing.length) stop('This browser is missing something the game needs: ' + missing.join(', '));
 else if (!window.DecompressionStream) stop('Please update your browser to play.');
-else new Engine(setup).startGame({ onProgress(a, b) {
-	if (!b) return; const k = Math.min(1, a / b); fill.style.width = k * 100 + '%'; say.textContent = k < 1 ? 'Downloading the ranch, ' + Math.round(k * 100) + '%' : 'Building the ranch. The page may freeze for a short while';
-} }).then(() => { ready = performance.now(); status_.remove(); }, (e) => { console.error(e); stop('The game could not start. ' + (e && e.message || e)); });
+else if (setup.args?.includes('--') && !setup.args.includes('lean') || sessionStorage.getItem('again')) begin(); // pictures for the tests, and a page that opens itself again
+else { status_.style.display = 'none'; document.getElementById('go').onclick = begin; document.getElementById('go').focus(); }
+function begin() { document.getElementById('need').remove(); status_.style.display = ''; try { sessionStorage.removeItem('again'); } catch {} new Engine(setup).startGame({ onProgress(a, b) {
+	if (!b) return; const k = Math.min(1, a / b); fill.style.width = k * 100 + '%'; say.textContent = k < 1 ? 'Downloading the ranch, ' + Math.round(k * 100) + '%' : 'Building the ranch. The page can stand still for up to half a minute';
+} }).then(() => { ready = performance.now(); status_.remove(); }, (e) => { console.error(e); stop('The game could not start. ' + (e && e.message || e)); }); }
 </script>
 </body>
 </html>

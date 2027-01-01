@@ -31,10 +31,11 @@ func _ready() -> void:
 	tier = 0 if phone else 1
 	if web: Engine.max_physics_steps_per_frame = 4 # a slow computer runs the ranch a little slower instead of falling further behind
 	var cf := ConfigFile.new()
-	if cf.load("user://set.cfg") == OK and not args.has("shot"): tier = cf.get_value("g", "tier", tier); auto = cf.get_value("g", "auto", true)
+	if cf.load("user://set.cfg") == OK and not args.has("shot"): tier = cf.get_value("g", "tier", tier); auto = cf.get_value("g", "auto", true); lean = cf.get_value("g", "lean", false)
 	hts = FileAccess.get_file_as_bytes("res://data/heights.bin").to_float32_array(); maskimg = t("dirtmask.png").get_image()
 	if maskimg.is_compressed(): maskimg.decompress()
 	L = JSON.parse_string(FileAccess.get_file_as_string("res://data/layout.json")); if args.has("tier"): tier = int(args.tier)
+	if args.has("lean") and not cf.get_value("g", "chosen", false): tier = 0; lean = true # the page saw weak graphics, and the player has not chosen a level himself
 	var tk := [Time.get_ticks_msec()]
 	for f: Callable in [mats, sky, land, build, plants, actors, crops, life, mirrors]: f.call(); tk.append(Time.get_ticks_msec())
 	if args.has("test"): print("load ms ", tk)
@@ -82,7 +83,7 @@ func sky() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX if not phone else Environment.TONE_MAPPER_ACES; env.tonemap_exposure = 1.0; env.tonemap_white = 8.0; env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_density = 0.00042; env.fog_light_color = Color(.70, .78, .88); env.fog_light_energy = .85; env.fog_sun_scatter = .12; env.fog_aerial_perspective = .45; env.fog_sky_affect = 0.0
 	env.glow_enabled = true; env.glow_intensity = .35; env.glow_bloom = .02; env.glow_hdr_threshold = 1.1; env.adjustment_enabled = true; env.adjustment_contrast = 1.10; env.adjustment_saturation = .84; var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, .28, .72, 1.0]); gr.colors = PackedColorArray([Color(.0, .004, .010), Color(.262, .284, .280), Color(.735, .722, .700), Color(1, .992, .97)]); var g1 := GradientTexture1D.new(); g1.gradient = gr; env.adjustment_color_correction = g1
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
-	sun = DirectionalLight3D.new(); sun.light_color = Color(1.0, .91, .76); sun.light_energy = 1.9; sun.light_angular_distance = .5; sun.shadow_enabled = true; sun.shadow_bias = .04; sun.shadow_normal_bias = 1.2; sun.directional_shadow_blend_splits = true; add_child(sun); sun.look_at_from_position(Vector3(-.55, .62, .56), Vector3.ZERO)
+	sun = DirectionalLight3D.new(); sun.light_color = Color(1.0, .91, .76); sun.light_energy = 1.9; sun.light_angular_distance = .5; sun.shadow_enabled = args.get("shadows", "0" if OS.has_feature("web") else "1") != "0"; sun.shadow_bias = .04; sun.shadow_normal_bias = 1.2; sun.directional_shadow_blend_splits = true; add_child(sun); sun.look_at_from_position(Vector3(-.55, .62, .56), Vector3.ZERO)
 func chunk(x0: float, z0: float, st: float, sz := 64.0) -> ArrayMesh:
 	var n := int(sz / st) + 1; var v := PackedVector3Array(); var nn := PackedVector3Array(); var ix := PackedInt32Array()
 	for j in n:
@@ -457,6 +458,8 @@ func title(dt: float) -> void: front.film(dt); field_eye(); ground()
 func begin() -> void:
 	front.leave(); ranch.started = true; hud.fade = 1.0; snap = true; ranch.snd("chime")
 	if ranch.S.chapter == 0: face = PI * .85; cyaw = atan2(ranch.wade.position.x - hero.position.x, ranch.wade.position.z - hero.position.z)
+	if ranch.S.free and ranch.S.tut == -2: ranch.tutor.begin(); return
+	if ranch.S.tut >= 0: ranch.tutor.enter(); return
 	if ranch.S.free: hud.say("Your ranch, your pace. %s" % ("The book lists the day" if hud.touching else "J opens the ranch book")); return
 	if ranch.S.chapter > 0: var c: int = ranch.S.chapter; ranch.queue = Ranch.STORY[c][1].duplicate(); ranch.next_line(); hud.banner = 4.0
 func seat() -> void: # the driver sits in the cab, so he follows the machine as drawn, not as simulated
@@ -631,20 +634,24 @@ func field_eye() -> void:
 	for g: Array in grass:
 		g[1].set_shader_parameter("eye", f - cam.global_basis.z * (g[1].get_shader_parameter("R") * .45)); g[1].set_shader_parameter("hole", f - cam.global_basis.z * (grass[0][1].get_shader_parameter("R") * .45)) # the outer grass starts where the inner patch ends
 		g[1].set_shader_parameter("push", horse.position if mode == "ride" else hero.global_position)
+var lean := false # below Low, for graphics built into the processor: less grass and no twigs, the trees as flat pictures sooner
+func fine() -> float: return clampf(1.35 / maxf(1.0, DisplayServer.screen_get_scale()), .3, 1.0) if web else 1.0 # the page is as sharp as the screen; the 3D view behind the text is not drawn at every pixel of a Retina screen
 var cap := 1.0; var res := 1.0; var top := 1.0; var auto := true; var late := 0; var easy := 0; var best := 3 # the game climbs to Ultra by itself; Cinematic is chosen by hand
 const LEVELS := ["Low", "Medium", "High", "Ultra", "Cinematic"]
 func pace(ms: float) -> void: # called once a second. First it changes how many pixels are drawn, then the graphics level, to fit whatever computer this is
 	var w := get_window(); var gpu := RenderingServer.viewport_get_measured_render_time_gpu(w.get_viewport_rid()) if not web else (5.0 if ms < 17.6 else 0.0); var slow := ms > 24.0; late = late + 1 if slow else 0; easy = easy + 1 if not slow and gpu > .1 and gpu < 9.0 else 0
 	if slow and res > .5: top = maxf(.5, res - .03); res = maxf(.5, res - (.12 if ms > 34.0 else .06)); easy = 0
 	elif easy > 3 and res < minf(cap, top): res = minf(minf(cap, top), res + .04)
+	if auto and late >= 5 and res <= .51 and tier == 0 and phone and not lean: lean = true; late = 0; easy = 0; apply(); keep("lean", true); hud.say("Lightest graphics, for a smoother game")
 	if auto and late >= 5 and res <= .51 and tier > 0: best = tier - 1; tier -= 1; late = 0; easy = 0; apply(); hud.say("Graphics set to %s for a smoother game" % LEVELS[tier])
 	elif auto and easy > 25 and res >= cap - .01 and tier < mini(best, 2 if phone else 3): tier += 1; easy = 0; apply(); hud.say("This computer has room to spare. Graphics set to %s" % LEVELS[tier])
-	if absf(w.scaling_3d_scale - res) > .005: w.scaling_3d_scale = res
+	if absf(w.scaling_3d_scale - res * fine()) > .005: w.scaling_3d_scale = res * fine()
 func apply() -> void:
-	tier = clampi(tier, 0, 2 if phone else 4)
-	var v := get_viewport(); var w := get_window(); cap = [0.72, .85, 1.0][tier] if phone else [.70, .85, 1.0, 1.0, 1.0][tier]; res = cap; top = cap; RenderingServer.viewport_set_measure_render_time(w.get_viewport_rid(), not web); w.scaling_3d_scale = res; w.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL if OS.get_name() == "macOS" and "apple" in RenderingServer.get_video_adapter_name().to_lower() else (Viewport.SCALING_3D_MODE_BILINEAR if phone else Viewport.SCALING_3D_MODE_FSR); w.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][tier] if phone else [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_8X][tier]; w.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if phone and tier == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
-	twigs(0.0 if pocket else ([10.0, 18.0, 28.0][tier] if phone else [12.0, 20.0, 30.0, 38.0, 50.0][tier]))
-	for g in grass: g[0].visible_instance_count = int(g[2] * ([.0 if pocket else .3, .3 if phone else .25, .6, 1.0, 1.0][tier] if g[3] else ([.45, .75, 1.0][tier] if phone else [.35, .55, .75, 1.0, 1.0][tier])))
+	tier = clampi(tier, 0, 2 if phone else 4); lean = lean and tier == 0 and phone
+	get_tree().root.mesh_lod_threshold = (6.0 if lean else 2.0) if phone and tier == 0 else 1.0 # how many pixels a simpler shape may be off
+	var v := get_viewport(); var w := get_window(); cap = .62 if lean else [0.72, .85, 1.0][tier] if phone else [.70, .85, 1.0, 1.0, 1.0][tier]; res = cap; top = cap; RenderingServer.viewport_set_measure_render_time(w.get_viewport_rid(), not web); w.scaling_3d_scale = res * fine(); w.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL if OS.get_name() == "macOS" and "apple" in RenderingServer.get_video_adapter_name().to_lower() else (Viewport.SCALING_3D_MODE_BILINEAR if phone else Viewport.SCALING_3D_MODE_FSR); w.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][tier] if phone else [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_8X][tier]; w.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if phone and tier == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	twigs(0.0 if pocket or lean else ([10.0, 18.0, 28.0][tier] if phone else [12.0, 20.0, 30.0, 38.0, 50.0][tier]))
+	for g in grass: g[0].visible_instance_count = int(g[2] * (.45 if lean else 1.0) * ([.0 if pocket else .3, .3 if phone else .25, .6, 1.0, 1.0][tier] if g[3] else ([.45, .75, 1.0][tier] if phone else [.35, .55, .75, 1.0, 1.0][tier])))
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if phone and tier < 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; sun.directional_shadow_max_distance = [45.0, 70.0, 110.0][tier] if phone else [80.0, 120.0, 180.0, 260.0, 380.0][tier]
 	if web and tier == 0: sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; sun.directional_shadow_max_distance = 34.0 # one shadow picture instead of two: far fewer things to draw
 	env.adjustment_contrast = .97 if web else (1.07 if phone else 1.16); env.adjustment_saturation = .76 if web else (.84 if phone else .94)
