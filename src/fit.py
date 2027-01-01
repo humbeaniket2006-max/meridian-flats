@@ -66,11 +66,16 @@ def bake(px,t,q,S,P,N,ln,mark):
                     for j in range(3): P[y,x,j]=l0*q[a,j]+l1*q[b,j]+l2*q[c,j]; N[y,x,j]=l0*ln[a,j]+l1*ln[b,j]+l2*ln[c,j]
 def save(name,m,bones,w,skins,faces,size,o=1):
     used=np.unique(m['f']); re=np.zeros(len(m['p']),int); re[used]=np.arange(len(used)); V=m['v'][used]; s,t=fast_simplification.simplify(V.astype('f4'),re[m['f']].astype('i4'),target_count=faces,agg=4); s=s.astype(float); t=np.asarray(t).astype('i8')
-    near=cKDTree(V).query(s,k=4)[1]; Nh=normals(m['v'],m['f'])[used]; ln=normals(s,t); g=(Nh[near]*ln[:,None]).sum(2).clip(.02); g/=g.sum(1,keepdims=True); blend=lambda a: (a[used][near]*g[...,None]).sum(1)
+    near=cKDTree(V).query(s,k=4 if 'group' not in m else 24)[1]; Nh=normals(m['v'],m['f'])[used]; ln=normals(s,t); g=(Nh[near]*ln[:,None]).sum(2).clip(.02)**3 # nothing from a wall that faces the other way
+    if 'group' in m: # bodies that lie close together, such as hand and thigh: each point follows its own
+        gr=m['group'][used]; h=s@m['M']*m['k']+m['off']; low=t[(h[t][:,:,1]<1.37).all(1)]; lab=sp.csgraph.connected_components(sp.csr_matrix((np.ones(len(low)*2),(np.r_[low[:,0],low[:,1]],np.r_[low[:,1],low[:,2]])),(len(s),len(s))),False)[1]
+        for c in np.unique(lab[low[:,0]]): i=np.flatnonzero(lab==c); own=gr[near[i]]==np.bincount(gr[near[i,0]]+1).argmax()-1; own[~own.any(1)]=True; g[i]*=own
+        g[:,4:]*=(np.cumsum(g>0,1)[:,3:-1]<4)
+    g/=g.sum(1,keepdims=True); blend=lambda a: (a[used][near]*g[...,None]).sum(1)
     rest=blend(m['p'])+(s-blend(m['v']))@m['M']*m['k']; ws=blend(w); ws/=ws.sum(1,keepdims=True); qp=m['pose'](rest,ws,blend(m['p0'])); nq=unit(blend(normals(m['pose'](m['p'],w,m['p0']),m['f'])))
     at=xatlas.Atlas(); at.add_mesh(s.astype('f4'),t.astype('u4')); po=xatlas.PackOptions(); po.resolution=size; po.padding=4; po.bilinear=True; co=xatlas.ChartOptions(); co.max_cost=6; at.generate(co,po); vm,tt,uv=at[0]; tt=tt.astype('i8')
     P=np.zeros((size,size,3)); N=np.zeros((size,size,3)); mark=np.full((size,size),-1e9); bake(uv.astype(float)*size,tt,s[vm],size,P,N,unit(blend(normals(m['v'],m['f'])))[vm],mark); ok=mark>-1e8
-    C=skin(m['n'],P[ok]) if os.path.exists(SRC+m['n']+'_skin.jpg') else paint(m,P[ok],unit(N[ok]),[(pictures(m['n']),0.,.5/np.abs(m['v']).max(),lambda q: np.ones(len(q)),1.6)]+m.get('close',[]),o); X=np.zeros((size,size,3)); X[ok]=P[ok]@m['M']*m['k']+m['off'] # texel place in game metres, unposed
+    C=skin(m['n'],P[ok]) if os.path.exists(SRC+m['n']+'_skin.jpg') else paint(m,P[ok],unit(N[ok]),[(pictures(m['n']),0.,.5/np.abs(m['v']).max(),lambda q: np.ones(len(q)),1.6)]+m.get('close',[]),o); X=np.zeros((size,size,3)); X[ok]=P[ok]@m['M']*m['k']+m['off']; m['facing']=unit(N[ok]@m['M']) # texel place in game metres, unposed
     T=np.zeros((size,size,3),'f4'); T[ok]=C; from scipy.ndimage import distance_transform_edt as edt; fill=edt(~ok,return_distances=False,return_indices=True)
     for k,fn in skins.items(): r=T.copy(); r[ok]=fn(T[ok][:,::-1].astype(float),X[ok])[:,::-1]; cv2.imwrite(f'tex/{name}{k}.jpg',np.clip(r[fill[0],fill[1]],0,255).astype('u1')[::-1],[1,90])
     z=m.get('shrink',1.); qp=qp/z; bones=[(n,p,A(j)/z) for n,p,j in bones]; ws=np.pad(ws,((0,0),(0,max(0,4-ws.shape[1])))); si=np.argsort(-ws,axis=1)[:,:4]; sw=np.take_along_axis(ws,si,1); sw/=sw.sum(1,keepdims=True); si=np.where(sw>0,si,0)
@@ -173,17 +178,31 @@ def horse():
     m=load('horse1',2.05,True,(.05,0)); unbend(m,[(0,0),(0,.3),(.03,.55),(.09,.75),(.18,.9),(.29,1.05),(.38,1.15)],lambda x,y,z: ss(1.15,1.45,y)*ss(.2,.4,z))
     beast('horse',m,dict(fx=.11,fz=.41,fh=.03,bx=.13,bz=-.64,ud=-9,top=1.92,neck=(0,1.40,.42),head=(0,1.76,.88),tail=(0,1.40,-.92)),.92,.53,1.12,dict(L=(.11,.37,.35,-.68,(.13,.58,-.84),(.14,-.80)),R=(-.06,.40,.48,-.66,(-.11,.58,-.70),(-.12,-.54))),
         lambda x,y,z: (ss(0,.28,(y-1.32)*.6+(z-.42)*.8)*ss(1.1,1.28,y+.25*(z>.72)),ss(.80,.95,z-(y-1.6)*.1)),lambda x,y,z: (np.abs(x)<.13)*(z<-.85-.09*ss(1.0,1.3,y))*(y<1.45)*1.*~((x>.095)&(z>-.93)&(y<.7)),((.58,-.76),(.05,-.71)),{0:lambda a,X: a},16000,2048)
+# where each sleeve and hand touches the jacket and the thigh: height, then the back end and the front end (x, z) of the line between them
+SLOT={1:[(.795,.250,.052,.202,.117),(.828,.2165,.030,.168,.095),(.86,.2165,.030,.168,.095),(.90,.210,.036,.172,.084),(.94,.210,.000,.187,.066),(.96,.211,.020,.196,.080),(.98,.215,.003,.197,.077),(1.0,.219,-.009,.201,.077),(1.03,.221,-.028,.209,.064),(1.06,.221,-.045,.209,.050),(1.10,.219,-.064,.213,.043),(1.15,.212,-.080,.2145,.024),(1.20,.203,-.096,.209,-.016),(1.28,.212,-.141,.221,.0),(1.36,.217,-.163,.221,-.01),(1.385,.217,-.163,.221,-.01)],
+    -1:[(.800,-.238,.045,-.203,.109),(.834,-.203,.026,-.168,.090),(.86,-.203,.026,-.168,.088),(.90,-.203,.026,-.169,.086),(.92,-.199,.008,-.172,.078),(.94,-.205,.0,-.185,.075),(.96,-.217,.02,-.198,.07),(.98,-.217,.0,-.203,.07),(1.0,-.216,-.01,-.207,.06),(1.03,-.2145,-.05,-.2145,.05),(1.06,-.214,-.05,-.214,.05),(1.10,-.213,-.08,-.213,.04),(1.20,-.205,-.1,-.205,.03),(1.28,-.195,-.14,-.195,.0),(1.36,-.21,-.163,-.2,-.045),(1.385,-.21,-.163,-.2,-.045)]}
+def carve(m,gap=.005): # cut the arms free as solids, so sleeve and jacket each keep a closed wall; returns which arm each point belongs to
+    import manifold3d as M3; make=lambda p,f: M3.Manifold(M3.Mesh(p.astype('f4'),A(f).astype('u4')))
+    bow=lambda k,y: (.006 if k<0 else .003)*ss(.945,.925,y) # the right thigh is rounder where the hand lies on it
+    def wall(k,V): # a thin curtain from below the hand up to the armpit
+        ys=np.r_[np.arange(V[0,0],V[-1,0],.004),V[-1,0]]; R=[]; l=np.r_[-.4,np.linspace(0,1,9),1.4]
+        for y in ys: a,b=[A([np.interp(y,V[:,0],V[:,j]) for j in q]) for q in ((1,2),(3,4))]; d=b-a; o=unit(A((d[1],-d[0])))*k; c=a+l[:,None]*d+(bow(k,y)*(1-(2*l-1)**2).clip(0))[:,None]*o; e=o*gap/2; R.append(np.vstack([np.insert(c-e,1,y,1),np.insert(c+e,1,y,1)[::-1]]))
+        n=2*len(l); h=(len(R)-1)*n; f=[t for i in range(len(R)-1) for j in range(n) for a,b,c,d in [(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j)] for t in ((a,c,b),(a,d,c))]
+        for j in range(len(l)-1): u,v,w,x=j,j+1,n-2-j,n-1-j; f+=[(u,v,w),(u,w,x),(h+u,h+w,h+v),(h+u,h+x,h+w)]
+        q=make(np.vstack(R),f); return q if q.volume()>0 else make(np.vstack(R),A(f)[:,::-1])
+    t=trimesh.Trimesh(m['p'],m['f'],process=True); s=make(t.vertices,t.faces); ball=lambda c,r: M3.Manifold.sphere(r,24).translate(c)
+    def mend(s,lo,hi,r,h=.0015): # fill what a ball of this size cannot reach: the notch in the open front, the pit in the other corner
+        lo,hi=A(lo),A(hi); d=3*h; q=s.to_mesh(); t=trimesh.Trimesh(A(q.vert_properties)[:,:3],A(q.tri_verts),process=False); n=np.ceil((hi-lo)/h).astype(int); g=np.stack(np.meshgrid(*[lo[i]+h*np.arange(n[i]) for i in range(3)],indexing='ij'),-1); on=np.zeros(n+2*(k:=int(r/h)+3),bool); on[k:-k,k:-k,k:-k]=Ray(t).contains_points(g.reshape(-1,3)).reshape(n)
+        from scipy.ndimage import distance_transform_edt as edt,gaussian_filter as blur; from skimage.measure import marching_cubes as mc; big=edt(~on)<r/h; f=edt(big)-r/h; f=blur(f[k:-k,k:-k,k:-k],1.2); f=np.pad(f,1,constant_values=-1.); v,t,_,_=mc(f,.5); w=make(v*h+lo-h,t); w=w if w.volume()>0 else make(v*h+lo-h,t[:,::-1]); return s+w
+    s=mend(s,(.095,.930,.125),(.200,1.075,.235),.08); s=mend(s,(-.135,.952,.095),(-.055,1.005,.165),.016); s=s-M3.Manifold.cube((.10,.04,.12)).translate((.08,.906,.125))
+    for k,V in SLOT.items(): w=wall(k,A(V)); assert w.num_tri()>99,w.status(); s=s-w
+    s=max(s.decompose(),key=lambda q:q.num_tri()).refine_to_length(.012); q=s.to_mesh(); m['p']=A(q.vert_properties,float)[:,:3]; m['f']=A(q.tri_verts,'i8'); m['v']=((m['p']-m['off'])/m['k'])@m['M'].T; graph(m); x,y,z=m['p'].T; side=np.zeros(len(x),int); near=np.zeros(len(x)); low=m['f'][(y[m['f']]<1.383).all(1)]; lab=sp.csgraph.connected_components(sp.csr_matrix((np.ones(len(low)*2),(np.r_[low[:,0],low[:,1]],np.r_[low[:,1],low[:,2]])),(len(x),len(x))),False)[1]
+    for k,V in SLOT.items(): V=A(V); ax,az,bx,bz=(np.interp(y,V[:,0],V[:,j]) for j in range(1,5)); l=np.hypot(bx-ax,bz-az); o=k*((x-ax)*(bz-az)-(z-az)*(bx-ax))/l; u=((x-ax)*(bx-ax)+(z-az)*(bz-az))/l; o=o-bow(k,y)*(1-(2*u/l-1)**2).clip(0); in_=(y>V[0,0]-.012)&(y<1.385); c=lab==lab[np.argmin(np.abs(m['p']-A((k*.33,1.21,-.05))).sum(1))]; assert os.environ.get('LOOSE') or not c[np.argmin(np.abs(m['p']-A((k*.1,.6,.1))).sum(1))],'arm and body still touch'; side[c]=k; near=np.maximum(near,in_*ss(.0075,.0045,np.abs(o))*(u>-.03)*(u<l+.03)) # which side of the cut, and how close to it
+    relax(m,near,12); x,y,z=m['p'].T; relax(m,ss(.085,.10,x)*ss(.205,.185,x)*ss(1.10,1.05,y)*ss(.12,.14,z),6); return side
 def hand():
     m=load('rancher1',1.92,False,(.02,0))
     if os.path.exists(SRC+'head_views.jpg'): h=json.load(open(SRC+'head.json')); t=m['v'][:,1].max(); m['close']=[(pictures('head'),A(h['centre']),.5/h['half'],lambda q: 40*ss(t-.37,t-.31,q[:,1]),3.)]
-    p=m['p']; x,y,z=p.T
-    lim=np.interp(y,[.80,.90,.97,1.0,1.1,1.3,1.45,1.52],[.19,.19,.205,.212,.213,.207,.212,.235]) # where sleeve meets jacket, or hand meets thigh
-    armR=(-x>lim)&((y>.99)|(z>.018)); armL=(x>np.where(y>1.02,np.interp(y,[1.02,1.1,1.3,1.45,1.52],[.205,.215,.218,.222,.245]),.210-.27*z))&((y>1.02)|(z>.012)); armR&=(y>.80)&(y<1.6); armL&=(y>.80)&(y<1.6); side=armL*1-armR*1
-    zone=(y<1.40)&(y>.78); L2=np.interp(y,[.80,.97,1.02,1.1,1.3,1.45],[.20,.205,.205,.215,.218,.222]); hr,hl=y<.965,y<.985
-    aR=part(m,np.where(hr,(-x>.225)&(z>.03)&(y>.85),-x>lim+.025),np.where(hr,(-x<.165)|(z<0)|(y<.832),-x<lim-.04),zone); aL=part(m,np.where(hl,((x>.235)&(z>.02))|((x>.170)&(z>.112)&(y<.93)),x>L2+.025),np.where(hl,(x<.140)|(z<-.0),x<L2-.04),zone); low=np.where(y<1.36)[0]; side=np.where(zone,aL*1-aR*1,side)
-    f=m['f']; gone=(y>.765)&(y<.985)&(((x>.125)&(z>.022)&(y<.932))|(x>.208)|((x>.185)&(z>.04))) # the left hand is sunk in the thigh, so it goes, and the right one is mirrored in
-    cut=((side[f].min(1)!=side[f].max(1))&(y[f].max(1)<1.40))|gone[f].any(1); r=f[(side[f]==-1).all(1)&(y[f].max(1)<1.065)]; f=f[~cut]; m['f']=f; lab=sp.csgraph.connected_components(graph(m),False)[1]; f=f[np.bincount(lab[f[:,0]],minlength=lab.max()+1)[lab[f[:,0]]]>400]; m['f']=f; cap(m); relax(m,(side==0)*(np.abs(x)>.09)*ss(.70,.76,y)*ss(.945,.925,y),25); relax(m,(side==0)*ss(.06,.11,x)*ss(.40,.70,y)*ss(.945,.92,y),70); relax(m,(side==0)*ss(.10,.15,x)*ss(.915,.935,y)*ss(1.24,1.10,y)*(z>-.06),45); p=m['p']
-    u,i=np.unique(r,return_inverse=True); q=p[u]*A([-1,1,1]); g=np.interp(q[:,1],[.985,1.035],[1.03,.86]); top=q[q[:,1]>1.03].mean(0); have=p[(side==1)&(y>1.03)&(y<1.065)].mean(0); print('  hand moved',(have-top).round(3)); q=(q-top)*np.c_[g,np.ones(len(q)),g]+top+(have-top)*A([1,0,1]); e=add(m,q,i.reshape(-1,3)[:,::-1]); side=np.r_[side,np.ones(len(u),int)]; p=m['p']; x,y,z=p.T; n=len(p)
+    side=m['group']=carve(m); p=m['p']; x,y,z=p.T; n=len(p)
     B=['body','head','fuL','flL','buL','blL','fuR','flR','buR','blR']; w=np.zeros((n,10)); w[:,1]=np.maximum(ss(1.565,1.63,y)*ss(.15,.11,np.hypot(x,z+.02)),ss(1.67,1.70,y)); T=[I0]*10; J=dict(body=(0,1.0,0),head=(0,1.59,-.03))
     for s,sh,el,wr in ((1,(.212,1.505,-.085),(.262,1.21,-.055),(.245,.965,.055)),(-1,(-.215,1.505,-.085),(-.285,1.21,-.055),(-.268,.965,.055))):
         n='L' if s>0 else 'R'; sh,el,wr=A(sh),A(el),A(wr); arm=np.where(y<1.36,(side==s)*1.,ss(-.035,.035,s*x-np.interp(y,[1.36,1.45,1.52,1.58],[.214,.205,.180,.165]))*ss(1.60,1.54,y)); k=ss(.06,-.06,(p-el)@unit(sh-el)); i=B.index('fu'+n); w[:,i]=arm*(1-k); w[:,i+1]=arm*k
@@ -191,12 +210,24 @@ def hand():
         leg=ss(.975,.82,y)*(side==0)*np.where(y<.82,(s*x>0)*1.,ss(-.03,.03,s*x)); k=ss(.60,.46,y); i=B.index('bu'+n); w[:,i]=leg*(1-k); w[:,i+1]=leg*k; H=A((s*.10,.95,-.01)); K=A((.20,.52,.02)) if s>0 else A((-.14,.52,.01)); F=A((.225,.12,-.05)) if s>0 else A((-.19,.12,-.075))
         T[i]=about(align(K-H,(s*.045,-1,.03)),H); K2=T[i][0]@K+T[i][1]; T[i+1]=about(rot((0,1,0),-20 if s>0 else 4)@align(F-K,(s*.03,-1,-.10)),K,K2); J['bu'+n]=H; J['bl'+n]=K2
     w[:,0]=np.clip(1-w[:,1:].sum(1),0,1); w=smooth(m,w,14); m['p0']=np.zeros((len(p),1)); q=pose(p,w,T); lo=np.sort(q[np.unique(m['f']),1])[8]; m['pose']=lambda q,w,p0: pose(q,w,T)-A([0,lo,0]); par=dict(body=None,head='body',fuL='body',flL='fuL',buL='body',blL='buL',fuR='body',flR='fuR',buR='body',blR='buR')
-    arms=cKDTree(m['p'][side!=0]); legs=cKDTree(m['p'][side==0]) # which texels are hand, and which are denim the hand's colour spilled on
-    def clean(a,X):
-        x,y,z=X.T; l=lum(a)[:,None]; low=(y<.945)&(y>.40); on=np.zeros(len(X),bool); da=arms.query(X[low])[0]; on[low]=(da<legs.query(X[low])[0])&(da<.011); on&=(x>0)|(x<-.180); warm=a[:,0]>a[:,2]+4; d=(low&~on&(y<.918)&((warm)|(lum(a)<26)&(np.abs(x)>.14)&(y>.82)))[:,None]; a=np.where(d,np.clip(l,42,110)*A([.62,.98,1.42]),a); k=(on&(y<.925)&~warm)[:,None]; a=np.where(k,np.clip(l,60,150)*A([1.42,.96,.78]),a)
-        src=np.flatnonzero((y>.62)&(y<.795)&~on&(np.abs(x)>.08)); bad=np.flatnonzero((y>=.795)&(y<.925)&~on&(np.abs(x)>.115)&(z>-.03)); f=ss(.795,.83,y[bad])[:,None]; i=cKDTree(X[src]).query(X[bad]*A([1,-1,1])+A([0,1.59,0]))[1]; a[bad]=a[bad]*(1-f)+a[src[i]]*f; return a # clean denim, mirrored up from just below
+    at=cKDTree(np.c_[m['p'],.03*normals(m['p'],m['f'])]); S1,S2=(A(SLOT[k]) for k in (1,-1)); arc=lambda x,z: np.arctan2(z+.02,np.abs(x))
+    def clean(a,X): # paint what no picture shows: the jacket under the arms, the filled corner, the lining, the denim beside the hands
+        x,y,z=X.T; n=m['facing']; arm=side[at.query(np.c_[X,.03*n],workers=-1)[1]].copy(); a=a.copy()
+        for k,V in ((1,S1),(-1,S2)): ax,az,bx,bz=(np.interp(y,V[:,0],V[:,j]) for j in range(1,5)); ox,oz=k*(bz-az),-k*(bx-ax); arm[(arm==k)&(y<.95)&(((x-ax)*ox+(z-az)*oz)<.012*np.hypot(ox,oz))&(n[:,0]*ox+n[:,2]*oz>0)]=0 # the leg's side of the cut
+        l=lum(a); warm=a[:,0]>a[:,2]+4; hand=(arm!=0)&(y<np.where(x>0,.957-.19*x+.043*z,.988+.174*x-.024*z)-.003); jean=(arm==0)&(y<np.where(z<.02,.918,np.where(x>0,.950,.940)))&(y>.40)&~((x>.09)&(z>.118)); D=A([.62,.98,1.42])
+        d=jean&(warm|(l<26)&(np.abs(x)>.14)&(y>.82))&(np.abs(x)>.09); a[d]=np.clip(l[d],42,110)[:,None]*D; k=hand&~warm; tone=np.median(a[hand&warm&(l>45)],0); a[k]=tone*(np.clip(l[k],45,80)/lum(tone[None]))[:,None]
+        src=np.flatnonzero(jean&(y>.62)&(y<.795)&(np.abs(x)>.08)); bad=np.flatnonzero(jean&(y>=.795)&(np.abs(x)>.095)&(z>-.06)); f=(ss(.795,.83,y[bad])*ss(.095,.13,np.abs(x[bad]))*ss(-.06,-.01,z[bad]))[:,None]; j=cKDTree(X[src]).query(X[bad]*A([1,-1,1])+A([0,1.59,0]))[1]; a[bad]=a[bad]*(1-f)+a[src[j]]*f # denim, mirrored up from just below
+        coat=(arm==0)&(y>.952)&(y<1.375)&(np.abs(x)>.10); t=arc(x,z); outer=n[:,0]*np.sign(x)*.8+n[:,2]*.5*np.sign(z+.02)>.0
+        for k,V in ((1,S1),(-1,S2)): # the side of the jacket: the back carried forward, the front carried back, met in the middle
+            b0=arc(np.interp(y,V[:,0],V[:,1]),np.interp(y,V[:,0],V[:,2])-.03); b1=arc(np.interp(y,V[:,0],V[:,3]),np.interp(y,V[:,0],V[:,4])+.045); q=coat&outer&(k*x>0); bad=np.flatnonzero(q&(t>b0)&(t<b1)); good=np.flatnonzero(q&((t<b0)|(t>b1))&(l>45)); g=good[t[good]<b0[good]]; h=good[t[good]>b1[good]]; T,Y=t[bad],y[bad]
+            near4=lambda u,v,w: np.median(a[u[cKDTree(v).query(w,k=5)[1]]],1); c0=near4(g,np.c_[t[g]*.2,y[g]],np.c_[(2*b0[bad]-T)*.2,Y]); c1=near4(h,np.c_[t[h]*.2,y[h]],np.c_[(b1[bad]+(b1[bad]-T)*.45)*.2,Y]); u=ss(.25,.85,(T-b0[bad])/(b1[bad]-b0[bad]))[:,None]; e=(ss(0,.05,T-b0[bad])*ss(0,.05,b1[bad]-T))[:,None]; a[bad]=a[bad]*(1-e)+(c0*(1-u)+c1*u)*e
+        for k in (1,-1): # the inside of each sleeve, from its outside
+            q=(arm==k)&~hand&(y<1.375); u=ss(.30,-.10,k*n[:,0])*ss(1.375,1.34,y); bad=np.flatnonzero(q&(u>0)); g=np.flatnonzero(q&(k*n[:,0]>.30)&(l>50)); c=k*np.interp(y[bad],[.95,1.2],[.258,.272]); w=u[bad][:,None]; a[bad]=a[bad]*(1-w)+w*np.median(a[g[cKDTree(X[g]).query(np.c_[2*c-x[bad],y[bad],z[bad]],k=3)[1]]],1)
+        l=lum(a); q=(arm==0)&(x>.095)&(z>.11)&(y>.93)&(y<1.09)&outer; bad=np.flatnonzero(q&(y<1.03)&((l<78)|~(a[:,0]>a[:,2]+22))); g=np.flatnonzero(q&(y>1.0)&(l>85)&(a[:,0]>a[:,2]+22)); r=np.flatnonzero(q&(y<1.03)); bad=r[cKDTree(X[bad]).query(X[r])[0]<.006]; a[bad]=a[g[cKDTree(X[g]).query(X[bad]+A([.004,.075,0]))[1]]] # the filled corner, from the cloth above it
+        l=lum(a); q=np.flatnonzero(coat&outer&(np.abs(x)>.12)&(y<1.36)); j=cKDTree(X[q]).query(X[q],k=40)[1]; v=np.median(l[q][j],1); o=l[q]<v*.62; a[q[o]]=np.median(a[q][j[o]],1) # specks
+        q=(arm==0)&(x>.095)&(y>.93)&(y<1.32)&(z>.03)&(n[:,0]*.85+n[:,2]*.5<-.25)&~(y<.952)|(arm==0)&(x>.095)&(z>.118)&(y<.952)&(n[:,0]*.85+n[:,2]*.5<-.25); a[q]=(np.clip(lum(a[q]),24,34))[:,None]*A([1.18,.97,.78]); return a
     def wade(a,X): # an older neighbour: oxblood jacket, dark felt hat, grey whiskers
-        a=clean(a,X); x,y,z=X.T; l=lum(a)[:,None]; r=np.hypot(x,z); face=(z>.02)&(np.abs(x)<.075)&(y<1.765); hat=((y>1.785)|((y>1.70)&(r>.125)&~face)|((y>1.66)&(sat(a)<62)&(lum(a)>135)&~face))[:,None]*1.; warm=ss(8,22,a[:,0]-a[:,2]); coat=((y>.905)&(y<1.63)&~((np.abs(x)<.060)&(y>1.55)))*warm; coat=np.where((y<1.02)&(np.abs(x)>.2)&(z>.0)&(y<.940),0,coat)[:,None]; a=a*(1-coat)+l/118*A([122,38,30])*coat; return a*(1-hat)+l/190*A([84,62,46])*hat
+        a=clean(a,X); x,y,z=X.T; l=lum(a)[:,None]; r=np.hypot(x,z); face=(z>.02)&(np.abs(x)<.075)&(y<1.765); hat=((y>1.785)|((y>1.70)&(r>.125)&~face)|((y>1.66)&(sat(a)<62)&(lum(a)>135)&~face))[:,None]*1.; warm=ss(8,22,a[:,0]-a[:,2]); cuff=np.where(x>0,.957-.19*x+.043*z,.988+.174*x-.024*z); buckle=(np.abs(x-.03)<.062)&(np.abs(y-1.07)<.045)&(z>.08); coat=((y>np.where(np.abs(x)>.19,cuff,.905))&(y<1.63)&~((np.abs(x)<.060)&(y>1.55)&(z>-.02))&~buckle)*warm; coat=coat[:,None]; a=a*(1-coat)+l/118*A([122,38,30])*coat; return a*(1-hat)+l/190*A([84,62,46])*hat
     save('hand',m,[(b,par[b],A(J[b])-(A([0,lo,0]) if b!='body' else 0)) for b in B],w,{0:wade,1:clean},18000,2048)
 def turned(S,c,z0,z1,y0,lock,arc,side=9): # the head looks to one side in the picture; bring it round to the front
     return lambda m: unbend(m,A(c)*S,lambda x,y,z: np.maximum(ss(z0*S,z1*S,z)*ss(y0*S,(y0+.08)*S,y),((y>lock*S)|((x>side*S)&(z>z0*S)))*1.),(lambda x,y,z: y>lock*S,arc*S))
@@ -207,10 +238,17 @@ def pig():
     def black(a,X): # a saddleback: dark, with a pale band over the shoulder
         x,y,z=X.T/S; l=lum(a)[:,None]; w=z+.03*np.sin(9*y+4*x); b=(ss(.02,.05,w)*ss(.24,.21,w))[:,None]; return a*b+(l*.22+14)*A([1.04,1.,.98])*(1-b)
     animal('pig','pig14',S,{0:lambda a,X: a*.86+lum(a)[:,None]*.14,1:black},9000,height=.95,fix=fix,tail=(.70,-.55),neck=(.60,.22),head=(.66,.42))
+def fleece(X,r=.026,seed=3): # small woolly clumps: light in the middle of each, dark where they meet
+    lo,hi=X.min(0),X.max(0); n=int(np.prod(hi-lo)/r**3*1.6); q=np.random.default_rng(seed).random((n,3))*(hi-lo)+lo; q=q[cKDTree(X[::7]).query(q)[0]<r]; d=cKDTree(q).query(X,k=2,workers=-1)[0]; e=ss(0,.55,(d[:,1]-d[:,0])/r); return .62*e+.38*ss(1.0,.15,d[:,0]/r)
 def sheep():
-    S=1.7; t=turned(S,[(-.12,-.1),(-.12,.18),(-.07,.35),(.03,.47),(.15,.555),(.30,.63)],.18,.36,.40,1.09,.42,.24)
-    def fix(m): dull(m,A([-.2,-.02,.2,.41,-.40,-.12])*S,120); t(m)
-    def wool(a,X): y=X[:,1]/S; l=lum(a)[:,None]; k=ss(.36,.44,y)[:,None]*.55; return a*(1-k)+l*A([1.0,.955,.86])*k
+    S=1.7; t=turned(S,[(-.12,-.1),(-.12,.18),(-.07,.35),(.03,.47),(.15,.555),(.30,.63)],.18,.36,.40,1.09,.42,.24); was={}
+    def fix(m): # the picture has a turned head and a hood of wool behind it: turn the head, sink the hood, slim the neck, smooth what hung down
+        was.update(at=cKDTree(m['p']-m['off']),m=m); dull(m,A([-.2,-.02,.2,.41,-.40,-.12])*S,120); t(m); q=m['p']/S; x,y,z=q.T
+        top=np.interp(z,[.15,.20,.25,.30,.35,.55],[.98,1.09,1.13,1.16,1.18,1.20]); want=np.interp(z,[.0,.15,.25,.35,.45,.53,.60],[.98,.98,.985,1.01,1.05,1.11,1.20]); k=(y>.70)*(z>.0)*(z<.60); y=np.where(k,.70+(y-.70)*(want-.70)/(np.where(z<.15,.98,top)-.70),y)
+        g=1-(.34*ss(.20,.44,z)*ss(.62,.80,y)+.14*ss(.24,.44,z)*ss(.80,.62,y))*ss(.66,.56,z); x=-.10+(x+.10)*g; z=z-.10*ss(.36,.52,z)*ss(.80,.58,y)
+        m['p']=np.c_[x,y,z]*S; relax(m,ss(.06,.18,z)*ss(.60,.50,z)*ss(.44,.54,y),160); relax(m,ss(.46,.52,z)*ss(.70,.64,z)*ss(1.07,1.12,y)*(np.abs(x+.10)<.10),40); was['now']=m['p']/S
+    def wool(a,X):
+        x,y,z=X.T/S; l=lum(a)[:,None]; n=was['now'][was['at'].query(X-was['m']['off'],workers=-1)[1]]; face=ss(.545,.60,n[:,2]+.15*(n[:,1]-.95))*ss(.66,.72,n[:,1]); k=(ss(.40,.47,y)*(1-face))[:,None]; X=X+.012*np.sin(X[:,[1,2,0]]*70)+.006*np.sin(X[:,[2,0,1]]*190); f=(.5*fleece(X,.045)+.3*fleece(X,.022,5)+.2*fleece(X,.011,7))[:,None]; return a*(1-k)+k*((.84*A([226,216,194])*(.70+.40*f)*(.80+.22*ss(.42,.75,y)[:,None])+.16*l*A([1.0,.955,.86])))
     animal('sheep','sheep11',S,{0:wool},9000,height=1.2,fix=fix,neck=(.68,.26),head=(1.0,.50),tail=(.80,-.58),wide=1.6,tl=lambda x,y,z: (np.abs(x)<.09)*(z<-.60)*(y<.8)*(y>.46)*1.)
 def goat():
     S=1.75; t=turned(S,[(-.02,-.1),(-.02,.24),(0.,.36),(.06,.46),(.14,.55),(.20,.61)],.22,.38,.62,1.02,.44,.18)

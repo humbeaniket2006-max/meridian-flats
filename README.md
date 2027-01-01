@@ -2,6 +2,15 @@
 
 A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or follow a 17-chapter story. For Windows and Mac, with an older touch version for Android.
 
+<p>
+  <a href="https://github.com/humbeaniket2006-max/meridian-flats/releases/latest/download/MeridianFlats-Setup.exe"><img src="docs/download-windows.svg" width="300" alt="Download for Windows"></a>
+  <a href="https://github.com/humbeaniket2006-max/meridian-flats/releases/latest/download/MeridianFlats-Mac.dmg"><img src="docs/download-mac.svg" width="300" alt="Download for Mac"></a>
+</p>
+
+**Windows:** open the downloaded file, press Next, then Install. The game gets an icon on the desktop and in the Start menu. **Mac:** open the downloaded file and drag the game into Applications.
+
+The game has no paid signature, so the system asks first. On Windows press "More info", then "Run anyway". On a Mac open the game once, then allow it under System Settings, Privacy & Security, "Open Anyway". The first start can take a few minutes. [All versions and notes](https://github.com/humbeaniket2006-max/meridian-flats/releases/latest)
+
 ![Meridian Flats: the barn, cattle by the windpump, sunset, inside the barn, the yard and the pickup](docs/pictures.jpg)
 
 ![Wheat, sunflowers in bloom and dried, and corn](docs/new-crops.jpg)
@@ -9,6 +18,14 @@ A US ranch simulator in Godot 4.8. Play it as an open ranch with no orders, or f
 The Bluestem Café is a place you can walk into, open or lit up at night. Windows in the house, store and coop have rooms behind them.
 
 ![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
+
+New in 0.9.4: a proper installer for Windows and a disk image for Mac, and the installed game opens full screen (F11 switches). A new icon, and a new start: the ranch at sunrise behind a full menu. The rancher has a whole jacket: a clean hem, closed sleeves and his own hands.
+
+New in 0.9.3: the shadows and gloss that were painted into the skins of the animals and people are gone, so the light of the game shapes them. A Windows version is built and started on Windows for every change. Published versions are on the [Releases page](https://github.com/humbeaniket2006-max/meridian-flats/releases).
+
+New in 0.9.2: darker, denser woods, calmer colours with more haze, a reshaped sheep with real-looking wool, and a clean shadow under the hat.
+
+New in 0.9.1: the Bluestem Café has two specials a day. It pays 30 to 80% over the usual price for a limited amount of eggs, milk, goat milk, boxed cheese or vegetables. Look at the board outside the café, or in the ranch book.
 
 New in 0.9.0: a working garden. Plant six kinds of vegetable, carry water from the well in a bucket, pick crates and sell them, and repair the feed hopper by the grain bins so it grinds your grain and fills the troughs near it. 0.8.7 brought smoother movement on foot, with crouching and climbing over fences. 0.8.6 brought a white farmhouse with a proper porch, and trim, gutters, lamps and tools on the barn, hen house, stable, hog hut and store. 0.8.5 brought long soft grass, real twigs on the firs and pines, a tent camp, horse jumps, and new feed sacks, milk cans and kitchen things; 0.8.4 brought diner furniture, food and a jukebox to the café, and a new quad bike.
 

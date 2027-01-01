@@ -1,0 +1,86 @@
+# To publish: on GitHub, Releases, Draft a new release, new tag such as v0.9.4, Publish. The installer is added to that release once the game it installs has run on Windows, after about 30 minutes.
+# Builds the Windows app and its installer (pack/windows.iss), then installs it on a clean Windows machine, starts it, keeps its pictures and removes it again. The installer is the download "MeridianFlats-Windows".
+name: Windows test
+on:
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  GODOT: https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable
+jobs:
+  build:
+    name: Build for Windows
+    runs-on: windows-latest # prepares the Direct3D code ahead of time
+    timeout-minutes: 60
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Get Godot
+        run: |
+          mkdir -p ~/godot && cd ~/godot && curl -fsSLo g.zip ${GODOT}_win64.exe.zip && curl -fsSLo t.zip ${GODOT}_export_templates.tpz
+          python -c "
+          import zipfile, os
+          for z in ('g.zip', 't.zip'):
+              for n in zipfile.ZipFile(z).namelist():
+                  b = os.path.basename(n)
+                  if b and (z == 'g.zip' or b == 'version.txt' or (b.startswith('windows_') and 'x86_64' in b)): open(b, 'wb').write(zipfile.ZipFile(z).read(n))"
+          T="$APPDATA/Godot/export_templates/4.8.stable"; mkdir -p "$T" && cp windows_* version.txt "$T/"; printf '#!/bin/bash\nexec ~/godot/Godot_v4.8-stable_win64_console.exe "$@"\n' > godot && chmod +x godot; cygpath -w ~/godot >> $GITHUB_PATH; ls
+      - name: Import the project
+        run: ~/godot/godot --headless --path . --import > import.txt 2>&1 || (tail -40 import.txt; exit 1)
+      - name: Build
+        run: |
+          mkdir -p build; ~/godot/godot --path . --audio-driver Dummy --export-release Windows build/MeridianFlats.exe > build/export.txt 2>&1 || true; grep -i -A3 "error" build/export.txt | head -30
+          [ -s build/MeridianFlats.exe ] && [ $(stat -c %s build/MeridianFlats.exe) -gt 100000000 ] || { tail -40 build/export.txt; exit 1; }
+          mkdir "build/Meridian Flats" && mv build/*.exe "build/Meridian Flats/"; for d in build/*.dll build/*/D3D12*; do [ ! -e "$d" ] || mv "$d" "build/Meridian Flats/"; done; ls -la "build/Meridian Flats"; cp docs/WINDOWS.txt "build/Meridian Flats/Read me first.txt"
+          echo "::notice title=Build::$(du -sm 'build/Meridian Flats' | cut -f1) MB: $(ls 'build/Meridian Flats' | tr '\n' ',') $(powershell -c "(Get-Item 'build/Meridian Flats/MeridianFlats.exe').VersionInfo | ForEach-Object { \$_.ProductName + ' ' + \$_.ProductVersion }")"
+      - name: Make the installer
+        run: |
+          I="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"; [ -e "$I" ] || choco install innosetup -y --no-progress | tail -3
+          MSYS2_ARG_CONV_EXCL='*' "$I" /Qp "/DV=$(grep -m1 -oP 'version/name="\K[^"]+' export_presets.cfg)" 'pack\windows.iss'; ls -la build/*.exe; echo "::notice title=Installer::$(du -m build/MeridianFlats-Setup.exe | cut -f1) MB"
+      - uses: actions/upload-artifact@v5
+        with: { name: MeridianFlats-Windows, path: build/MeridianFlats-Setup.exe, compression-level: 0, retention-days: 14 }
+  play:
+    name: Windows
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: MeridianFlats-Windows }
+      - run: ./web/windows.sh
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: pictures-windows, path: out }
+  show:
+    name: Windows pictures
+    needs: play
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v5
+        with: { name: pictures-windows, path: p }
+      - run: |
+          cd p && git init -q -b windows-pictures && git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A && git commit -qm "Pictures from ${GITHUB_SHA:0:7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" windows-pictures
+  release:
+    name: Publish for Windows
+    needs: play # only what has run on Windows is published
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { name: MeridianFlats-Windows }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: ./.github/publish.sh MeridianFlats-Setup.exe
