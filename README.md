@@ -19,7 +19,7 @@ The Bluestem Café is a place you can walk into, open or lit up at night. Window
 
 ![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
 
-New in 0.9.4: a proper installer for Windows and a disk image for Mac, and the installed game opens full screen (F11 switches). The rancher has a whole jacket: a clean hem, closed sleeves and his own hands.
+New in 0.9.4: a proper installer for Windows and a disk image for Mac, and the installed game opens full screen (F11 switches). A new icon. The rancher has a whole jacket: a clean hem, closed sleeves and his own hands.
 
 New in 0.9.3: the shadows and gloss that were painted into the skins of the animals and people are gone, so the light of the game shapes them. A Windows version is built and started on Windows for every change. Published versions are on the [Releases page](https://github.com/humbeaniket2006-max/meridian-flats/releases).
 

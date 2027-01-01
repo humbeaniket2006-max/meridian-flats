@@ -8,6 +8,7 @@ place() { powershell -c "[Environment]::GetFolderPath('$1')" | tr -d '\r'; }
 ./MeridianFlats-Setup.exe & sleep 15; snap_ installer; taskkill //F //IM MeridianFlats-Setup.exe //T > /dev/null 2>&1; taskkill //F //IM MeridianFlats-Setup.tmp > /dev/null 2>&1; sleep 2 # what a player sees first
 ./MeridianFlats-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES; c=$?; m="$(cygpath "$(place Programs)")/Meridian Flats.lnk"; k="$(cygpath "$(place Desktop)")/Meridian Flats.lnk"
 [ $c -eq 0 -a -e "$X" -a -e "$m" -a -e "$k" ] && say notice "Installed: $(du -sm "$D" | cut -f1) MB, on the desktop and in the Start menu" || { say error "The installer failed, code $c. $(ls "$D" "$m" "$k" 2>&1 | head -12)"; exit 1; }
+powershell -c '(New-Object -ComObject Shell.Application).MinimizeAll()'; sleep 4; snap_ desktop # the icon as it stands on the desktop
 for n in start again; do # on weak graphics the first start reopens the game by itself, without this log file, so it is given two minutes
 	"$X" --log-file "$(cygpath -w "$PWD/out/$n.txt")" & for i in $(seq $([ $n = start ] && echo 24 || echo 160)); do sleep 5; grep -q "^first picture" out/$n.txt 2>/dev/null && break; done
 	sleep 5; snap_ $n; tasklist | grep -qi MeridianFlats && say notice "$n: running. $(grep -h '^first picture\|^D3D12\|^Vulkan\|^OpenGL' out/$n.txt || echo no picture)" || { say error "$n: closed by itself. $(tail -c 800 out/$n.txt)"; bad=1; }; kill_
