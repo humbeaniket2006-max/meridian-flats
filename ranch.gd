@@ -36,14 +36,15 @@ const STORY := [
 	["The note", [[RUTH, "Ruth Pell, Harlan County Bank. I drove past after the storm. Your fences are standing, which is more than I can say for your neighbours."], [RUTH, "Valley Development Group has offered to buy your note from us. If you pay it first, there's nothing for them to buy. I know which of those I'd prefer."]]],
 	["Yours", [[RUTH, "Paid in full. I'll send the deed out with the mail, and I'll tell Valley Development Group they can stop calling."], [WADE, "Well. You own the ground, the grass and every problem on it. Same time tomorrow, boss?"]]]]
 var pin := {}
-var S := {cut = [], frames = [], free = 0, job = 0, front = 0.0, money = 6500.0, day = 1, hour = 8.0, chapter = 0, step = 0, grain = 0.0, bins = 3, priceG = 6.2, priceC = 2.35, hay = 0.0, note = 25000.0, due = 10, built = [], fence = 0, scared = 0, sold = 0.0, storm = 0.0, inv = {milk = 0, cheese = 0, eggs = 0, feed = 2, muck = 0, game = 0, wool = 0, goatmilk = 0, ammo = 0, deerTag = 0, mooseTag = 0, turkeyTag = 0, tonic = 0, packets = 2}, rifle = 0, lv = {cowwater = 70.0, pigfeed = 0.0, pigwater = 40.0, henfeed = 0.0, henwater = 40.0, foldwater = 60.0}, eggs = 0.0, vat = 0.0, pour = 0, muck = [], cargo = [], own = [], coops = 1, huts = 1, wild = 0.0, did = {}, grow = 1.0, plots = [1.0, 1.0, 1.0, 1.0], crops = ["wheat", "wheat", "wheat", "wheat"], seeds = {wheat = 0.0, corn = 0.0, sunflower = 0.0}, bin = {corn = 0.0, sunflower = 0.0}, calf = 40.0, hatch = 40.0, paint = {}, radio = 0, litter = 72.0, help = 0.0, helpv = "", rep = 0, orders = [], special = [], mul = {}, was = {}, lamb = 72.0, kid = 72.0, foal = 0, pack = 0, named = -1, mended = [], rich = [0.0, 0.0, 0.0, 0.0], load = 0.0, loan = 0.0, cans = 0, coat = {}, tower = -1.0, beds = [[0, .82, 70.0], [1, 1.0, 60.0], [2, .55, 60.0], [3, .35, 60.0], [4, .70, 60.0], [5, .15, 60.0]]}
+var tutor: Tutor; var bodies: Array = []; var lost: Array = [] # animals that have died: the body on the ground, and what there is to say about it
+var S := {cut = [], frames = [], tut = -2, mortal = 1, free = 0, job = 0, front = 0.0, money = 6500.0, day = 1, hour = 8.0, chapter = 0, step = 0, grain = 0.0, bins = 3, priceG = 6.2, priceC = 2.35, hay = 0.0, note = 25000.0, due = 10, built = [], fence = 0, scared = 0, sold = 0.0, storm = 0.0, inv = {milk = 0, cheese = 0, eggs = 0, feed = 2, muck = 0, game = 0, wool = 0, goatmilk = 0, ammo = 0, deerTag = 0, mooseTag = 0, turkeyTag = 0, tonic = 0, packets = 2}, rifle = 0, lv = {cowwater = 70.0, pigfeed = 0.0, pigwater = 40.0, henfeed = 0.0, henwater = 40.0, foldwater = 60.0}, eggs = 0.0, vat = 0.0, pour = 0, muck = [], cargo = [], own = [], coops = 1, huts = 1, wild = 0.0, did = {}, grow = 1.0, plots = [1.0, 1.0, 1.0, 1.0], crops = ["wheat", "wheat", "wheat", "wheat"], seeds = {wheat = 0.0, corn = 0.0, sunflower = 0.0}, bin = {corn = 0.0, sunflower = 0.0}, calf = 40.0, hatch = 40.0, paint = {}, radio = 0, litter = 72.0, help = 0.0, helpv = "", rep = 0, orders = [], special = [], mul = {}, was = {}, lamb = 72.0, kid = 72.0, foal = 0, pack = 0, named = -1, mended = [], rich = [0.0, 0.0, 0.0, 0.0], load = 0.0, loan = 0.0, cans = 0, coat = {}, tower = -1.0, beds = [[0, .82, 70.0], [1, 1.0, 60.0], [2, .55, 60.0], [3, .35, 60.0], [4, .70, 60.0], [5, .15, 60.0]]}
 var main: Node3D; var W: Wood; var cows: Array = []; var stock: Array = []; var coyotes: Array = []; var wade: Rig; var townsfolk: Array = []; var colt: Rig; var fuel: Fuel; var garden: Garden; var dealer: Dealer; var gossip := -1; var broken: Array = []; var bunks: Array = [Vector3(48, 0, 46), Vector3(54, 0, 46)]; var held: RigidBody3D = null; var hold := 0.0; var holding := ""; var queue: Array = []; var line: Array = []; var linet := 0.0; var fills := {}; var mucks: MultiMesh; var eggs: Array = []; var riders: Array = []; var ghost: Node3D; var ghosti := -1; var ghostry := 0.0; var ghostok := false; var rifle := false; var aim := false; var gun: Node3D; var reload := 0.0; var recoil := 0.0; var milking: Dictionary = {}; var fast := false; var started := false; var rng := RandomNumberGenerator.new(); var rain: GPUParticles3D; var flash := 0.0; var night := 0.0; var nest: MeshInstance3D; var board: Label3D; var dice := RandomNumberGenerator.new(); var nestopen := false; var slide := 0.0; var basket: MeshInstance3D; var basketed := 0; var bshow := 0.0; var fly := []; var flyer: MeshInstance3D; var inbasket: Array = []; var set_ := {}; var pail: MeshInstance3D; var pailmilk: MeshInstance3D; var jets: Array = []; var aimed: Variant = null; var outline: ShaderMaterial; var damp := 0.0; var lampsn: Array = []; var savet := 20.0; var lit := -9.0; var calm := 0.0; var trees: PackedVector2Array
 func rf(a: float, b: float) -> float: return rng.randf_range(a, b)
 func h(x: float, z: float) -> float: return main.height(x, z)
 func at3(x: float, z: float) -> Vector3: return Vector3(x, h(x, z), z)
 func say(s: String) -> void: main.hud.say(s)
 func snd(n: String) -> void: if main.au.has(n): main.au[n].play()
-func _init(m: Node3D) -> void: main = m; rng.seed = 11
+func _init(m: Node3D) -> void: main = m; rng.seed = 11; tutor = Tutor.new(self)
 func _ready() -> void:
 	for n: String in ["oak", "cotton", "elm", "fir", "fir2"]: for a: Array in main.L.inst[n]: if a[2] > 200: trees.append(Vector2(a[0], a[2]))
 	for z: float in [94.0, 98.0, 102.0]: var g: MeshInstance3D = main.inst("broken"); g.transform = Transform3D(Basis(Vector3.UP, PI / 2), at3(184, z)); add_child(g); broken.append({z = z, g = g, fixed = false})
@@ -138,9 +139,10 @@ func load_game() -> bool:
 	write_board()
 	if not o.has("plots"): S.plots = [S.grow, S.grow, S.grow, S.grow] # one field, one age, before 0.8.1
 	HOUR = 120.0 if S.free else 40.0
-	for k: String in ["free", "cans", "job", "day", "chapter", "step", "bins", "due", "fence", "scared", "rifle", "coops", "huts", "rep", "pack", "named", "pour", "radio", "foal"]: S[k] = int(S[k])
-	for c: Dictionary in o.cows: add_cow({w = c.w, h = c.h, v = int(c.v), x = c.x, z = c.z, s = c.s, m = c.m, n = c.n}).hp = float(c.get("p", 1.0))
-	for a: Dictionary in o.stock: add_stock(a.k, {w = a.w, v = int(a.v)}); stock[-1].hp = float(a.get("p", 1.0))
+	for k: String in ["free", "cans", "job", "day", "chapter", "step", "bins", "due", "fence", "scared", "rifle", "coops", "huts", "rep", "pack", "named", "pour", "radio", "foal", "tut"]: S[k] = int(S[k])
+	if not o.has("tut"): S.tut = -1 # begun before there was a tutorial
+	for c: Dictionary in o.cows: add_cow({w = c.w, h = c.h, v = int(c.v), x = c.x, z = c.z, s = c.s, m = c.m, n = c.n}).hp = maxf(float(c.get("p", 1.0)), 0.0 if o.has("mortal") else .5)
+	for a: Dictionary in o.stock: add_stock(a.k, {w = a.w, v = int(a.v)}); stock[-1].hp = maxf(float(a.get("p", 1.0)), 0.0 if o.has("mortal") else .5) # before 0.9.5 nothing could die, so nobody was warned
 	for b: Dictionary in broken: if not b.fixed and S.mended.has(b.z): panel(b)
 	for b: Array in S.built: construct(b[0], b[1], b[2], b[3])
 	for k: String in S.own: if Dealer.SALE.has(k): dealer.equip(main.add_vehicle(k, 24, 30, 0))
@@ -204,7 +206,8 @@ func finished() -> bool:
 # ---- open ranch: no orders. The clock, the animals and the ranch book say what is due, and the player decides
 func on() -> bool: return not S.free or S.job > 0 # story rules apply: always in the story, and in the open ranch only while a job from Wade is running
 func style(f: bool) -> void: # open ranch or story, changeable at any time
-	S.free = int(f); S.job = 0; HOUR = 120.0 if f else 40.0; queue = []; line = []; pin = {}
+	S.free = int(f); S.job = 0; if S.tut >= 0: S.tut = -1
+	HOUR = 120.0 if f else 40.0; queue = []; line = []; pin = {}
 	if started and not f: chapter(S.chapter)
 func accept() -> void: # take the next job, skipping any you have already done on your own
 	S.job = 1; S.chapter = maxi(1, S.chapter); S.step = 0
@@ -238,7 +241,7 @@ func book() -> Array: # the day in order: when, what, how it stands now, where, 
 	return l
 func forecast() -> String: return "Storm overhead" if S.storm > 0 else ("Storm about %s" % clock(S.front) if S.front > 0 else "Clear today")
 func needs(q: Dictionary) -> Dictionary: # shown over the animal you are looking at
-	if q.has("hunger"): return {name = q.name, food = 1.0 - q.hunger, water = S.lv.cowwater / 100.0, note = "Strayed" if q.stray else ("Poorly" if not well(q) else ("Milk ready" if milky(q) else "%d lb" % roundi(q.w)))}
+	if q.has("hunger"): return {name = q.name, food = 1.0 - q.hunger, water = S.lv.cowwater / 100.0, note = "Strayed" if q.stray else (("Dying" if hp(q) < .15 else "Poorly") if not well(q) else ("Milk ready" if milky(q) else "%d lb" % roundi(q.w)))}
 	var k: Dictionary = KIND[q.kind]; var o := {name = (k.name as String).capitalize(), food = 1.0, water = 1.0, note = ""}
 	match k.home:
 		"pig": o.food = S.lv.pigfeed / 100.0; o.water = S.lv.pigwater / 100.0; o.note = "%d lb" % roundi(q.w)
@@ -246,7 +249,7 @@ func needs(q: Dictionary) -> Dictionary: # shown over the animal you are looking
 		"fold": o.water = S.lv.foldwater / 100.0; o.note = ("Wool ready" if q.kind == "sheep" else "Milk ready") if q.w >= 1.0 and q.kind in ["sheep", "goat"] else ("Still young" if q.w < 0 else "")
 		"cow": o.water = S.lv.cowwater / 100.0
 		_: return {}
-	if not well(q): o.note = "Poorly"
+	if not well(q): o.note = "Dying" if hp(q) < .15 else "Poorly"
 	return o
 func looked() -> Dictionary: # nearest animal in front, close enough to read
 	if main.mode != "walk" or rifle: return {}
@@ -256,6 +259,7 @@ func looked() -> Dictionary: # nearest animal in front, close enough to read
 func job() -> Dictionary: # what to do now, and where
 	if pin and near(pin.at, 5.0): pin = {}
 	if pin: return g("", pin.name, pin.at)
+	if tutor.on(): return tutor.goal()
 	if not on(): return g("", "", main.focus())
 	var f: Farm = main.farm; var driving: bool = main.mode == "drive"; var town := Vector3(COUNTER.x, 0, COUNTER.z); var home := Vector3(26, 0, 8); var truck: Vector3 = main.truck.global_position; var here: bool = near(Vector3(170, 0, -120), 40)
 	match S.chapter:
@@ -390,6 +394,7 @@ func people(dt: float) -> void: # the storekeeper and the neighbour breathe, and
 		var d := r.position.distance_to(main.focus()); if d > 40: continue
 		var yaw: float = r.get_meta("yaw"); var to: float = wrapf(atan2(main.focus().x - r.position.x, main.focus().z - r.position.z) - yaw, -PI, PI); r.walk(0, dt); r.rotation.y = lerp_angle(r.rotation.y, yaw + (clampf(to, -.7, .7) if d < 6 else 0.0), dt * 2.0)
 func talk() -> void:
+	if tutor.on() and S.tut == 0: tutor.next(); return
 	if S.free: S.step = maxi(1, S.step); main.hud.open("book"); return
 	if S.chapter == 0: S.step = 1
 	else: radio([[WADE, WISDOM[rng.randi() % WISDOM.size()]]])
@@ -451,8 +456,9 @@ func pass_night(wake: float) -> void:
 	main.hud.fade = 1.0; var h0: float = S.hour; var hrs := fposmod(wake - h0, 24.0); var n := maxi(1, ceili(hrs))
 	for i in n: S.hour = fposmod(h0 + hrs * i / n, 24.0); tick(hrs / n * HOUR) # hour by hour, so what depends on the time of day still happens
 	if S.free: for c: Dictionary in cows: c.hunger = minf(1.0, c.hunger + hrs / 30.0); if S.hay > 1 and not c.stray: c.hunger = maxf(.25, c.hunger - .4); S.hay -= 1.0
+	for b: Dictionary in bodies.duplicate(): bury(b)
 	if h0 > wake - .2: new_day()
-	S.hour = wake
+	S.hour = wake; tell()
 	lit = -9.0; save_game()
 func new_day() -> void:
 	S.day += 1; S.priceG = clampf(S.priceG * rf(.95, 1.08) + .05, 4.4, 8.4); market(false); S.priceC = clampf(S.priceC * rf(.96, 1.05), 1.9, 2.9); S.pack = 1 if S.free and (S.day < 3 or rf(0, 1) > .4) else 0; S.front = rf(9, 19) if S.free and S.day > 3 and rf(0, 1) < .16 else 0.0; orders()
@@ -568,12 +574,26 @@ func add_muck(x: float, z: float) -> void: if S.muck.size() < 36: S.muck.append(
 func draw_muck() -> void:
 	for i in S.muck.size(): var m: Array = S.muck[i]; mucks.set_instance_transform(i, Transform3D(Basis(Vector3.UP, m[0] * 7).scaled(Vector3.ONE * (.9 + fposmod(m[1] * 13, 1) * .4)), at3(m[0], m[1])))
 	mucks.visible_instance_count = S.muck.size()
-# ---- health: hunger, thirst and dirty pens wear it down, care brings it back. Nothing dies, but a poorly animal gives nothing
+# ---- health: without food or water it falls to nothing in about two and a half days, and then the animal dies. Dirty pens only make it poorly. Care brings it back
 func hp(q: Dictionary) -> float: return q.get("hp", 1.0)
 func well(q: Dictionary) -> bool: return hp(q) >= .4
-func ail(q: Dictionary, bad: bool, foul: bool, hr: float) -> void:
-	var was := hp(q); q.hp = clampf(was + hr * (-1.0 / 60 if bad else (-1.0 / 160 if foul else 1.0 / 36)), .05, 1.0)
-	if was >= .4 and q.hp < .4: say("%s is poorly. Feed, water and a clean pen, or a bottle of tonic" % needs(q).get("name", "An animal"))
+func ail(q: Dictionary, why: String, foul: bool, hr: float) -> void:
+	if not q.has("grit"): q.grit = randf_range(.8, 1.3) # some hold out longer than others
+	var was := hp(q); var low := .0 if why != "" and not tutor.on() else minf(was, .2); q.hp = clampf(was + hr * (-1.0 / 60 / q.grit if why != "" else (-1.0 / 160 if foul else 1.0 / 36)), low, 1.0); var n: String = needs(q).get("name", "An animal")
+	if was >= .4 and q.hp < .4: say("%s is poorly%s" % [n, "" if why == "" else ". No " + why])
+	elif was >= .15 and q.hp < .15: say("%s is dying. No %s" % [n, why])
+	if q.hp <= 0: perish(q, n, why)
+func perish(q: Dictionary, n: String, why: String) -> void:
+	lost.append([n, "thirst" if why == "water" else "hunger"]); var r: Rig = q.r; main.unblob(r); cows.erase(q); stock.erase(q); bodies.append({r = r, t = 0.0, up = .5 if q.has("hunger") else KIND[q.kind].get("body", KIND[q.kind].k * .6) * .5})
+	if milking == q: milking = {}
+func tell() -> void: # one line for all that died in the same hour, or overnight
+	if lost.is_empty(): return
+	var n := lost.size(); say("%s died of %s" % [lost[0][0], lost[0][1]] if n == 1 else "%d animals died of %s" % [n, lost[0][1] if lost.all(func(l: Array) -> bool: return l[1] == lost[0][1]) else "hunger and thirst"]); lost = []; snd("thud"); save_game()
+func lie(dt: float) -> void: # a body stays where it fell for a while, and is gone by morning
+	for b: Dictionary in bodies.duplicate():
+		b.t += dt; var f := minf(1.0, b.t / .7); b.r.rotation.z = f * f * 1.5; b.r.position.y = h(b.r.position.x, b.r.position.z) + f * b.up
+		if b.t > HOUR * 4: bury(b)
+func bury(b: Dictionary) -> void: bodies.erase(b); b.r.queue_free()
 func poorly() -> Array: return (cows + stock).filter(func(q: Dictionary) -> bool: return not well(q))
 func treat(q: Dictionary) -> void: S.inv.tonic -= 1; q.hp = 1.0; snd("chime"); say("%s will be fine" % needs(q).get("name", "It"))
 func clean(k: String) -> float: var q: Rect2 = PEN[k]; return 1.0 if S.muck.filter(func(m: Array) -> bool: return q.has_point(Vector2(m[0], m[1]))).size() < 7 else .45
@@ -584,8 +604,8 @@ func tick(dt: float) -> void: # everything that happens per game hour
 		if c.w < 1150 and c.hunger < .8 and well(c): var was: float = c.w; c.w += hr * 2.4; grow(c, "cow", was)
 		if not c.stray and c.w > 850 and L.cowwater > 0 and c.hunger < .95 and well(c): c.milk = minf(1.5, c.milk + hr / 20.0)
 	if S.free: # the days are long enough for it to matter
-		for c: Dictionary in cows: ail(c, c.hunger > .95 or L.cowwater <= 0, false, hr)
-		for q: Dictionary in stock: var hm: String = KIND[q.kind].home; if L.has(hm + "water"): ail(q, L[hm + "water"] <= 0 or L.get(hm + "feed", 1.0) <= 0, clean(hm) < 1.0, hr)
+		for c: Dictionary in cows.duplicate(): if not c.stray: ail(c, "water" if L.cowwater <= 0 else ("food" if c.hunger > .95 else ""), false, hr) # out on the range they find grass and the creek
+		for q: Dictionary in stock.duplicate(): var hm: String = KIND[q.kind].home; if L.has(hm + "water"): ail(q, "water" if L[hm + "water"] <= 0 else ("food" if L.get(hm + "feed", 1.0) <= 0 else ""), clean(hm) < 1.0, hr)
 	if cows.size() < cap("cow") and S.hay + L.cowwater > 20: S.calf -= hr * soon("cow"); if S.calf < 0: S.calf = 60.0; var m := cows.filter(func(c: Dictionary) -> bool: return c.w > 900 and not c.stray); if m.size(): var c := add_cow({w = 95.0, h = .3, v = mini(m[0].v, 2), m = 0.0, x = m[0].r.position.x + 1.5, z = m[0].r.position.z}); say("%s had a calf. Say hello to %s" % [m[0].name, c.name]); snd("chime")
 	var pig_ok: bool = L.pigfeed > 0 and L.pigwater > 0; var hen_ok: bool = L.henfeed > 0 and L.henwater > 0; var fold: int = many("sheep") + many("goat") + many("ram") + many("billy")
 	for q: Dictionary in stock:
@@ -857,7 +877,7 @@ func _physics_process(dt: float) -> void:
 	for c: Dictionary in coyotes.duplicate(): prowl(c, dt)
 	if not started: daylight_step(); return
 	fuel.step(); garden.step(dt); dealer.step(dt); S.hour += dt / HOUR; if S.hour >= 24: S.hour -= 24; new_day()
-	tick(dt); reload = maxf(0, reload - dt); recoil = lerpf(recoil, 0, dt * 7); var dark: bool = S.hour > 20.4 or S.hour < 4.5
+	tick(dt); tell(); lie(dt); tutor.step(); reload = maxf(0, reload - dt); recoil = lerpf(recoil, 0, dt * 7); var dark: bool = S.hour > 20.4 or S.hour < 4.5
 	if dark and not S.pack and (S.chapter >= 11 or S.free and S.day >= 3) and (S.chapter == 11 and on() or rng.randf() < dt * .02): S.pack = 1; spawn_coyotes(4 if S.chapter == 11 and on() else 2 + rng.randi() % 3)
 	if S.front > 0 and S.hour >= S.front: S.front = 0.0; S.storm = 70.0
 	if S.chapter == 11 and on() and dark and coyotes.is_empty() and S.scared < 4: spawn_coyotes(4 - S.scared)

@@ -5,7 +5,7 @@ rsync -a --delete --exclude /.git --exclude /build --exclude /src --exclude /doc
 python3 - $W <<'P'
 import sys, os, re, glob
 W = sys.argv[1]
-KEEP = {'sky.hdr', 'dusk.hdr', 'dirtmask.png', 'ruts.png', 'noise.png', 'splash.png', 'pines.png', 'turf.png', 'leaf.png', 'needle.png', 'twig.png', 'plants.png', 'veg.png', 'blades.png', 'crops.png', 'map.jpg', 'dirt.jpg', 'mud.jpg'}
+KEEP = {'menu0.jpg', 'menu1.jpg', 'menu2.jpg', 'menu3.jpg', 'badge.png', 'sky.hdr', 'dusk.hdr', 'dirtmask.png', 'ruts.png', 'noise.png', 'splash.png', 'pines.png', 'turf.png', 'leaf.png', 'needle.png', 'twig.png', 'plants.png', 'veg.png', 'blades.png', 'crops.png', 'map.jpg', 'dirt.jpg', 'mud.jpg'}
 BIG = {'range.jpg': 4096, 'range_n.jpg': 4096, 'pines_n.png': 2048, 'crops.png': 2048}
 for f in glob.glob('**/*.import', recursive=True):
     if f.startswith(('build/', 'src/', 'docs/')): continue
