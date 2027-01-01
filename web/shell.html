@@ -61,11 +61,14 @@ HTMLCanvasElement.prototype.getContext = function (kind, o) {
 <script src="$GODOT_URL"></script>
 <script>
 const setup = $GODOT_CONFIG; /*TEST*/
+// After a lost graphics card the ranch opens without sun shadows, because without them it did not happen in our tests. Tried again after a week.
+try { if (Date.now() - localStorage.getItem('light') < 6048e5) setup.args = (setup.args?.length ? setup.args : ['--']).concat('shadows=0'); } catch {}
 const say = document.getElementById('say'), fill = document.getElementById('fill'), status_ = document.getElementById('status');
 let ready = 0; // when the game took over from this page
 // A browser can lose its hold on the graphics card. The game cannot draw after that, so the page opens it again: once by itself while starting, later when the player says so.
 window.addEventListener('webglcontextlost', (e) => {
 	e.stopImmediatePropagation(); document.exitPointerLock?.(); document.body.append(status_);
+	try { localStorage.setItem('light', Date.now()); } catch {}
 	let last = Date.now(); try { last = +sessionStorage.getItem('lost') || 0; sessionStorage.setItem('lost', Date.now()); } catch {}
 	if (performance.now() - (ready || performance.now()) < 60000 && Date.now() - last > 300000) { stop('The browser lost the graphics card. Opening the ranch again'); setTimeout(() => location.reload(), 600); return; }
 	stop('The browser lost the graphics card. Your ranch is kept from its last save.');
