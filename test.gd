@@ -93,7 +93,7 @@ func shots() -> void:
 		m.args.erase("free"); m.hud.set_process(false); m.hud.touching = false; var F: Front = m.front; var S0: Dictionary = m.ranch.S; F.since = 9.0; var pick0: String = m.args.get("film", "")
 		for i in Front.SHOTS.size():
 			if pick0 != "" and not str(i) in pick0.split(","): continue
-			F.at = (i + .5) * Front.LONG; m.hud.layout(); m.hud.refresh(); await roll(int(m.args.get("roll", "24"))); F.at = (i + .5) * Front.LONG; await snap("title%d" % i)
+			F.at = (i + float(m.args.get("part", ".5"))) * Front.LONG; m.hud.layout(); m.hud.refresh(); await roll(int(m.args.get("roll", "24"))); F.at = (i + float(m.args.get("part", ".5"))) * Front.LONG; await snap("title%d" % i)
 			if m.args.has("still"): m.hud.visible = false; await roll(4); await snap("still%d" % i); m.hud.visible = true
 		if pick0 == "":
 			S0.day = 5; S0.money = 8240.0; S0.free = 1; m.hud.layout(); m.hud.refresh(); await snap("title_old"); m.hud.tap("fresh"); m.hud.layout(); m.hud.refresh(); await snap("title_ask"); F.tap("back"); F.tap("controls"); m.hud.layout(); m.hud.refresh(); await snap("title_keys"); F.tap("back"); m.hud.panel = "set"; m.hud.layout(); m.hud.refresh(); await snap("title_set"); m.hud.panel = ""

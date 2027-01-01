@@ -2,7 +2,7 @@ class_name Front extends RefCounted
 ## What you see before you play: a slow film of the living ranch at sunrise, and the menu on top of it.
 const LONG := 11.0; const DIP := 1.1 # seconds a shot lasts, and how long it takes to fade
 const SHOTS := [ # camera from and to, what it looks at from and to (x, height above the ground, z), lens, hour
-	[Vector3(21, 1.5, 37), Vector3(25, 1.9, 32), Vector3(33, 3.4, -6), Vector3(35, 3.6, -6), 52.0, 6.75],
+	[Vector3(23, 1.6, 34.3), Vector3(27, 2.0, 29.5), Vector3(33, 3.4, -6), Vector3(35, 3.6, -6), 52.0, 6.75],
 	[Vector3(33, .95, 55), Vector3(36.5, 1.1, 53.5), Vector3(70, 1.7, 46), Vector3(70, 1.7, 44), 40.0, 6.65],
 	[Vector3(-7, 1.5, 15), Vector3(-10, 1.7, 11.5), Vector3(-35, 3.0, -14), Vector3(-36, 3.0, -14), 52.0, 6.9],
 	[Vector3(-82, 1.6, 20), Vector3(-85, 2.1, 23), Vector3(-108, 1.8, 84), Vector3(-109, 1.8, 84), 50.0, 6.8],
