@@ -19,6 +19,9 @@ func film(dt: float) -> void:
 	if n != shot: shot = n; S.hour = q[5]; main.ranch.lit = -9.0
 	var spot := func(v: Vector3) -> Vector3: return Vector3(v.x, main.height(v.x, v.z) + v.y, v.z)
 	var eye: Vector3 = spot.call(q[0]).lerp(spot.call(q[1]), k); var to: Vector3 = spot.call(q[2]).lerp(spot.call(q[3]), k); main.cam.global_position = eye; main.cam.look_at(to); main.cam.fov = q[4]; main.man.visible = false
+	var P: String = main.args.get("probe", "")
+	if "o" in P: var a := at * .035 + 2.2; var c := Vector3(24, 3.2, 6); main.cam.global_position = c + Vector3(sin(a) * 46, 7.5, cos(a) * 46); main.cam.look_at(c); main.cam.fov = 50
+	if "d" in P and S.hour != 10.0: S.hour = 10.0; main.ranch.lit = -9.0
 	if main.spinning: main.spinning.rotation.z += dt * 1.1
 func dark() -> float: # how far the picture is faded down just now
 	var t := fmod(at, LONG); return clampf(maxf(1.0 - t / DIP, 1.0 - (LONG - t) / DIP), 0, 1)
