@@ -28,4 +28,4 @@ for n, t in (('index.pck', 'application/octet-stream'), ('index.wasm', 'applicat
 h = os.path.join(O, 'index.html'); s = open(h).read(); assert '{/*PARTS*/}' in s; s = s.replace('{/*PARTS*/}', json.dumps(J)).replace('Needs a computer with a keyboard and mouse.', 'Needs a computer with a keyboard and mouse. The first visit downloads about %d MB.' % round(total / 1e6)); open(h, 'w').write(s)
 P
 [ -n "$TEST" ] && python3 -c "p='$O/index.html';s=open(p).read();open(p,'w').write(s.replace('/*TEST*/','{ const a = new URLSearchParams(location.search).get(\"args\"); if (a) setup.args = a.split(\" \"); setup.onExit = () => window.done_ = true; }'))" # the test build can visit set viewpoints: index.html?args=...
-cp pack/web*.png $O/; touch $O/.nojekyll; du -sh $O
+cp pack/web[0-9]*.png $O/; cp pack/web-loading.png $O/index.png; touch $O/.nojekyll; du -sh $O
