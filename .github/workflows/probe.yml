@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        p: [crowds, singles, atlas, hard, film]
+        p: [visitor]
         again: [1]
     runs-on: macos-15
     timeout-minutes: 40
@@ -64,7 +64,7 @@ jobs:
           path: site
       - env:
           PROBE: ${{ matrix.p }}
-          N: 6
+          N: 5
           HOLD: 74000
           DEBUG: 'pw:browser'
         run: |
@@ -76,3 +76,18 @@ jobs:
           name: probe-${{ matrix.p }}-${{ matrix.again }}
           path: out
           retention-days: 1
+  show:
+    needs: mac
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: probe-*
+          path: pictures
+      - run: |
+          cd pictures && git init -q -b web-pictures
+          git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A && git commit -qm "Browser pictures from ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" web-pictures

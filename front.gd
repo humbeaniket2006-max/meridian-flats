@@ -15,28 +15,19 @@ func _init(m: Node3D, h: Control) -> void: main = m; hud = h; badge = m.t("badge
 func film(dt: float) -> void:
 	at += dt; since += dt; var S: Dictionary = main.ranch.S
 	if kept.is_empty(): kept = {hour = S.hour, storm = S.storm}; S.storm = 0.0 # the film has its own morning; begin() gives the clock back
-	if main.web and not "film" in main.args.get("probe", ""): at = minf(at, LONG - DIP) # one calm view there: a low camera in long grass and changing light cost some browsers the graphics card
 	var n := int(at / LONG) % SHOTS.size(); var q: Array = SHOTS[n]; var k := fmod(at, LONG) / LONG
+	if main.web: n = 0; q = SHOTS[0]; k = minf(at / 60.0, 1.0); main.sun.shadow_enabled = false # one slow shot without shadows: changing light and shadows cost some browsers the graphics card
 	if n != shot: shot = n; S.hour = q[5]; main.ranch.lit = -9.0
 	if main.env.volumetric_fog_enabled: main.env.volumetric_fog_enabled = false; misty = true; main.ranch.lit = -9.0 # against a low sun the full mist turns trees and barn into flat bright shapes; it comes back with the game
 	var spot := func(v: Vector3) -> Vector3: return Vector3(v.x, main.height(v.x, v.z) + v.y, v.z)
 	var eye: Vector3 = spot.call(q[0]).lerp(spot.call(q[1]), k); var to: Vector3 = spot.call(q[2]).lerp(spot.call(q[3]), k); main.cam.global_position = eye; main.cam.look_at(to); main.cam.fov = q[4]; main.man.visible = false
-	if main.web and not "film" in main.args.get("probe", ""): var a := since * .035 + 2.2; var c := Vector3(24, 3.2, 6); main.cam.global_position = c + Vector3(sin(a) * 46, 7.5 + sin(since * .11) * 1.6, cos(a) * 46); main.cam.look_at(c); main.cam.fov = 50
-	var P: String = main.args.get("probe", "")
-	if not main.has_meta("thin"):
-		main.set_meta("thin", 1); var todo: Array = [main]
-		while not todo.is_empty():
-			var nd: Node = todo.pop_back(); todo.append_array(nd.get_children())
-			if "crowds" in P and nd is MultiMeshInstance3D: nd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if "singles" in P and nd is MeshInstance3D: nd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if "atlas" in P: RenderingServer.directional_shadow_atlas_set_size(1024, true)
-		if "hard" in P: RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_HARD)
-		if "film" in P: main.sun.shadow_enabled = false
 	if main.spinning: main.spinning.rotation.z += dt * 1.1
 func dark() -> float: # how far the picture is faded down just now
+	if main.web: return clampf(1.0 - at / DIP, 0, 1)
 	var t := fmod(at, LONG); return clampf(maxf(1.0 - t / DIP, 1.0 - (LONG - t) / DIP), 0, 1)
 func leave() -> void:
 	if kept.is_empty(): return
+	if main.web: main.sun.shadow_enabled = main.args.get("shadows", "1") != "0"
 	if misty: main.env.volumetric_fog_enabled = main.tier > 0; misty = false
 	main.ranch.S.hour = kept.hour; main.ranch.S.storm = kept.storm; main.ranch.lit = -9.0; kept = {}; shot = -1
 # ---- the menu
