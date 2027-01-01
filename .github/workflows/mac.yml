@@ -44,10 +44,17 @@ jobs:
         run: |
           ./export.sh macOS && unzip -tq build/MeridianFlats-Mac.zip
           echo "::notice title=Build::$(du -m build/MeridianFlats-Mac.zip | cut -f1) MB, $(grep -c 'shader_cache.*metal' build/export.txt) prepared shaders"
+      - name: Make the disk image
+        run: |
+          python3 -m venv ~/dmg && ~/dmg/bin/pip -q install dmgbuild && ditto -x -k build/MeridianFlats-Mac.zip build && ~/dmg/bin/dmgbuild -s pack/mac.py "Meridian Flats" build/MeridianFlats-Mac.dmg
+          echo "::notice title=Disk image::$(du -m build/MeridianFlats-Mac.dmg | cut -f1) MB"
+          hdiutil attach -quiet build/MeridianFlats-Mac.dmg && open "/Volumes/Meridian Flats" && sleep 8 && screencapture -x build/disk.png || true
+      - uses: actions/upload-artifact@v5
+        with: { name: pictures-disk, path: build/disk.png, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v5
         with:
           name: MeridianFlats-Mac
-          path: build/MeridianFlats-Mac.zip
+          path: build/MeridianFlats-Mac.dmg
           compression-level: 0
           retention-days: 7
   checks:
@@ -131,4 +138,4 @@ jobs:
       - uses: actions/download-artifact@v5
         with: { name: MeridianFlats-Mac }
       - env: { GH_TOKEN: "${{ github.token }}" }
-        run: ./.github/publish.sh MeridianFlats-Mac.zip
+        run: ./.github/publish.sh MeridianFlats-Mac.dmg

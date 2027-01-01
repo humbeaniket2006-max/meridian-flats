@@ -1,7 +1,7 @@
 extends Node3D
 ## Meridian Flats test scene. The land, buildings and models come from the web game; everything is placed from data/layout.json.
 var pocket := OS.has_feature("mobile"); var phone := pocket; var tier := 0; var M := {}; var meshes := {}; var hts: PackedFloat32Array; var maskimg: Image; var htex: ImageTexture; var L := {}
-var env: Environment; var sun: DirectionalLight3D; var cam: Camera3D; var hud: Control; var grass: Array = []; var truck: Vehicle; var tractor: Vehicle; var combine: Vehicle; var trailer: Vehicle; var fleet: Array = []; var veh: Vehicle; var farm: Farm; var ranch: Ranch; var bales: Array = []; var woods: Array = []; var stocktrailer: Vehicle; var view_ := 0; var cruise := 0.0; var lamps := false; var lampn: Array = []; var horse: Rig; var hero: CharacterBody3D; var man: Rig; var time := 0.0
+var env: Environment; var sun: DirectionalLight3D; var cam: Camera3D; var hud: Control; var front: Front; var grass: Array = []; var truck: Vehicle; var tractor: Vehicle; var combine: Vehicle; var trailer: Vehicle; var fleet: Array = []; var veh: Vehicle; var farm: Farm; var ranch: Ranch; var bales: Array = []; var woods: Array = []; var stocktrailer: Vehicle; var view_ := 0; var cruise := 0.0; var lamps := false; var lampn: Array = []; var horse: Rig; var hero: CharacterBody3D; var man: Rig; var time := 0.0
 var mode := "walk"; var yaw := PI * 0.5; var pitch := -0.12; var cyaw := yaw; var vel := Vector3.ZERO; var hyaw := 0.0; var hv := 0.0; var face := PI * 0.5; var snap := true; var stick := Vector2.ZERO; var run := false; var duck := false; var walker: Walker; var gas := 0.0; var wheel := 0.0; var idle := 9.0; var camd := 4.0
 const STALL := Vector3(2.1, 0, 46.2); const ROW := 513; var args := {}; var planks: Array = []; var ready_ := false
 func keep(k: String, v: Variant) -> void:
@@ -38,7 +38,7 @@ func _ready() -> void:
 	var tk := [Time.get_ticks_msec()]
 	for f: Callable in [mats, sky, land, build, plants, actors, crops, life, mirrors]: f.call(); tk.append(Time.get_ticks_msec())
 	if args.has("test"): print("load ms ", tk)
-	hud = load("res://hud.gd").new(); hud.main = self; hud.touching = OS.has_feature("mobile") or args.has("phone"); var cl := CanvasLayer.new(); cl.add_child(hud); add_child(cl); apply(); ready_ = true; ranch.lit = -9.0
+	hud = load("res://hud.gd").new(); hud.main = self; front = Front.new(self, hud); hud.touching = OS.has_feature("mobile") or args.has("phone"); var cl := CanvasLayer.new(); cl.add_child(hud); add_child(cl); apply(); ready_ = true; ranch.lit = -9.0
 	if Ranch.again: Ranch.again = false; ranch.style(Ranch.open_ > 0); begin()
 	elif (args.has("test") or args.has("shot")) and not "0" in args.get("shot", ""): ranch.started = true
 	if args.has("shot") or args.has("test"): add_child((load("res://test.gd") as GDScript).new())
@@ -428,7 +428,7 @@ func ride(dt: float, dir: Vector3) -> void:
 	man.position = Vector3(0, .56 + bob, 0); man.rotation.y = hyaw; man.tw = horse.ph; man.walk(hv, dt, "ride")
 func _process(dt: float) -> void:
 	if not ready_ or args.has("free"): return
-	if not ranch.started: title(); reflect(); return
+	if not ranch.started: title(dt); reflect(); return
 	seat(); view(dt); ground(); chevrons(); reflect(); lit(dt)
 const CABS := ["truck", "boxtruck"] # closed cabs: the driver is not drawn
 var shoulder := 0.0 # 1 while setting something down: closer, and to one side so his back is out of the way
@@ -453,10 +453,9 @@ func view(dt: float) -> void:
 	man.visible = ranch.started and not (mode == "drive" and veh.kind in CABS); foc.y += up
 	var side := Vector3(-cos(cyaw), 0, sin(cyaw)) * (lerpf(.35, .85, shoulder) if mode == "walk" else 0.0); var q := PhysicsRayQueryParameters3D.create(foc, foc - d * (dist + .3) + side, 1, keep_); var h := get_world_3d().direct_space_state.intersect_ray(q); var want := minf(dist, foc.distance_to(h.position) - .3) if h else dist; camd = want if snap or want < camd else lerpf(camd, want, dt * 4.0); snap = false
 	side *= clampf(camd / dist, .2, 1.0); var pos := foc - d * maxf(camd, .7) + side; pos.y = maxf(pos.y, height(pos.x, pos.z) + .3); cam.global_position = pos; cam.look_at(foc + side + d * 3.0); cam.fov = lerpf(cam.fov, 62.0 + wide, dt * 3.0); field_eye()
-func title() -> void: # slow pass over the yard behind the title
-	var a := time * .035 + 2.2; var c := Vector3(24, 3.2, 6); cam.global_position = c + Vector3(sin(a) * 46, 7.5 + sin(time * .11) * 1.6, cos(a) * 46); cam.global_position.y = maxf(cam.global_position.y, height(cam.global_position.x, cam.global_position.z) + 3); cam.look_at(c); cam.fov = 50; man.visible = false; field_eye(); ground()
+func title(dt: float) -> void: front.film(dt); field_eye(); ground()
 func begin() -> void:
-	ranch.started = true; hud.fade = 1.0; snap = true; ranch.snd("chime")
+	front.leave(); ranch.started = true; hud.fade = 1.0; snap = true; ranch.snd("chime")
 	if ranch.S.chapter == 0: face = PI * .85; cyaw = atan2(ranch.wade.position.x - hero.position.x, ranch.wade.position.z - hero.position.z)
 	if ranch.S.free: hud.say("Your ranch, your pace. %s" % ("The book lists the day" if hud.touching else "J opens the ranch book")); return
 	if ranch.S.chapter > 0: var c: int = ranch.S.chapter; ranch.queue = Ranch.STORY[c][1].duplicate(); ranch.next_line(); hud.banner = 4.0
