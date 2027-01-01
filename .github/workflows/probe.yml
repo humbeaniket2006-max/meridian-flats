@@ -50,8 +50,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        p: [orbit_dawn, orbit_day, picture]
-        again: [1, 2]
+        p: [base, tier0, noshadow, notwig, nowalk]
+        again: [1]
     runs-on: macos-15
     timeout-minutes: 40
     steps:
