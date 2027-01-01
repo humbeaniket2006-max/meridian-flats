@@ -25,6 +25,12 @@ if (first) {
 	say('notice', 'After a walk: ' + await fps(p, 6)); if (!slow) { await W(15000); say('notice', 'After 20 more seconds: ' + await fps(p, 8)); } await pic(p, '3-walk'); await p.keyboard.press('b', { delay: 300 }); await W(1500); await pic(p, '4-market'); await p.keyboard.press('b', { delay: 300 }); await W(1500);
 	if (!await p.evaluate(() => !!document.pointerLockElement)) say('warning', 'The mouse was not held after closing the market'); await p.evaluate(() => document.exitPointerLock()); await W(slow ? 6000 : 2000); await pic(p, '5-settings'); await click(486, 533); await W(slow ? 15000 : 4000);
 	p.lines.length = 0; await p.reload(); await until(p, /^first picture/, slow ? 400 : 180) || say('error', 'No picture after a reload'); await W(3000); await click(214, 466); await W(3000); await pic(p, '6-continued');
+	const torn = log.filter((s) => /CONTEXT_LOST/.test(s)).length; if (torn) say('warning', 'The browser lost the graphics card by itself, ' + torn + ' times');
+	if (!slow) { // the same on purpose: once the page reloads by itself, the second time it shows a button
+		const lose = () => p.evaluate(() => { document.getElementById('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); });
+		if (!torn) { p.lines.length = 0; await lose(); await until(p, /^first picture/, 180) ? say('notice', 'Opened again by itself after losing the graphics card') : say('error', 'Stayed black after losing the graphics card'); await W(3000); await pic(p, '7-recovered'); }
+		await lose(); await W(1500); await pic(p, '8-lost'); await p.locator('button').isVisible() || say('error', 'No button after losing the graphics card again');
+	}
 }
 await p.close();
 // 2. set viewpoints, drawn by the same browser
