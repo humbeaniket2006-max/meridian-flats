@@ -1,7 +1,7 @@
 class_name Front extends RefCounted
 ## What you see before you play: a slow film of the living ranch at sunrise, and the menu on top of it.
 const LONG := 11.0; const DIP := 1.1 # seconds a shot lasts, and how long it takes to fade
-var SHOTS := [ # camera from and to, what it looks at from and to (x, height above the ground, z), lens, hour
+const SHOTS := [ # camera from and to, what it looks at from and to (x, height above the ground, z), lens, hour
 	[Vector3(23, 1.6, 34.3), Vector3(27, 2.0, 29.5), Vector3(33, 3.4, -6), Vector3(35, 3.6, -6), 52.0, 6.75],
 	[Vector3(33, .95, 55), Vector3(36.5, 1.1, 53.5), Vector3(70, 1.7, 46), Vector3(70, 1.7, 44), 40.0, 6.65],
 	[Vector3(-7, 1.5, 15), Vector3(-10, 1.7, 11.5), Vector3(-35, 3.0, -14), Vector3(-36, 3.0, -14), 52.0, 6.9],
@@ -9,28 +9,29 @@ var SHOTS := [ # camera from and to, what it looks at from and to (x, height abo
 	[Vector3(58, 1.9, 246), Vector3(62, 2.4, 251), Vector3(62, 6.0, 330), Vector3(63, 6.2, 330), 54.0, 7.1],
 	[Vector3(-58, 30, 104), Vector3(-44, 26, 96), Vector3(14, 2, -6), Vector3(14, 2, -6), 46.0, 6.85]]
 const KEYS := [["W A S D", "Walk, ride and steer"], ["Shift", "Run"], ["Mouse", "Look around"], ["E", "Do what the button says, hold if it fills"], ["Space", "Jump, climb a fence"], ["Ctrl", "Crouch"], ["1 to 5", "Tools"], ["Hold Tab", "Pick a tool from the ring"], ["T", "Building book"], ["J", "Ranch book, what needs doing"], ["M", "Map"], ["B", "Market"], ["C", "Change the view"], ["F", "Torch, or lights when driving"], ["Esc", "Settings, save and quit"], ["F11", "Full screen or window"]]
-var main: Node3D; var hud: Control; var at := 0.0; var shot := -1; var kept := {}; var sel := 0; var items: Array = []; var ask := ""; var keys := false; var mouse := Vector2.ZERO; var since := 0.0; var badge: Texture2D
+var main: Node3D; var hud: Control; var at := 0.0; var shot := -1; var kept := {}; var sel := 0; var items: Array = []; var ask := ""; var keys := false; var mouse := Vector2.ZERO; var since := 0.0; var misty := false; var badge: Texture2D
 func _init(m: Node3D, h: Control) -> void: main = m; hud = h; badge = m.t("badge.png")
 # ---- the film
 func film(dt: float) -> void:
-	if not main.has_meta("thin"):
-		main.set_meta("thin", 1); var P: String = main.args.get("probe", "n")
-		if P == "no_barn": SHOTS.remove_at(0)
-		if P == "aerial_first_no_barn": SHOTS.remove_at(0); SHOTS.push_front(SHOTS.pop_back())
-		if P == "barn_other_side": SHOTS[0] = [Vector3(47, 1.6, 26), Vector3(44, 2.0, 22), Vector3(28, 3.4, -6), Vector3(27, 3.6, -6), 52.0, 6.75]
-		if P == "barn_last": SHOTS.push_back(SHOTS.pop_front())
-		if P == "barn_high": SHOTS[0][0].y = 8.0; SHOTS[0][1].y = 8.5
 	at += dt; since += dt; var S: Dictionary = main.ranch.S
 	if kept.is_empty(): kept = {hour = S.hour, storm = S.storm}; S.storm = 0.0 # the film has its own morning; begin() gives the clock back
 	var n := int(at / LONG) % SHOTS.size(); var q: Array = SHOTS[n]; var k := fmod(at, LONG) / LONG
 	if n != shot: shot = n; S.hour = q[5]; main.ranch.lit = -9.0
+	if main.env.volumetric_fog_enabled: main.env.volumetric_fog_enabled = false; misty = true; main.ranch.lit = -9.0 # against a low sun the full mist turns trees and barn into flat bright shapes; it comes back with the game
 	var spot := func(v: Vector3) -> Vector3: return Vector3(v.x, main.height(v.x, v.z) + v.y, v.z)
 	var eye: Vector3 = spot.call(q[0]).lerp(spot.call(q[1]), k); var to: Vector3 = spot.call(q[2]).lerp(spot.call(q[3]), k); main.cam.global_position = eye; main.cam.look_at(to); main.cam.fov = q[4]; main.man.visible = false
+	var P: String = main.args.get("probe", "")
+	if "orbit" in P:
+		var a := since * .035 + 2.2; var c := Vector3(24, 3.2, 6); main.cam.global_position = c + Vector3(sin(a) * 46, 7.5 + sin(since * .11) * 1.6, cos(a) * 46); main.cam.look_at(c); main.cam.fov = 50; var hh := 10.0 if "day" in P else 6.85
+		if S.hour != hh: S.hour = hh; main.ranch.lit = -9.0
+	if "picture" in P: main.get_tree().root.disable_3d = true
 	if main.spinning: main.spinning.rotation.z += dt * 1.1
 func dark() -> float: # how far the picture is faded down just now
 	var t := fmod(at, LONG); return clampf(maxf(1.0 - t / DIP, 1.0 - (LONG - t) / DIP), 0, 1)
 func leave() -> void:
 	if kept.is_empty(): return
+	main.get_tree().root.disable_3d = false
+	if misty: main.env.volumetric_fog_enabled = main.tier > 0; misty = false
 	main.ranch.S.hour = kept.hour; main.ranch.S.storm = kept.storm; main.ranch.lit = -9.0; kept = {}; shot = -1
 # ---- the menu
 func old() -> bool: return main.ranch.S.chapter > 0 or main.ranch.S.day > 1

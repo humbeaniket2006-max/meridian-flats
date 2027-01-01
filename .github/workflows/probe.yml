@@ -50,8 +50,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        p: [no_barn, aerial_first_no_barn, barn_other_side, barn_last, barn_high]
-        again: [1]
+        p: [orbit_dawn, orbit_day, picture]
+        again: [1, 2]
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -64,9 +64,15 @@ jobs:
           path: site
       - env:
           PROBE: ${{ matrix.p }}
-          N: 5
+          N: 6
           HOLD: 74000
           DEBUG: 'pw:browser'
         run: |
-          npm init -y > /dev/null && npm i --no-audit --no-fund playwright-core > /dev/null
+          mkdir -p out; npm init -y > /dev/null && npm i --no-audit --no-fund playwright-core > /dev/null
           node web/probe.mjs site 2> err.txt; grep -i 'gpu\|metal\|context\|angle' err.txt | grep -v 'mailbox\|launch\|user-data' | sed 's/^.*\[err\]//' | cut -c1-260 | sort | uniq -c | sort -rn | head -14 > top.txt; cat top.txt; echo "::notice title=Why::$(awk 'BEGIN{ORS="%0A"}1' top.txt)"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: probe-${{ matrix.p }}-${{ matrix.again }}
+          path: out
+          retention-days: 1
