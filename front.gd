@@ -29,8 +29,8 @@ func film(dt: float) -> void:
 	if "s" in P: main.sun.shadow_enabled = false
 	if "c" in P and since < .3: main.twigs(0.0)
 	if "p" in P:
-		for q: Array in main.M.close:
-			if q.size() > 1: q[1].visible = false
+		for z: Array in main.M.close:
+			if z.size() > 1: z[1].visible = false
 	if main.spinning: main.spinning.rotation.z += dt * 1.1
 func dark() -> float: # how far the picture is faded down just now
 	var t := fmod(at, LONG); return clampf(maxf(1.0 - t / DIP, 1.0 - (LONG - t) / DIP), 0, 1)
