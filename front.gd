@@ -9,21 +9,25 @@ const SHOTS := [ # camera from and to, what it looks at from and to (x, height a
 	[Vector3(58, 1.9, 246), Vector3(62, 2.4, 251), Vector3(62, 6.0, 330), Vector3(63, 6.2, 330), 54.0, 7.1],
 	[Vector3(-58, 30, 104), Vector3(-44, 26, 96), Vector3(14, 2, -6), Vector3(14, 2, -6), 46.0, 6.85]]
 const KEYS := [["W A S D", "Walk, ride and steer"], ["Shift", "Run"], ["Mouse", "Look around"], ["E", "Do what the button says, hold if it fills"], ["Space", "Jump, climb a fence"], ["Ctrl", "Crouch"], ["1 to 5", "Tools"], ["Hold Tab", "Pick a tool from the ring"], ["T", "Building book"], ["J", "Ranch book, what needs doing"], ["M", "Map"], ["B", "Market"], ["C", "Change the view"], ["F", "Torch, or lights when driving"], ["Esc", "Settings, save and quit"], ["F11", "Full screen or window"]]
-var main: Node3D; var hud: Control; var at := 0.0; var shot := -1; var kept := {}; var sel := 0; var items: Array = []; var ask := ""; var keys := false; var mouse := Vector2.ZERO; var since := 0.0; var badge: Texture2D
+var main: Node3D; var hud: Control; var at := 0.0; var shot := -1; var kept := {}; var sel := 0; var items: Array = []; var ask := ""; var keys := false; var mouse := Vector2.ZERO; var since := 0.0; var misty := false; var badge: Texture2D
 func _init(m: Node3D, h: Control) -> void: main = m; hud = h; badge = m.t("badge.png")
 # ---- the film
 func film(dt: float) -> void:
 	at += dt; since += dt; var S: Dictionary = main.ranch.S
 	if kept.is_empty(): kept = {hour = S.hour, storm = S.storm}; S.storm = 0.0 # the film has its own morning; begin() gives the clock back
+	if main.web: at = minf(at, LONG - DIP) # one calm view there: a low camera in long grass and changing light cost some browsers the graphics card
 	var n := int(at / LONG) % SHOTS.size(); var q: Array = SHOTS[n]; var k := fmod(at, LONG) / LONG
 	if n != shot: shot = n; S.hour = q[5]; main.ranch.lit = -9.0
+	if main.env.volumetric_fog_enabled: main.env.volumetric_fog_enabled = false; misty = true; main.ranch.lit = -9.0 # against a low sun the full mist turns trees and barn into flat bright shapes; it comes back with the game
 	var spot := func(v: Vector3) -> Vector3: return Vector3(v.x, main.height(v.x, v.z) + v.y, v.z)
 	var eye: Vector3 = spot.call(q[0]).lerp(spot.call(q[1]), k); var to: Vector3 = spot.call(q[2]).lerp(spot.call(q[3]), k); main.cam.global_position = eye; main.cam.look_at(to); main.cam.fov = q[4]; main.man.visible = false
+	if main.web: var a := since * .035 + 2.2; var c := Vector3(24, 3.2, 6); main.cam.global_position = c + Vector3(sin(a) * 46, 7.5 + sin(since * .11) * 1.6, cos(a) * 46); main.cam.look_at(c); main.cam.fov = 50
 	if main.spinning: main.spinning.rotation.z += dt * 1.1
 func dark() -> float: # how far the picture is faded down just now
 	var t := fmod(at, LONG); return clampf(maxf(1.0 - t / DIP, 1.0 - (LONG - t) / DIP), 0, 1)
 func leave() -> void:
 	if kept.is_empty(): return
+	if misty: main.env.volumetric_fog_enabled = main.tier > 0; misty = false
 	main.ranch.S.hour = kept.hour; main.ranch.S.storm = kept.storm; main.ranch.lit = -9.0; kept = {}; shot = -1
 # ---- the menu
 func old() -> bool: return main.ranch.S.chapter > 0 or main.ranch.S.day > 1
