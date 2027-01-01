@@ -45,12 +45,13 @@ jobs:
           compression-level: 0
           retention-days: 3
   mac:
-    name: Probe ${{ matrix.p }}
+    name: Probe ${{ matrix.p }} ${{ matrix.again }}
     needs: build
     strategy:
       fail-fast: false
       matrix:
-        p: [w, g, b, s, h]
+        p: [0_.4, 3_.6, 5_1.0]
+        again: [1, 2]
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -63,9 +64,9 @@ jobs:
           path: site
       - env:
           PROBE: ${{ matrix.p }}
-          N: 3
+          N: 4
           HOLD: 68000
           DEBUG: 'pw:browser'
         run: |
           npm init -y > /dev/null && npm i --no-audit --no-fund playwright-core > /dev/null
-          node web/probe.mjs site 2> err.txt; grep -i 'gpu\|metal\|context\|angle' err.txt | grep -v 'launch\|user-data' | sed 's/^.*\[err\]//' | cut -c1-260 | sort | uniq -c | sort -rn | head -14 > top.txt; cat top.txt; echo "::notice title=Why::$(awk 'BEGIN{ORS="%0A"}1' top.txt)"
+          node web/probe.mjs site 2> err.txt; grep -i 'gpu\|metal\|context\|angle' err.txt | grep -v 'mailbox\|launch\|user-data' | sed 's/^.*\[err\]//' | cut -c1-260 | sort | uniq -c | sort -rn | head -14 > top.txt; cat top.txt; echo "::notice title=Why::$(awk 'BEGIN{ORS="%0A"}1' top.txt)"
