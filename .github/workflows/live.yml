@@ -1,0 +1,55 @@
+name: Live page
+on:
+  push:
+    branches: [start-probe]
+permissions:
+  contents: read
+concurrency:
+  group: probe-live
+  cancel-in-progress: true
+jobs:
+  files:
+    name: Files online
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: web
+      - run: |
+          mkdir f && cd f && for n in $(awk '{print $2}' ../web/sums.txt); do curl -fsSL -o "$n" "https://meridian-flats.orgroot.workers.dev/$([ $n = index.html ] && echo || echo $n)?c=$RANDOM" || echo "missing $n"; done
+          r=$(sha256sum -c ../web/sums.txt 2>&1 | tr '\n' ';'); echo "::notice title=Files online::$r"
+  mac:
+    name: Live page on the M1
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: web
+      - env:
+          N: 3
+          LIVE: https://meridian-flats.orgroot.workers.dev/
+        run: |
+          npm init -y > /dev/null && npm i --no-audit --no-fund playwright-core > /dev/null
+          node web/probe.mjs web
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: probe-live
+          path: out
+          retention-days: 1
+  show:
+    needs: mac
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: probe-*
+          path: pictures
+      - run: |
+          cd pictures && git init -q -b web-pictures
+          git config user.name github-actions && git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A && git commit -qm "Live page pictures from ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" web-pictures
