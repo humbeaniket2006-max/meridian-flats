@@ -50,8 +50,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        p: [0_.4, 3_.6, 5_1.0]
-        again: [1, 2]
+        p: [no_barn, aerial_first_no_barn, barn_other_side, barn_last, barn_high]
+        again: [1]
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -64,8 +64,8 @@ jobs:
           path: site
       - env:
           PROBE: ${{ matrix.p }}
-          N: 4
-          HOLD: 68000
+          N: 5
+          HOLD: 74000
           DEBUG: 'pw:browser'
         run: |
           npm init -y > /dev/null && npm i --no-audit --no-fund playwright-core > /dev/null

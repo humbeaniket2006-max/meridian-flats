@@ -1,7 +1,7 @@
 class_name Front extends RefCounted
 ## What you see before you play: a slow film of the living ranch at sunrise, and the menu on top of it.
 const LONG := 11.0; const DIP := 1.1 # seconds a shot lasts, and how long it takes to fade
-const SHOTS := [ # camera from and to, what it looks at from and to (x, height above the ground, z), lens, hour
+var SHOTS := [ # camera from and to, what it looks at from and to (x, height above the ground, z), lens, hour
 	[Vector3(23, 1.6, 34.3), Vector3(27, 2.0, 29.5), Vector3(33, 3.4, -6), Vector3(35, 3.6, -6), 52.0, 6.75],
 	[Vector3(33, .95, 55), Vector3(36.5, 1.1, 53.5), Vector3(70, 1.7, 46), Vector3(70, 1.7, 44), 40.0, 6.65],
 	[Vector3(-7, 1.5, 15), Vector3(-10, 1.7, 11.5), Vector3(-35, 3.0, -14), Vector3(-36, 3.0, -14), 52.0, 6.9],
@@ -13,16 +13,19 @@ var main: Node3D; var hud: Control; var at := 0.0; var shot := -1; var kept := {
 func _init(m: Node3D, h: Control) -> void: main = m; hud = h; badge = m.t("badge.png")
 # ---- the film
 func film(dt: float) -> void:
+	if not main.has_meta("thin"):
+		main.set_meta("thin", 1); var P: String = main.args.get("probe", "n")
+		if P == "no_barn": SHOTS.remove_at(0)
+		if P == "aerial_first_no_barn": SHOTS.remove_at(0); SHOTS.push_front(SHOTS.pop_back())
+		if P == "barn_other_side": SHOTS[0] = [Vector3(47, 1.6, 26), Vector3(44, 2.0, 22), Vector3(28, 3.4, -6), Vector3(27, 3.6, -6), 52.0, 6.75]
+		if P == "barn_last": SHOTS.push_back(SHOTS.pop_front())
+		if P == "barn_high": SHOTS[0][0].y = 8.0; SHOTS[0][1].y = 8.5
 	at += dt; since += dt; var S: Dictionary = main.ranch.S
 	if kept.is_empty(): kept = {hour = S.hour, storm = S.storm}; S.storm = 0.0 # the film has its own morning; begin() gives the clock back
 	var n := int(at / LONG) % SHOTS.size(); var q: Array = SHOTS[n]; var k := fmod(at, LONG) / LONG
 	if n != shot: shot = n; S.hour = q[5]; main.ranch.lit = -9.0
 	var spot := func(v: Vector3) -> Vector3: return Vector3(v.x, main.height(v.x, v.z) + v.y, v.z)
 	var eye: Vector3 = spot.call(q[0]).lerp(spot.call(q[1]), k); var to: Vector3 = spot.call(q[2]).lerp(spot.call(q[3]), k); main.cam.global_position = eye; main.cam.look_at(to); main.cam.fov = q[4]; main.man.visible = false
-	var P: String = main.args.get("probe", "n"); main.cam.global_position.y += float(P.get_slice("_", 0)); var part := float(P.get_slice("_", 1))
-	if part < 1.0 and not main.has_meta("thin"):
-		main.set_meta("thin", 1)
-		for g: Array in main.grass: g[0].visible_instance_count = int(g[0].visible_instance_count * part)
 	if main.spinning: main.spinning.rotation.z += dt * 1.1
 func dark() -> float: # how far the picture is faded down just now
 	var t := fmod(at, LONG); return clampf(maxf(1.0 - t / DIP, 1.0 - (LONG - t) / DIP), 0, 1)
