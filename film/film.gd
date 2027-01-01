@@ -1,7 +1,7 @@
 extends "res://test.gd"
 ## Films the launch video: every clip becomes a list of pictures in <out>/<clip>/. Run by .github/workflows/film.yml on a Mac.
 ## godot --path . --fixed-fps 30 --disable-vsync --audio-driver Dummy -- shot=film film=$PWD/film/film.gd out=/tmp/film [only=dawn,herd] [every=15] [size=480x270]
-const LIST := ["dawn", "walk", "air", "herd", "wheat", "feed", "milk", "pour", "hens", "piglets", "goats", "fell", "saw", "build", "harvest", "harvest2", "till", "sun", "drive", "store", "cafe", "garden", "quad", "gallop", "stalk", "lamps", "storm", "sunset", "over", "end"]
+const LIST := ["dawn", "walk", "air", "herd", "wheat", "feed", "milk", "pour", "hens", "piglets", "goats", "fell", "saw", "build", "harvest", "harvest2", "till", "sun", "drive", "store", "board", "cafe", "garden", "quad", "gallop", "stalk", "lamps", "storm", "sunset", "over", "end"]
 var K: Ranch
 var S: Dictionary
 var W: Wood
@@ -246,7 +246,7 @@ func c_goats() -> void:
 	K.add_stock("sheep")
 	await step(100)
 	var g: Vector3 = K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "sheep")[0].r.position
-	await film("goats", 2.0, dolly(g + Vector3(-2.6, .95, 2.3), g + Vector3(-1.9, .9, 2.7), g + Vector3(.5, .5, 0), g + Vector3(.2, .5, 0), 44, 2.0))
+	await film("goats", 2.0, dolly(g + Vector3(-4.6, 1.3, 3.8), g + Vector3(-3.7, 1.2, 4.3), g + Vector3(.8, .6, 0), g + Vector3(.5, .6, 0), 46, 2.0))
 
 # ---- wood
 func c_fell() -> void:
@@ -268,7 +268,7 @@ func c_fell() -> void:
 		await step(4)
 		tries += 1
 	m.hud.who.clear()
-	await step(34)
+	await step(18)
 	var o: Vector3 = w.x.origin
 	var d := Vector3(sin(.6), 0, cos(.6))
 	var r := Vector3(d.z, 0, -d.x)
@@ -307,7 +307,7 @@ func c_build() -> void: # board by board
 				W.dress(q)
 			q.air.visible = false
 	var n: Node3D = s.node
-	await film("build", 2.6, dolly(n.to_global(Vector3(6.6, 1.7, -6.2)), n.to_global(Vector3(5.4, 2.0, -7.0)), n.to_global(Vector3(1.4, 1.5, 0)), n.to_global(Vector3(1.4, 1.8, 0)), 54, 2.6), each)
+	await film("build", 2.6, dolly(n.to_global(Vector3(-4.6, 1.7, 7.0)), n.to_global(Vector3(-3.2, 2.1, 7.4)), n.to_global(Vector3(1.4, 1.5, 0)), n.to_global(Vector3(1.4, 1.8, 0)), 54, 2.6), each)
 
 # ---- field
 func c_harvest() -> void:
@@ -411,6 +411,16 @@ func c_cafe() -> void:
 	await step(30)
 	var y: float = m.height(200.3, -116.1)
 	await film("cafe", 1.8, dolly(Vector3(200.7, y + 1.95, -115.9), Vector3(199.6, y + 1.85, -116.7), Vector3(195.4, y + 1.15, -121), Vector3(195.0, y + 1.15, -121), 68, 1.8))
+
+func c_board() -> void: # the specials of the day, on the board outside the cafe
+	await away(186, -100)
+	await hour(10.0)
+	S.special = [["goatmilk", 1.6, 3], ["veg", 1.4, 4]]
+	K.write_board()
+	await step(20)
+	var b: Vector3 = K.board.global_position
+	var z: Vector3 = K.board.global_basis.z
+	await film("board", 1.8, dolly(b + z * 2.3 + Vector3(.5, .35, 0), b + z * 1.9 + Vector3(.25, .3, 0), b + Vector3(0, .1, 0), b + Vector3(0, .05, 0), 46, 1.8))
 
 func c_garden() -> void:
 	await away()
