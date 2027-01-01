@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        p: [n, o, d, od]
+        p: [w, h, b, g, s, c, p, t]
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -63,7 +63,9 @@ jobs:
           path: site
       - env:
           PROBE: ${{ matrix.p }}
-          N: 7
+          N: 4
+          HOLD: 72000
+          DEBUG: 'pw:browser'
         run: |
           npm init -y > /dev/null && npm i --no-audit --no-fund playwright-core > /dev/null
-          node web/probe.mjs site
+          node web/probe.mjs site 2> err.txt; grep -i 'gpu\|metal\|context\|angle' err.txt | grep -v 'launch\|user-data' | sed 's/^.*\[err\]//' | cut -c1-260 | sort | uniq -c | sort -rn | head -14 > top.txt; cat top.txt; echo "::notice title=Why::$(awk 'BEGIN{ORS="%0A"}1' top.txt)"

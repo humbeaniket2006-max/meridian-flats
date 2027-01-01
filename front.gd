@@ -20,8 +20,14 @@ func film(dt: float) -> void:
 	var spot := func(v: Vector3) -> Vector3: return Vector3(v.x, main.height(v.x, v.z) + v.y, v.z)
 	var eye: Vector3 = spot.call(q[0]).lerp(spot.call(q[1]), k); var to: Vector3 = spot.call(q[2]).lerp(spot.call(q[3]), k); main.cam.global_position = eye; main.cam.look_at(to); main.cam.fov = q[4]; main.man.visible = false
 	var P: String = main.args.get("probe", "")
-	if "o" in P: var a := at * .035 + 2.2; var c := Vector3(24, 3.2, 6); main.cam.global_position = c + Vector3(sin(a) * 46, 7.5, cos(a) * 46); main.cam.look_at(c); main.cam.fov = 50
-	if "d" in P and S.hour != 10.0: S.hour = 10.0; main.ranch.lit = -9.0
+	if "w" in P and since < 4.0: at = 0.0
+	if "o" in P or "w" in P and since < 4.0: var a := since * .035 + 2.2; var c := Vector3(24, 3.2, 6); main.cam.global_position = c + Vector3(sin(a) * 46, 7.5, cos(a) * 46); main.cam.look_at(c); main.cam.fov = 50
+	if "h" in P: main.cam.global_position.y += 7.0
+	if "b" in P and since < .5: at = 5.0 * LONG
+	if "g" in P: for g: Array in main.grass: g[0].visible_instance_count = 0
+	if "s" in P: main.sun.shadow_enabled = false
+	if "c" in P and since < .3: main.twigs(0.0)
+	if "p" in P: for q: Array in main.M.close: if q.size() > 1: q[1].visible = false
 	if main.spinning: main.spinning.rotation.z += dt * 1.1
 func dark() -> float: # how far the picture is faded down just now
 	var t := fmod(at, LONG); return clampf(maxf(1.0 - t / DIP, 1.0 - (LONG - t) / DIP), 0, 1)
