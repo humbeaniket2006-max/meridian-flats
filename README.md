@@ -19,7 +19,7 @@ The Bluestem Café is a place you can walk into, open or lit up at night. Window
 
 ![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
 
-New in 0.9.5: a new ranch begins with a short lesson from Wade: feed, water, hay, the pickup, the market and the ranch book. After it nothing tells you what to do. Animals without food or water fall ill after about a day and die after two to three. The browser page lists the system requirements, is as sharp as your screen, and has a lighter picture for Intel graphics.
+New in 0.9.5: a new ranch begins with a short lesson from Wade: feed, water, hay, the pickup, the market and the ranch book. After it nothing tells you what to do. Animals without food or water fall ill after a day or two and die after two to four. The browser page lists the system requirements, is as sharp as your screen, and has a lighter picture for Intel graphics.
 
 New in 0.9.4: a proper installer for Windows and a disk image for Mac, and the installed game opens full screen (F11 switches). A new icon, and a new start: the ranch at sunrise behind a full menu. The rancher has a whole jacket: a clean hem, closed sleeves and his own hands.
 

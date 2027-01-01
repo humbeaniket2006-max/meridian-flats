@@ -578,7 +578,7 @@ func draw_muck() -> void:
 func hp(q: Dictionary) -> float: return q.get("hp", 1.0)
 func well(q: Dictionary) -> bool: return hp(q) >= .4
 func ail(q: Dictionary, why: String, foul: bool, hr: float) -> void:
-	if not q.has("grit"): q.grit = randf_range(.8, 1.3) # some hold out longer than others
+	if not q.has("grit"): q.grit = randf_range(.9, 1.4) # some hold out longer than others
 	var was := hp(q); var low := .0 if why != "" and not tutor.on() else minf(was, .2); q.hp = clampf(was + hr * (-1.0 / 60 / q.grit if why != "" else (-1.0 / 160 if foul else 1.0 / 36)), low, 1.0); var n: String = needs(q).get("name", "An animal")
 	if was >= .4 and q.hp < .4: say("%s is poorly%s" % [n, "" if why == "" else ". No " + why])
 	elif was >= .15 and q.hp < .15: say("%s is dying. No %s" % [n, why])
