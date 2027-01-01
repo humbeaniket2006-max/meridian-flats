@@ -51,9 +51,12 @@ jobs:
         run: |
           command -v ffmpeg >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg > /dev/null 2>&1
           unzip -q build/MeridianFlats-Mac.zip -d app; mkdir -p clips
-          perl -e 'alarm shift; exec @ARGV' 3300 "app/Meridian Flats.app/Contents/MacOS/Meridian Flats" --resolution 1280x720 --fixed-fps 30 --disable-vsync --audio-driver Dummy -- shot=film tier=${TIER:-2} film=$PWD/film/film.gd out=/tmp/film $(cat film/args.txt 2>/dev/null) > clips/log.txt 2>&1 || echo "ended with $?"
-          grep -v "^frame" clips/log.txt | tail -60
-          for d in /tmp/film/*/; do n=$(basename $d); ffmpeg -y -loglevel error -framerate 30 -i $d%04d.jpg -c:v libx264 -crf 18 -preset veryfast -g 15 -pix_fmt yuv420p clips/$n.mp4; done; ls -la clips
+          for shape in tall:1080x1920 wide:1920x1080; do
+            o=${shape%%:*}; [ -f film/shapes.txt ] && ! grep -q $o film/shapes.txt && continue; mkdir -p clips/$o
+            perl -e 'alarm shift; exec @ARGV' 2400 "app/Meridian Flats.app/Contents/MacOS/Meridian Flats" --resolution 1280x720 --fixed-fps 30 --disable-vsync --audio-driver Dummy -- shot=film tier=${TIER:-2} film=$PWD/film/film.gd out=/tmp/$o size=${shape#*:} $(cat film/args.txt 2>/dev/null) > clips/$o/log.txt 2>&1 || echo "ended with $?"
+            grep -v "^frame" clips/$o/log.txt | tail -50
+            for d in /tmp/$o/*/; do n=$(basename $d); ffmpeg -y -loglevel error -framerate 30 -i $d%04d.jpg -c:v libx264 -crf 18 -preset veryfast -g 15 -pix_fmt yuv420p clips/$o/$n.mp4; done; rm -rf /tmp/$o; ls -la clips/$o
+          done
       - name: Hand the clips over
         if: always()
         run: | # the branch film-clips holds one commit, replaced each time, like mac-pictures

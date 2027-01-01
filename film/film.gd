@@ -55,6 +55,10 @@ func _ready() -> void:
 func _process(_dt: float) -> void:
 	if eye.is_valid(): eye.call(t)
 
+func look(p: Vector3, a: Vector3, fov := 58.0) -> void: # a tall picture (for phones) gets a wider lens, so the sides are not simply cut off
+	var z := get_window().content_scale_size
+	super(p, a, fov if z.x > z.y else rad_to_deg(2 * atan(1.7 * tan(deg_to_rad(fov) / 2))))
+
 func calm() -> void: # nobody talks and nothing happens by itself
 	K.line.clear()
 	K.queue.clear()
