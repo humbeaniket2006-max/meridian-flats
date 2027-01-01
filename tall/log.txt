@@ -1,0 +1,19 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward+ - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+film script OK
+film herd 12.498 s
+film feed 6.249 s
+film milk 5.634 s
+film hens 4.644 s
+film goats 4.0 s
+film fell 7.765 s
+film harvest 7.654 s
+film drive 10.773 s
+film quad 4.367 s
+film gallop 7.909 s
+film stalk 5.729 s
+film lamps 10.069 s
+film sunset 6.48 s
+film over 9.48 s
+film done
