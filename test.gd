@@ -11,7 +11,7 @@ func _ready() -> void:
 		if m.args.get("test", "") == "load": await back()
 		if m.args.get("test", "") == "new": # title screen: new game twice wipes and restarts, then start works
 			if second: ok("New game starts clean", m.ranch.started and m.ranch.S.chapter == 0 and m.ranch.S.money == 6500.0 and m.ranch.cows.size() == 12, "chapter %d" % m.ranch.S.chapter)
-			else: second = true; m.ranch.started = false; m.ranch.S.chapter = 5; m.ranch.S.money = 1.0; await step(3); m.hud.layout(); ok("Title offers both", m.hud.B.has("begin") and m.hud.B.has("fresh")); m.hud.tap("begin"); ok("Continue starts the ranch", m.ranch.started and m.ranch.line.size() == 2); m.ranch.started = false; m.hud.tap("fresh"); ok("New game asks twice", m.hud.sure); m.hud.tap("fresh"); if is_inside_tree(): await get_tree().create_timer(9).timeout
+			else: second = true; m.ranch.started = false; m.ranch.S.chapter = 5; m.ranch.S.money = 1.0; await step(3); m.hud.layout(); ok("Title offers both", m.hud.B.has("begin") and m.hud.B.has("fresh")); m.hud.tap("begin"); ok("Continue starts the ranch", m.ranch.started and m.ranch.line.size() == 2); m.ranch.started = false; m.hud.tap("fresh"); m.hud.layout(); ok("New game asks first, with keeping the ranch as the first choice", m.front.ask == "fresh" and m.front.items[0][0] == "back" and m.hud.B.has("fresh")); m.hud.tap("fresh"); if is_inside_tree(): await get_tree().create_timer(9).timeout
 		if m.args.get("test", "") == "save": await keep_()
 		if m.args.get("test", "") == "open": await open_()
 		if m.args.get("test", "") == "wood": await wood_()
@@ -90,8 +90,15 @@ func shots() -> void:
 	if "Z" in w: await tour()
 	if "Q" in w: await cost()
 	if "0" in w:
-		m.time = 9.0; m.title()
-		m.hud.layout(); m.hud.refresh(); await snap("title"); m.ranch.started = true
+		m.args.erase("free"); m.hud.set_process(false); m.hud.touching = false; var F: Front = m.front; var S0: Dictionary = m.ranch.S; F.since = 9.0; var pick0: String = m.args.get("film", "")
+		for i in Front.SHOTS.size():
+			if pick0 != "" and not str(i) in pick0.split(","): continue
+			F.at = (i + .5) * Front.LONG; m.hud.layout(); m.hud.refresh(); await roll(int(m.args.get("roll", "24"))); F.at = (i + .5) * Front.LONG; await snap("title%d" % i)
+			if m.args.has("still"): m.hud.visible = false; await roll(4); await snap("still%d" % i); m.hud.visible = true
+		if pick0 == "":
+			S0.day = 5; S0.money = 8240.0; S0.free = 1; m.hud.layout(); m.hud.refresh(); await snap("title_old"); m.hud.tap("fresh"); m.hud.layout(); m.hud.refresh(); await snap("title_ask"); F.tap("back"); F.tap("controls"); m.hud.layout(); m.hud.refresh(); await snap("title_keys"); F.tap("back"); m.hud.panel = "set"; m.hud.layout(); m.hud.refresh(); await snap("title_set"); m.hud.panel = ""
+			S0.day = 1; S0.money = 6500.0
+		F.leave(); m.ranch.started = true; m.hud.set_process(true)
 	var K: Ranch = m.ranch; var S: Dictionary = K.S; if w.is_valid_int(): m.args.erase("free")
 	if "1" in w: await go(K.wade.position, 1.9); K.chapter(1); m.hud.banner = 0; m.cyaw = 1.3; await play("radio")
 	if "2" in w: S.grain = 860; K.W.hand("eggs", 14); K.W.pile("milk", 2, Ranch.COOL); S.inv.cheese = 1; m.hud.open("market"); m.hud.tab = "Sell"; await play("market"); m.hud.tab = "Livestock"; await play("market2"); m.hud.tab = "Ranch"; await play("market3"); m.hud.panel = ""
@@ -342,7 +349,7 @@ func cost() -> void: # how much of a frame each part takes; only ratios mean any
 	await hide.call("shadows", func() -> void: m.sun.shadow_enabled = false, func() -> void: m.sun.shadow_enabled = true); await hide.call("glow", func() -> void: m.env.glow_enabled = false, func() -> void: m.env.glow_enabled = true); await hide.call("colour grade", func() -> void: m.env.adjustment_enabled = false, func() -> void: m.env.adjustment_enabled = true); await hide.call("trees near", func() -> void: get_tree().call_group("near", "hide"), func() -> void: get_tree().call_group("near", "show"))
 
 func open_() -> void: # open ranch: nothing is ordered, the day still has a rhythm, and a job is there only when asked for
-	var K: Ranch = m.ranch; var S: Dictionary = K.S; m.hud.touching = false; RenderingServer.render_loop_enabled = false; await step(60); K.started = false; m.hud.layout(); ok("New player picks open ranch or story", m.hud.B.has("begin") and m.hud.B.has("story")); m.hud.tap("begin"); await step(30)
+	var K: Ranch = m.ranch; var S: Dictionary = K.S; m.hud.touching = false; RenderingServer.render_loop_enabled = false; await step(60); K.started = false; m.hud.layout(); ok("New player picks open ranch or story", m.hud.B.has("begin") and m.hud.B.has("story")); var h0: float = S.hour; var F: Front = m.front; F.film(.1); ok("The start film has its own morning", absf(S.hour - 6.75) < .01 and S.storm == 0.0); var eye: Vector3 = m.cam.global_position; F.film(3.0); ok("Its camera moves and stays above the ground", m.cam.global_position.distance_to(eye) > .5 and m.cam.global_position.y > m.height(m.cam.global_position.x, m.cam.global_position.z) + .5); F.sel = 0; F.key(KEY_DOWN); ok("Arrow keys walk through the menu", F.items[F.sel][0] == "story"); F.key(KEY_UP); F.tap("controls"); m.hud.layout(); ok("Controls open and close", m.hud.B.has("back") and not m.hud.B.has("begin")); F.key(KEY_ESCAPE); m.hud.layout(); m.hud.tap("set"); m.hud.layout(); ok("Settings open from the start, without save and quit", m.hud.panel == "set" and m.hud.B.has("tier0") and not m.hud.B.has("quit")); F.key(KEY_ESCAPE); m.hud.layout(); m.hud.tap("begin"); ok("Starting gives the clock back", absf(S.hour - h0) < .01); await step(30)
 	ok("Open ranch starts without orders", S.free == 1 and m.goal().text == "" and m.goal().dist < 1 and K.line.is_empty() and K.queue.is_empty() and m.hud.banner <= 0)
 	for i in 3: K.add_stock("hen")
 	var talkd := 0; var shown := 0; var milk0 := 0; var eggs0 := 0.0; var got := {}

@@ -28,7 +28,7 @@ if (first) {
 }
 await p.close();
 // 2. set viewpoints, drawn by the same browser
-for (const [name, args] of [['V', `shot=V tier=${E.TIER || 1}` + (E.VIEWS ? ' only=' + E.VIEWS : '')], ...(slow ? [] : [['ZJ', 'shot=ZJ tier=1'], ['C', 'shot=C tier=1'], ['Low', 'shot=V tier=0 only=yard,barn,herd,house,woods,meadow']])]) {
+for (const [name, args] of [['V', `shot=V tier=${E.TIER || 1}` + (E.VIEWS ? ' only=' + E.VIEWS : '')], ...(slow ? [] : [['Start', 'shot=0 tier=1'], ['ZJ', 'shot=ZJ tier=1'], ['C', 'shot=C tier=1'], ['Low', 'shot=V tier=0 only=yard,barn,herd,house,woods,meadow']])]) {
 	p = await open('--fixed-fps 60 -- ' + args); let still = 0, n = 0, seen = 0;
 	while (still < (slow ? 300 : 90)) { await W(1000); const c = p.lines.filter((s) => /^shot /.test(s)).length; if (c === seen) still++; else { seen = c; still = 0; } if (await Promise.race([p.evaluate(() => window.done_).catch(() => false), W(500)])) break; }
 	const pics = await p.evaluate(() => window.pics || {}); fs.mkdirSync(path.join(out, name), { recursive: true }); for (const k in pics) { fs.writeFileSync(path.join(out, name, k + '.jpg'), Buffer.from(pics[k], 'base64')); n++; }

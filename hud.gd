@@ -2,7 +2,7 @@ extends Control
 ## Screen layout: round map, task and money, tool tiles, steering wheel or joystick, forward and reverse lever, speed dial.
 ## Every control is a rectangle checked against each finger, so two thumbs always work together.
 var main: Node3D; var touching := OS.has_feature("mobile"); var B := {}; var who := {}; var pos := {}; var origin := Vector2.ZERO; var msg := ""; var msgt := 0.0; var frames: Array[float] = []; var stat := ""; var statt := 0.0; var VS := Vector2(1280, 720); var f6: Font = load("res://fonts/b6.woff2"); var f7: Font = load("res://fonts/b7.woff2")
-var mini: ColorRect; var over: Control; var big := false; var arrows := false; var wheel := 0.0; var wheel0 := 0.0; var lever := 0.0; var panel := ""; var tab := "Sell"; var qty := {}; var list: Array = []; var scroll := 0.0; var moved := 0.0; var pend := ""; var fade := 0.0; var banner := 0.0; var gain := 0.0; var gaint := 0.0; var sure := false; var sureof := ""; var rows: Array = []; var sens := 1.0; var full := false; var pt := 1.5; var thumbs := {}; var bigmap: Texture2D
+var mini: ColorRect; var over: Control; var big := false; var arrows := false; var wheel := 0.0; var wheel0 := 0.0; var lever := 0.0; var panel := ""; var tab := "Sell"; var qty := {}; var list: Array = []; var scroll := 0.0; var moved := 0.0; var pend := ""; var fade := 0.0; var banner := 0.0; var gain := 0.0; var gaint := 0.0; var rows: Array = []; var sens := 1.0; var full := false; var pt := 1.5; var thumbs := {}; var bigmap: Texture2D
 const INK := Color(.96, .96, .94); const DIM := Color(.74, .78, .79); const SLATE := Color(.135, .165, .19, .84); const EDGE := Color(.62, .68, .72, .38); const GOLD := Color(.98, .78, .33); const GREEN := Color(.45, .85, .36); const RED := Color(.83, .27, .18); const ORANGE := Color(.97, .63, .20)
 func _ready() -> void:
 	set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; bigmap = main.t("map.jpg"); mini = ColorRect.new(); mini.mouse_filter = MOUSE_FILTER_IGNORE; mini.material = main.sh("minimap", {map = bigmap, crop = main.farm.tex}); add_child(mini); over = Control.new(); over.mouse_filter = MOUSE_FILTER_IGNORE; add_child(over); over.draw.connect(marks); var cf := ConfigFile.new(); if cf.load("user://set.cfg") == OK: arrows = cf.get_value("g", "arrows", false); sens = cf.get_value("g", "sens", 1.0); full = cf.get_value("g", "full", OS.has_feature("template") and (OS.has_feature("windows") or OS.has_feature("macos")) and not main.args.has("shot") and not main.args.has("test"))
@@ -28,8 +28,8 @@ func trade(n: String) -> void:
 func layout() -> void:
 	var s := VS; B.clear(); mini.visible = panel == "" and not main.ranch.aim; mini.position = Vector2(20, 16); mini.size = Vector2(176, 176); over.size = s
 	if not main.ranch.started:
-		var old: bool = main.ranch.S.chapter > 0 or main.ranch.S.day > 1; mini.visible = false; B["begin"] = Rect2(64, s.y - 290, 300, 72); B["story"] = Rect2(64, s.y - 130 if old else s.y - 202, 300, 60); if old: B["fresh"] = Rect2(64, s.y - 202, 300, 60)
-		return
+		mini.visible = false
+		if panel != "set": main.front.layout(B, s); return
 	if trading(): layout_cards(); return
 	if panel == "map":
 		B["close"] = Rect2(s.x - 84, 24, 60, 56); var i := 0
@@ -51,7 +51,9 @@ func layout() -> void:
 		if not touching:
 			var o := Vector2(s.x / 2 - 260, s.y / 2 - 40); for i in 6: B["tier%d" % i] = Rect2(o.x + i * 87, o.y - 74, 81, 50)
 			for i in 2: B["rend%d" % i] = Rect2(o.x + i * 264, o.y + 22, 252, 50); B["win%d" % i] = Rect2(o.x + i * 264, o.y + 118, 252, 50); B["sens%d" % i] = Rect2(o.x + 330 + i * 98, o.y + 190, 86, 46)
-			B["close"] = Rect2(s.x / 2 + 236, s.y / 2 - 232, 54, 50); B["quit"] = Rect2(o.x, o.y + 190, 212, 46); B["speed"] = Rect2(o.x, o.y + 250, 516, 46); return
+			B["close"] = Rect2(s.x / 2 + 236, s.y / 2 - 232, 54, 50); B["quit"] = Rect2(o.x, o.y + 190, 212, 46); B["speed"] = Rect2(o.x, o.y + 250, 516, 46)
+			if not main.ranch.started: B.erase("quit"); B.erase("speed")
+			return
 		B["steer0"] = Rect2(s.x / 2 - 260, s.y / 2 + 46, 252, 56); B["steer1"] = Rect2(s.x / 2 + 4, s.y / 2 + 46, 252, 56); return
 	B["mini"] = Rect2(20, 16, 176, 176); var top := ["book", "market", "map", "swap", "camera", "set"]
 	for i in 6: B[top[i]] = Rect2(s.x - 24 - (6 - i) * 72, 18, 68, 64)
@@ -81,6 +83,7 @@ func at(p: Vector2) -> String:
 	if panel != "" or not main.ranch.started: return "none"
 	return "stick" if touching and p.x < VS.x * .42 and p.y > 200 and main.mode != "drive" and not "stick" in who.values() else "look"
 func tap(n: String) -> void:
+	if not main.ranch.started and main.front.tap(n): return
 	if n.begins_with("tab:"): tab = n.substr(4); scroll = 0.0; return
 	if n.begins_with("row:"): trade(n); return
 	if n.begins_with("plan:"): var w: Wood = main.ranch.W; w.tool = 2; w.pick = n.substr(5); main.ranch.rifle = false; panel = ""; say("%s. Aim with the mouse, Q turns it" % Wood.PIECE[w.pick].name); return
@@ -113,12 +116,11 @@ func tap(n: String) -> void:
 		"market": open("market")
 		"radio": main.ranch.next_line()
 		"begin":
-			if not B.has("fresh"): main.ranch.style(true)
+			if not main.front.old(): main.ranch.style(true)
 			main.begin()
 		"fresh", "story":
-			if not B.has("fresh"): main.ranch.style(false); main.begin()
-			elif sure and sureof == n: Ranch.again = true; Ranch.open_ = 1.0 if n == "fresh" else 0.0; main.ranch.erase()
-			else: sure = true; sureof = n
+			if not main.front.old(): main.ranch.style(n == "fresh"); main.begin()
+			else: Ranch.again = true; Ranch.open_ = 1.0 if n == "fresh" else 0.0; main.ranch.erase()
 		"rifle", "fire", "aim", "turn", "cancel", "shout": main.tool(n)
 		"map", "mini": panel = "map"
 		"set": panel = "set"
@@ -159,15 +161,17 @@ func handle(e: InputEvent) -> void:
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and main.ranch.W.tool in [2, 4] and panel == "": main.ranch.W.next(-1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: scroll += 60.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else -60.0
 		elif e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and main.ranch.rifle: tap("aim")
+	elif e is InputEventMouseMotion and not main.ranch.started: main.front.point(e.position)
 	elif e is InputEventMouseMotion and ring: ringv = (ringv + e.relative).limit_length(110)
 	elif e is InputEventMouseMotion and not touching:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or (e.button_mask and panel == ""): look(e.relative * .55 * sens)
+	elif e is InputEventKey and e.pressed and not main.ranch.started and e.keycode != KEY_F11: main.front.key(e.keycode)
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_E: tap("exit" if B.has("exit") and not B.has("act") else "act")
 			KEY_J: panel = "" if panel == "book" else "book"
 			KEY_B: panel = "" if trading() else "market"
-			KEY_ENTER, KEY_KP_ENTER: tap("radio" if main.ranch.started else "begin")
+			KEY_ENTER, KEY_KP_ENTER: tap("radio")
 			KEY_G: main.ranch.draw_rifle()
 			KEY_Q:
 				if main.ranch.W.tool == 2 or main.ranch.W.placing: main.ranch.W.turn += 1
@@ -254,7 +258,10 @@ func _draw() -> void:
 	if B.is_empty(): return
 	draw_all(who.values()); if fade > 0: draw_rect(Rect2(Vector2.ZERO, VS), Color(0, 0, 0, minf(1, fade)))
 func draw_all(h: Array) -> void:
-	if not main.ranch.started: draw_title(); return
+	if not main.ranch.started:
+		main.front.draw()
+		if panel == "set": draw_set()
+		return
 	if panel == "map": draw_map(); return
 	if trading(): draw_cards(); return
 	if main.ranch.aim: draw_scope(h); return
@@ -332,16 +339,6 @@ func draw_banner() -> void:
 func draw_scope(h: Array) -> void: # sight picture
 	var c := VS / 2; var R := VS.y * .45; draw_arc(c, R + 900, 0, TAU, 128, Color(.01, .012, .015), 1800); draw_arc(c, R, 0, TAU, 128, Color(.1, .1, .1), 6, true); for d: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]: draw_line(c + d * 8, c + d * R, Color(0, 0, 0, .8), 1.6); draw_line(c + d * R * .5, c + d * R, Color(0, 0, 0, .9), 5)
 	draw_circle(c, 2.2, RED, true, -1, true); draw_foot(h); txt("%d shells" % main.ranch.S.inv.ammo, Vector2(VS.x - 150, VS.y - 160), 20, INK, f7, 1)
-func draw_title() -> void:
-	draw_rect(Rect2(0, 0, VS.x, VS.y), Color(.03, .05, .06, .30)); draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(VS.x * .6, 0), Vector2(VS.x * .6, VS.y), Vector2(0, VS.y)]), PackedColorArray([Color(.03, .05, .06, .7), Color(.03, .05, .06, 0), Color(.03, .05, .06, 0), Color(.03, .05, .06, .7)]))
-	txt("Meridian Flats", Vector2(62, VS.y * .30), 84, INK, f7, -1); txt("250 acres, twelve head and a bank note", Vector2(66, VS.y * .30 + 66), 26, Color(INK, .86), null, -1); var S: Dictionary = main.ranch.S; var old := B.has("fresh")
-	plate(B.begin, true); txt("Continue" if old else "Open ranch", B.begin.get_center(), 30, INK, f7); plate(B.story)
-	if old: plate(B.fresh)
-	for n: String in ["fresh", "story"]:
-		if not B.has(n): continue
-		var yes := sure and sureof == n; txt("Again to erase and restart" if yes else ({"fresh": "New open ranch", "story": "New story"}[n] if old else "Story"), B[n].get_center(), 21 if yes else 24)
-	if old: txt(("Day %d, open ranch, $%s" % [S.day, commas(int(S.money))]) if S.free else "Day %d, chapter %d: %s, $%s" % [S.day, S.chapter + 1, Ranch.STORY[S.chapter][0], commas(int(S.money))], Vector2(384, B.begin.get_center().y), 22, INK, null, -1)
-	else: txt("No orders. Run the place your way", Vector2(384, B.begin.get_center().y), 21, Color(INK, .85), null, -1); txt("Seventeen chapters with Wade", Vector2(384, B.story.get_center().y), 21, Color(INK, .85), null, -1)
 func picture(n: String, r: Rect2) -> void:
 	if not thumbs.has(n): thumbs[n] = load("res://tex/t-%s.png" % n) if ResourceLoader.exists("res://tex/t-%s.png" % n) else null
 	if thumbs[n]: draw_texture_rect(thumbs[n], r, false)
@@ -395,7 +392,8 @@ func draw_set_pc() -> void:
 	for i in 2:
 		if not main.web: plate(B["rend%d" % i], main.lite == (i == 0)); txt(["Fast (Intel)", "Full (M1 and up)"][i], B["rend%d" % i].get_center(), 21)
 		plate(B["win%d" % i], full == (i == 1)); txt(["Window", "Fullscreen"][i], B["win%d" % i].get_center(), 21); plate(B["sens%d" % i]); txt(["-", "+"][i], B["sens%d" % i].get_center(), 28, INK, f7)
-	txt("Display", Vector2(c.x, c.y + 98), 18, DIM, null, -1); plate(B.quit); txt("Save" if main.web else "Save and quit", B.quit.get_center(), 21); txt("Mouse %d%%" % roundi(sens * 100), Vector2(c.x + 318, c.y + 213), 17, DIM, null, 1)
+	txt("Display", Vector2(c.x, c.y + 98), 18, DIM, null, -1); txt("Mouse %d%%" % roundi(sens * 100), Vector2(c.x + 318, c.y + 213), 17, DIM, null, 1)
+	if B.has("quit"): plate(B.quit); txt("Save" if main.web else "Save and quit", B.quit.get_center(), 21)
 	if B.has("speed"): plate(B.speed); txt("Run the speed test, under a minute", B.speed.get_center(), 21)
 func draw_set() -> void:
 	if not touching: draw_set_pc(); return
