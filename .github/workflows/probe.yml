@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        p: [base, tier0, noshadow, notwig, nowalk]
+        p: [crowds, singles, atlas, hard, film]
         again: [1]
     runs-on: macos-15
     timeout-minutes: 40
