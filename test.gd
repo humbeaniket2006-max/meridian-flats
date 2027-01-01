@@ -28,6 +28,8 @@ func _ready() -> void:
 		if m.args.get("test", "") == "garden": await garden_()
 		if m.args.get("test", "") == "special": await special_()
 		if m.args.get("test", "") == "learn": await learn_()
+		if m.args.get("test", "") == "gait": await gait_()
+		if m.args.get("test", "") == "hold": await hold_()
 		if m.args.get("test", "") == "prof": await prof()
 	if is_inside_tree(): get_tree().quit()
 func step(n: int) -> void: # undrawn while playing: the software renderer is slow; needs --fixed-fps
@@ -48,6 +50,24 @@ func shots() -> void:
 	var w: String = m.args.shot; var y = 0.0; await step(30)
 	if "V" in w: await views()
 	if "N" in w: await samples()
+	if "h" in w: # what he carries, from the side and the front
+		var K: Ranch = m.ranch; K.started = true; K.S.hour = 10.0; m.args.erase("free"); m.hud.visible = false
+		for k: String in (m.args.get("what", "bale,log,planks,feed,milk,eggs,crate,bucket,veg,fuel") as String).split(","):
+			await go(Vector3(10, 0, 52), 0.0); var bd_: RigidBody3D = m.bales[0] if k == "bale" else K.W.item(k, Transform3D(Basis(), Vector3(10.9, m.height(10.9, 52) + .3, 52))); K.W.untie(bd_); if k == "bale": bd_.global_position = Vector3(10.9, m.height(10.9, 52) + .25, 52)
+			await step(30); K.lift(bd_)
+			for z: Array in ([["a", 9], ["b", 9], ["c", 9]] if m.args.has("lift") else []): await step(z[1]); await peek("hold_%s_%s" % [k, z[0]], 1.35)
+			await step(50); await peek("hold_%s_side" % k, 1.57); await peek("hold_%s_front" % k, .55); K.drop(); await step(10)
+			if k != "bale": K.W.gone(bd_)
+	if "g" in w:
+		for q: Array in [["walk", 1.5], ["fast", 2.6], ["run", 6.0]]:
+			await strip_(q[0], func(vp: Node) -> Callable:
+				var r := Rig.new(load("res://models/hand.glb"), m.M.hand1); vp.add_child(r); r.soft = 20.0; var z := [-3.0]
+				r.ground = func(_p: Vector3) -> float: return 0.0
+				for i in 80: z[0] += q[1] / 60.0; r.position.z = z[0]; r.walk(q[1], 1.0 / 60.0)
+				return func(_f: int) -> Vector3:
+					var n := roundi(Rig.new_cycle(q[1]) * 60.0 / 8.0)
+					for i in n: z[0] += q[1] / 60.0; r.position.z = z[0]; r.walk(q[1], 1.0 / 60.0)
+					return Vector3(0, 0, z[0]), 8)
 	if "O" in w: await crops_()
 	if "M" in w: await move_shots()
 	if "Y" in w: await milk_shots(); return
@@ -348,6 +368,54 @@ func cost() -> void: # how much of a frame each part takes; only ratios mean any
 	var gs: Array = m.get_children().filter(func(q: Node) -> bool: return q is MeshInstance3D and q.material_override in ([m.M.ground] + m.M.close.map(func(z: Array) -> Material: return z[0]))); var om := gs.map(func(q: MeshInstance3D) -> Material: return q.material_override)
 	await hide.call("ground shading", func() -> void: for q: MeshInstance3D in gs: q.material_override = plain, func() -> void: for i in gs.size(): gs[i].material_override = om[i])
 	await hide.call("shadows", func() -> void: m.sun.shadow_enabled = false, func() -> void: m.sun.shadow_enabled = true); await hide.call("glow", func() -> void: m.env.glow_enabled = false, func() -> void: m.env.glow_enabled = true); await hide.call("colour grade", func() -> void: m.env.adjustment_enabled = false, func() -> void: m.env.adjustment_enabled = true); await hide.call("trees near", func() -> void: get_tree().call_group("near", "hide"), func() -> void: get_tree().call_group("near", "show"))
+
+func peek(n: String, a: float) -> void: # a close look at the man without moving anything
+	var c: Vector3 = m.hero.global_position; var y: float = m.face + a; m.args["free"] = "1"; look(c + Vector3(sin(y) * 2.9, 1.5, cos(y) * 2.9), c + Vector3(0, .92, 0), 42.0); await snap(n); m.args.erase("free")
+func strip_(name_: String, make: Callable, frames: int, w := 260, h := 420, dist := 4.2, high := 1.0, ang := PI / 2) -> void: # a row of pictures from one side, for looking at movement
+	var vp := SubViewport.new(); vp.size = Vector2i(w, h); vp.own_world_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp); var cm := Camera3D.new(); cm.fov = 30; vp.add_child(cm); var l := DirectionalLight3D.new(); l.light_energy = 1.5; l.shadow_enabled = true; vp.add_child(l); l.look_at_from_position(Vector3(2.5, 4, 2.5), Vector3.ZERO); var en := WorldEnvironment.new(); en.environment = Environment.new(); en.environment.background_mode = Environment.BG_COLOR; en.environment.background_color = Color(.62, .66, .70); en.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; en.environment.ambient_light_color = Color(.8, .85, .95); en.environment.ambient_light_energy = .8; vp.add_child(en)
+	var fl := MeshInstance3D.new(); fl.mesh = PlaneMesh.new(); fl.mesh.size = Vector2(30, 30); var fm := StandardMaterial3D.new(); fm.albedo_color = Color(.42, .44, .40); fl.material_override = fm; vp.add_child(fl); for i in 41: var bar := MeshInstance3D.new(); bar.mesh = BoxMesh.new(); bar.mesh.size = Vector3(2.0, .004, .02); bar.position = Vector3(0, 0, i * .5 - 5.0); vp.add_child(bar)
+	var sheet := Image.create(w * frames, h, false, Image.FORMAT_RGB8); var go_: Callable = make.call(vp)
+	for f in frames:
+		var at: Vector3 = go_.call(f); cm.look_at_from_position(at + Vector3(sin(ang) * dist, high + .25, cos(ang) * dist), at + Vector3(0, high * .86, 0)); await roll(2); var im := vp.get_texture().get_image(); im.convert(Image.FORMAT_RGB8); sheet.blit_rect(im, Rect2i(0, 0, w, h), Vector2i(w * f, 0))
+	sheet.save_jpg("/tmp/s/strip_%s.jpg" % name_, .92); print("shot strip ", name_); vp.queue_free()
+func gait_() -> void: # a boot that is down does not slide, at any pace, on slopes, in turns, starting and stopping
+	var r := Rig.new(load("res://models/hand.glb"), m.M.hand1); m.add_child(r); r.soft = 20.0; var dt := 1.0 / 60.0; var hill := [0.0]; var say_ := []
+	r.ground = func(p: Vector3) -> float: return p.x * hill[0]
+	for q: Array in [["walk", 1.5, 0.0, 0.0], ["fast walk", 2.6, 0.0, 0.0], ["jog", 4.0, 0.0, 0.0], ["run", 6.2, 0.0, 0.0], ["walk in a circle", 1.5, .9, 0.0], ["run in a curve", 5.5, .8, 0.0], ["walk up a slope", 1.4, 0.0, .22], ["walk down a slope", 1.4, 0.0, -.22]]:
+		hill[0] = q[3]; var p := Vector3(0, 0, 0); var yaw := PI / 2; var last := [Vector3.INF, Vector3.INF]; var slip := 0.0; var deep := 0.0; var n := 0; var down := 0; r.legs[0].at = Vector3.INF; r.legs[1].at = Vector3.INF; var bob := [9.0, -9.0]
+		for i in 300:
+			var v: float = q[1] * clampf(i / 20.0, 0, 1); yaw += q[2] * dt; p += Vector3(sin(yaw), 0, cos(yaw)) * v * dt; p.y = p.x * hill[0]; r.global_position = p; r.rotation.y = yaw; r.walk(v, dt)
+			if i < 60: continue
+			var b: float = r.sk.get_bone_pose_position(r.b.body).y; bob = [minf(bob[0], b), maxf(bob[1], b)]
+			for k in 2:
+				var s := r.sole(k); if r.legs[k].up: last[k] = Vector3.INF; continue
+				n += 1; deep = maxf(deep, absf(s.y - s.x * hill[0])); var anchor: Vector3 = r.legs[k].at; var off := Vector2(s.x - anchor.x, s.z - anchor.z).length()
+				if last[k] is Vector3 and last[k] != Vector3.INF and r.legs[k].tip * (last[k] as Vector3).y >= 0: pass
+				var tipd: bool = r.legs[k].tip > 0; if last[k] == Vector3.INF or tipd != bool(r.legs[k].get("was", tipd)): last[k] = s
+				r.legs[k].was = tipd; slip = maxf(slip, Vector2(s.x - last[k].x, s.z - last[k].z).length())
+		say_.append("%s: slides %.1f cm, %.1f cm off the ground, hips move %.1f cm" % [q[0], slip * 100, deep * 100, (bob[1] - bob[0]) * 100]); ok("Boots hold, " + q[0], slip < .02 and deep < .03, say_[-1])
+	hill[0] = 0.0; var still := 0.0
+	for i in 90: r.walk(0.0, dt)
+	var a0 := r.sole(0); for i in 60: r.walk(0.0, dt); still = maxf(still, r.sole(0).distance_to(a0))
+	ok("Standing is still", still < .006 and not r.legs[0].up and not r.legs[1].up, "%.1f mm" % (still * 1000)); r.queue_free()
+
+func hold_() -> void: # palms stay on what he carries: standing, walking, turning, and with a wall in the way
+	var K: Ranch = m.ranch; var H: CharacterBody3D = m.hero; K.started = true; K.style(true); K.S.tut = -1; K.line.clear(); K.queue.clear(); m.hud.touching = false; m.hud.set_process(false); await step(30); var wall: StaticBody3D = m.fixed(m.box(Vector3(6, 3, .3)), Transform3D(Basis(), Vector3(10, m.height(10, 60) + 1.2, 60)))
+	for k: String in ["bale", "log", "planks", "feed", "milk", "goatmilk", "eggs", "crate", "bucket", "veg", "fuel"]:
+		var b: RigidBody3D = m.bales[0] if k == "bale" else K.W.item(k, Transform3D(Basis(), Vector3(10.9, m.height(10.9, 48) + .3, 48))); await go(Vector3(10, 0, 48), 0.0); m.stick = Vector2.ZERO; b.global_position = H.global_position + Vector3(.9, .2, 0); b.linear_velocity = Vector3.ZERO; K.lift(b); await step(60)
+		var worst := [0.0, 0.0]; var look_ := func() -> void:
+			var now_: Array = K.W.grips(b, 0.0).hands; for i in 2: if now_[i]: worst[0] = maxf(worst[0], m.man.palm(i).distance_to(now_[i][0]))
+			worst[1] = maxf(worst[1], b.global_position.distance_to(K.W.held_at(b).origin))
+		look_.call(); var stand_: float = worst[0]; var first := 0.0; var far_ := 0.0; worst.fill(0.0)
+		for i in 240:
+			m.stick = Vector2(0, -1); m.cyaw = 0.0 if i < 90 else (i - 90) * .025; await get_tree().physics_frame; look_.call(); if i == 16: first = worst[0]; far_ = worst[1]; worst.fill(0.0)
+		var walk_: float = worst[0]; var sway: float = maxf(worst[1], far_); worst.fill(0.0)
+		H.global_position = Vector3(10, m.height(10, 58.2) + .1, 58.0); m.face = 0.0; m.stick = Vector2.ZERO; m.cyaw = 0.0; for i in 40: await get_tree().physics_frame
+		for i in 90: m.stick = Vector2(0, -1); await get_tree().physics_frame; look_.call()
+		ok("Holds " + k, stand_ < .02 and walk_ < .03 and first < .16 and sway < .30 and worst[1] < .75 and K.held == b and b.global_position.is_finite(), "palms off %.1f cm standing, %.1f in the first turn, %.1f walking; sways %.0f cm; %.0f cm behind at the wall" % [stand_ * 100, first * 100, walk_ * 100, sway * 100, worst[1] * 100])
+		m.stick = Vector2.ZERO; K.drop(); await step(40); var g := b.global_position; ok("Lets go of " + k, K.held == null and b.gravity_scale == 1.0 and b.collision_layer == 1 and g.y > m.height(g.x, g.z) - .1 and g.y < m.height(g.x, g.z) + 1.0)
+		if k != "bale": K.W.gone(b)
+	wall.queue_free()
 
 func learn_() -> void: # the lesson from the first key to the last, then a ranch that is left alone
 	var K: Ranch = m.ranch; var S: Dictionary = K.S; var T: Tutor = K.tutor; m.hud.touching = false; RenderingServer.render_loop_enabled = false; await step(60); K.started = false; m.hud.layout(); m.hud.tap("begin"); await step(10)

@@ -344,7 +344,7 @@ func steps(ph: float, per: int, n: String, db: float) -> void: # one sound each 
 	beat = b; au[n].pitch_scale = randf_range(.88, 1.12); au[n].volume_db = db; au[n].play()
 func hear(dt: float) -> void:
 	if mode == "ride" and hv > .3: steps(horse.ph + .8, 4 if hv < 7.0 else 3, "hoof", -13.0 + hv * .5)
-	elif mode == "walk" and hero.velocity.length() > .6: steps(man.ph + 1.0, 2, "boot", -20.0 + hero.velocity.length())
+	elif mode == "walk" and hero.velocity.length() > .6: steps(man.ph, 2, "boot", -20.0 + hero.velocity.length())
 	var e: AudioStreamPlayer = au.engine; var on: bool = mode == "drive" and not veh.dry(); var low: float = {"truck": 1.0, "tractor": .74, "combine": .66, "atv": 1.35, "boxtruck": .82}[veh.kind]; e.pitch_scale = lerpf(e.pitch_scale, low * (.60 + veh.rpm * .78 + absf(gas) * .10 + (.25 if farm.thresh and veh == combine else 0.0)), dt * 5.0); e.volume_db = lerpf(e.volume_db, (-12.0 + absf(veh.throttle) * 5.0) if on else -70.0, dt * (6.0 if on else 3.0))
 	au.grain.volume_db = lerpf(au.grain.volume_db, -9.0 if farm.pouring or farm.tipping else (-16.0 if farm.cutting > .3 else -70.0), dt * 6.0)
 func puff(p: Node3D, o: Vector3, k := 1.0) -> GPUParticles3D:
