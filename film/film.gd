@@ -57,7 +57,7 @@ func _process(_dt: float) -> void:
 
 func look(p: Vector3, a: Vector3, fov := 58.0) -> void: # a tall picture (for phones) gets a wider lens, so the sides are not simply cut off
 	var z := get_window().content_scale_size
-	super(p, a, fov if z.x > z.y else rad_to_deg(2 * atan(1.7 * tan(deg_to_rad(fov) / 2))))
+	super(p, a, fov if z.x > z.y else rad_to_deg(2 * atan(1.28 * tan(deg_to_rad(fov) / 2))))
 
 func calm() -> void: # nobody talks and nothing happens by itself
 	K.line.clear()
@@ -153,7 +153,7 @@ func c_herd() -> void:
 	for q: Dictionary in K.cows:
 		if q.r.position.distance_to(c) < best.position.distance_to(c): best = q.r
 	var o := best.position
-	await film("herd", 3.0, dolly(o + Vector3(-3.6, 1.25, 2.5), o + Vector3(-2.7, 1.2, 3.1), o + Vector3(.8, .85, 0), o + Vector3(.4, .9, 0), 46, 3.0))
+	await film("herd", 3.0, dolly(o + Vector3(-3.0, 1.35, 2.3), o + Vector3(-2.2, 1.3, 2.8), o + Vector3(.1, .95, 0), o + Vector3(0, .95, 0), 46, 3.0))
 
 func c_wheat() -> void:
 	await away()
@@ -179,18 +179,18 @@ func facecam(n: Node3D, sec: float) -> Callable: # walks backwards in front of h
 		var u := x / sec
 		look(o + f * lerpf(3.4, 3.0, u) + r * lerpf(2.4, 1.8, u) + Vector3(0, 1.3, 0), o + Vector3(0, 1.05, 0) + r * -.3, 46)
 
-func c_milk() -> void:
+func c_milk() -> void: # as the player sees it, on bare ground so that grass does not hide the pail
 	await hour(9.0)
 	S.day = 5
 	var c: Dictionary = K.cows[0]
 	c.milk = 1.2
+	c.r.position = K.at3(12, 12)
+	c.r.rotation.y = .5
 	c.go = c.r.position
 	await stand(c.r.position, c.r.rotation.y + 1.57, 1.5)
 	m.hud.who["t"] = "act"
 	await step(40)
-	var X: Transform3D = c.r.global_transform
-	var u := X * Vector3(0, .45, -.42)
-	await film("milk", 2.4, dolly(X * Vector3(1.9, .75, .35), X * Vector3(1.55, .62, .1), u, u, 44, 2.4))
+	await film("milk", 2.4, Callable())
 
 func c_pour() -> void:
 	await hour(9.0)
@@ -212,7 +212,15 @@ func c_hens() -> void:
 	for i in 5: K.add_stock("hen")
 	K.add_stock("rooster")
 	await step(200)
-	await film("hens", 2.2, dolly(pt(91.4, .6, 18.8), pt(90.2, .55, 18.2), pt(86.8, .4, 14.2), pt(86.4, .45, 14.0), 48, 2.2))
+	var l := K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "hen" or q.kind == "rooster")
+	var b: Vector3 = l[0].r.position
+	var most := 0
+	for q: Dictionary in l:
+		var n := l.filter(func(w: Dictionary) -> bool: return w.r.position.distance_to(q.r.position) < 2.5).size()
+		if n > most:
+			most = n
+			b = q.r.position
+	await film("hens", 2.2, dolly(b + Vector3(2.3, .7, 1.9), b + Vector3(1.8, .6, 2.1), b + Vector3(-.2, .25, 0), b + Vector3(-.3, .25, 0), 46, 2.2))
 
 func herdlet(kinds: Array, x: float, z: float, y: float) -> Array:
 	var l := []
@@ -250,7 +258,7 @@ func c_goats() -> void:
 	K.add_stock("sheep")
 	await step(100)
 	var g: Vector3 = K.stock.filter(func(q: Dictionary) -> bool: return q.kind == "sheep")[0].r.position
-	await film("goats", 2.0, dolly(g + Vector3(-4.6, 1.3, 3.8), g + Vector3(-3.7, 1.2, 4.3), g + Vector3(.8, .6, 0), g + Vector3(.5, .6, 0), 46, 2.0))
+	await film("goats", 2.0, dolly(g + Vector3(-2.9, 1.0, 2.5), g + Vector3(-2.3, .95, 2.8), g + Vector3(0, .55, 0), g + Vector3(0, .55, 0), 46, 2.0))
 
 # ---- wood
 func c_fell() -> void:
@@ -462,7 +470,7 @@ func c_gallop() -> void:
 	await film("gallop", 3.6, func(x: float) -> void:
 		var h: Vector3 = m.horse.get_global_transform_interpolated().origin
 		var u := x / 3.6
-		look(h + Vector3(lerpf(4.6, 5.2, u), lerpf(1.7, 1.35, u), lerpf(4.8, -.8, u)), h + Vector3(0, 1.35, lerpf(-2.0, -.4, u)), 48), Callable(), 14)
+		look(h + Vector3(lerpf(3.9, 4.3, u), lerpf(1.7, 1.35, u), lerpf(3.9, -.5, u)), h + Vector3(0, 1.35, lerpf(-2.0, -.4, u)), 48), Callable(), 14)
 	m.stick = Vector2.ZERO
 	await step(150)
 	m.dismount()
@@ -481,7 +489,7 @@ func c_stalk() -> void:
 		var h := r.get_global_transform_interpolated().origin
 		var f := Vector3(sin(r.rotation.y), 0, cos(r.rotation.y))
 		var s := Vector3(-f.z, 0, f.x)
-		look(h + f * lerpf(1.9, 2.2, x / 2.4) + s * 1.3 + Vector3(0, .85, 0), h - f * 1.0 + Vector3(0, .5, 0), 44), Callable(), 14)
+		look(h + f * lerpf(2.5, 2.8, x / 2.4) + s * 1.5 + Vector3(0, .85, 0), h + Vector3(0, .5, 0), 44), Callable(), 14)
 	for c: Dictionary in K.coyotes: c.r.queue_free()
 	K.coyotes.clear()
 
@@ -498,7 +506,7 @@ func c_lamps() -> void: # headlamps, the horn, and they run
 	await step(50)
 	m.gas = .9
 	var done := [false]
-	await film("lamps", 4.0, dolly(pt(150, 1.3, 94.5), pt(151.5, 1.3, 94), pt(126, .9, 91), pt(133, .9, 91.2), 38, 4.0), func(x: float) -> void:
+	await film("lamps", 4.0, dolly(pt(149, 1.5, 93.5), pt(150.5, 1.5, 93), pt(128, .9, 91), pt(134, .9, 91.2), 30, 4.0), func(x: float) -> void:
 		m.lit(1.0 / 30)
 		if x > 2.3 and not done[0]:
 			done[0] = true
@@ -526,7 +534,7 @@ func c_storm() -> void:
 func c_sunset() -> void:
 	await hour(19.0)
 	await stand(Vector3(10, 0, 53), -1.75)
-	await film("sunset", 3.6, dolly(pt(17.5, 1.5, 55.2), pt(15.5, 1.7, 54.6), pt(-90, 5, 32), pt(-90, 7, 32), 50, 3.2), Callable(), 16)
+	await film("sunset", 3.6, dolly(pt(14.2, 1.5, 54.4), pt(13.4, 1.6, 54.2), pt(-90, 5, 32), pt(-90, 6, 32), 50, 3.2), Callable(), 16)
 
 func c_over() -> void:
 	await away(-60, 200)

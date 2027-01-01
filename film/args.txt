@@ -1,0 +1,1 @@
+only=gallop,herd,feed,milk,hens,goats,drive,quad,stalk,lamps,sunset,over,harvest,fell
