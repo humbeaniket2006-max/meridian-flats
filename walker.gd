@@ -7,9 +7,11 @@ var ups := 0.0 # how far the drawn body still lags behind after a step up
 var dip := 0.0 # knees giving way after a landing
 var ask := 9.0; var off := 0.0 # seconds since jump was pressed, and since the ground was left
 var over := {}; var lean := 0.0; var fall := 0.0; var pace := 0.0
-func _init(main: Node3D) -> void: m = main; hero = m.hero; cap = (hero.get_child(0) as CollisionShape3D).shape
+func _init(main: Node3D) -> void: m = main; m.man.ground = under; hero = m.hero; cap = (hero.get_child(0) as CollisionShape3D).shape
 func still() -> void: over = {}; ask = 9.0; ups = 0.0; dip = 0.0; fall = 0.0; hero.velocity = Vector3.ZERO
 func ray(a: Vector3, b: Vector3) -> Dictionary: return m.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1, [hero.get_rid()]))
+func under(p: Vector3) -> float: # ground below a boot; kept within a step of where he stands, so that a ledge does not pull a leg down
+	var y: float = hero.global_position.y; var h := ray(Vector3(p.x, y + .45, p.z), Vector3(p.x, y - .45, p.z)); return h.position.y if h else y
 func stand(l: float) -> void: # the capsule shrinks from the top
 	low = l; var h := lerpf(TALL, SHORT, l); if absf(cap.height - h) > .001: cap.height = h; (hero.get_child(0) as Node3D).position.y = h * .5
 func go(dt: float, dir: Vector3) -> void:
@@ -76,7 +78,8 @@ func show(dt: float) -> void: # hand the state over to the drawn body
 	r.rotation.y = m.face; r.position = Vector3(0, ups, 0); r.soft = 20.0; r.low = low; r.dip = sin(clampf(dip, 0, 1) * PI * .5); r.lean = lean; r.air = lerpf(r.air, 1.0 if off > .10 and over.is_empty() else 0.0, 1.0 - exp(-dt * 14.0))
 	var d := wrapf(m.cyaw - m.face, -PI, PI); r.gaze = r.gaze.lerp(Vector2(clampf(d, -.95, .95) * (1.0 - smoothstep(1.7, 2.4, absf(d))), clampf(-m.pitch * .55, -.3, .35)), 1.0 - exp(-dt * 6.0))
 	if over.size(): r.tw = over.t; r.walk(pace, dt, "vault"); return
-	r.tw = K.hold if K.W.tool in [1, 3] else r.tw
+	r.tw = K.hold if K.W.tool in [1, 3] else r.tw; if not K.held: r.hold = {}
+	r.bow = K.W.stoop()
 	r.walk(minf(pace, 7.0), dt, "carry" if K.held else ("rifle" if K.rifle else ("kneel" if K.pail.visible else (("chop" if K.W.tool in [1, 3] else "work") if K.hold > 0 else ("basket" if K.basket.visible else "")))))
 func eye() -> float: # head height over the ground for the first-person view, with a light step in it
 	var a := clampf(pace / 6.0, 0, 1) * (1.0 - low) * (1.0 if hero.is_on_floor() else 0.0); return 1.68 - .56 * low + ups - dip * .10 - absf(sin(m.man.ph)) * a * .045

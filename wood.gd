@@ -20,7 +20,7 @@ var spot := {}; var ghost: MeshInstance3D; var outline: Node3D; var pressed_for 
 
 func _init(r: Ranch) -> void: R = r; main = r.main
 func _ready() -> void:
-	main.M.timber = main.hard({map = "wood", size = 1 / 1.6, rough = .84, dirt = .08, moss = 0.0, fibre = .5, chip = 0.0}); main.M.endgrain = main.std(Color(.66, .47, .28), .9)
+	main.M.timber = main.hard({map = "wood", size = 1 / 1.6, rough = .84, dirt = .08, moss = 0.0, fibre = .5, chip = 0.0}); main.M.endgrain = main.std(Color(.92, .90, .88), .9); main.M.endgrain.albedo_texture = main.t("rings.jpg")
 	aqua = clear(Color(.30, .78, .74, .34)); red = clear(Color(.95, .16, .10, .42)); ghost = MeshInstance3D.new(); ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ghost.visible = false; add_child(ghost)
 	bench(); chips = main.puff(self, Vector3.ZERO); chips.emitting = false
 	head = Node3D.new(); part(head, boxes([[Vector3(.035, .72, .035), Vector3(0, .30, 0)]]), main.M.timber); part(head, boxes([[Vector3(.03, .11, .20), Vector3(0, .62, .07)]], Color(.46, .49, .53)), main.M.screw); head.visible = false; add_child(head)
@@ -103,10 +103,47 @@ func pile(k: String, n: int, at: Vector3) -> void: # rows of three, two deep, th
 		for j in 90:
 			var p := Vector3(at.x + (j % 3) * (s.x + .06), 0, at.z + (j / 3 % 2) * (s.z + .06)); p.y = R.h(p.x, p.z) + s.y * .5 + .02 + (j / 6) * (s.y + .01)
 			if props.all(func(b: RigidBody3D) -> bool: return b.global_position.distance_to(p) > s[s.min_axis_index()] * .85): item(k, Transform3D(Basis(), p)); break
-func carry(b: RigidBody3D) -> void: # where a held thing sits in the arms
-	var f: float = main.face; var k: String = b.get_meta("kind", ""); var up := 1.36 if k == "log" else (1.02 if size_of(b).y > .5 else (1.24 if k in ["feed", "crate"] else 1.12))
-	b.global_transform = Transform3D(Basis(Vector3.UP, f + across(b)), main.hero.global_position + Vector3(sin(f) * (.34 if k == "log" else .46), up, cos(f) * (.34 if k == "log" else .46)))
-	if placing: b.global_transform = place_at
+var grab := 1.0; var from := Transform3D(); var firm := 0.0; var was := Vector3.ZERO; var easing: Array = [] # how far a thing has come up from where it lay; how firmly the hands are on it; things on their way down
+const SIDE := {bucket = .07, fuel = -.02, eggs = .10} # carried in one hand beside the leg, and how far the hand is above the top
+func spot_of(b: RigidBody3D) -> Vector3: # where its middle is while he holds it, seen from him
+	var s := size_of(b); var k: String = b.get_meta("kind", ""); if SIDE.has(k): return Vector3(-.30, .85 - SIDE[k] - s.y * .5, .04)
+	if s.y > .5: return Vector3(0, .84, .19 + minf(s.x, s.z) * .5) # a can, by its two handles
+	return Vector3(0, minf(1.01 + s.y * .5, 1.24), .165 + minf(s.x, s.z) * .5)
+func hips() -> Vector3: var m: Rig = main.man; return Vector3(m.sk.get_bone_pose_position(m.b.body).x, m.sk.get_bone_pose_position(m.b.body).y - 1.0 + main.walker.ups, 0) # what he carries goes up and down with him
+func held_at(b: RigidBody3D) -> Transform3D: return Transform3D(Basis(Vector3.UP, main.face), main.hero.global_position) * Transform3D(Basis(Vector3.UP, across(b) if not SIDE.has(b.get_meta("kind", "")) else 0.0), spot_of(b) + hips())
+func carry(b: RigidBody3D, dt := 1.0 / 60.0) -> void: # springs pull it to his chest
+	if placing: b.global_transform = place_at; b.linear_velocity = Vector3.ZERO; b.angular_velocity = Vector3.ZERO; return
+	grab = minf(1.0, grab + dt / .5); var T := held_at(b); var at := raised(T) if grab < 1.0 else T; var off := at.origin - b.global_position; var far := off.length()
+	if grab < 1.0 or far > 2.0: b.global_transform = at; b.linear_velocity = main.hero.velocity; b.angular_velocity = Vector3.ZERO; b.collision_mask = 0; was = at.origin; return
+	if far > .42: b.collision_mask = 0 # caught on something: it slips past rather than staying behind
+	elif far < .12: b.collision_mask = 1
+	var heavy := clampf(b.mass / 45.0, 0, 1); var hv := ((at.origin - was) / dt).limit_length(9.0); was = at.origin; b.linear_velocity = b.linear_velocity.lerp(hv + off * (lerpf(17.0, 12.0, heavy) + 130.0 * maxf(0.0, far - .05)), clampf(lerpf(.60, .42, heavy) + 4.0 * maxf(0.0, far - .05), 0, 1))
+	var q := (at.basis.orthonormalized() * b.global_basis.orthonormalized().inverse()).get_rotation_quaternion(); if q.w < 0: q = -q
+	var an := q.get_angle(); b.angular_velocity = b.angular_velocity.lerp(q.get_axis() * an * lerpf(16.0, 10.0, heavy) if an > .001 else Vector3.ZERO, .4)
+func raised(T: Transform3D) -> Transform3D: # on its way up: it turns crosswise first and comes to him after, so long things miss his legs
+	var a := from.orthonormalized(); var o := a.origin.lerp(T.origin, smoothstep(.22, .85, grab)); o.y = lerpf(a.origin.y, T.origin.y, smoothstep(.22, .9, grab))
+	return Transform3D(Basis(a.basis.get_rotation_quaternion().slerp(T.basis.get_rotation_quaternion(), smoothstep(.10, .48, grab))), o)
+func soon(b: RigidBody3D, dt: float) -> Transform3D:
+	var t := b.global_transform; t.origin += b.linear_velocity * dt; var a := b.angular_velocity; if a.length() > .01: t.basis = Basis(a.normalized(), a.length() * dt) * t.basis
+	return t # where Jolt will have moved it by the time the picture is drawn
+func grips(b: RigidBody3D, dt: float) -> Dictionary: # where each palm lies on it, which way the fingers point and the palm faces
+	var k: String = b.get_meta("kind", ""); var s := size_of(b); var c := spot_of(b); var wide := maxf(s.x, s.z) * .5; var deep := minf(s.x, s.z) * .5; var L: Array = []
+	if SIDE.has(k): L = [[], [c + Vector3(0, s.y * .5 + SIDE[k], 0), Vector3(0, -1, 0), Vector3(1, 0, 0)]]
+	elif s.y > .5: for h: float in [1.0, -1.0]: L.append([c + Vector3(h * s.x * .5, .17, -.02), Vector3(0, -.35, 1), Vector3(-h, 0, 0)])
+	else: for h: float in [1.0, -1.0]: L.append([c + Vector3(h * minf(.27, wide - .06), -s.y * .5, -deep * .45), Vector3(-h * .30, 0, 1), Vector3(0, 1, 0)])
+	var f := Transform3D(Basis(Vector3.UP, main.face), main.hero.global_position); var D := (soon(b, dt) if grab >= 1.0 and not placing else b.global_transform) * held_at(b).affine_inverse() * f * Transform3D(Basis(), hips())
+	for h: Array in L: if h: h[0] = D * (h[0] as Vector3); h[1] = (D.basis * (h[1] as Vector3)).normalized(); h[2] = (D.basis * (h[2] as Vector3)).normalized()
+	if dt > 0: firm = move_toward(firm, 0.0 if placing or not b.visible else 1.0, dt * 6.0)
+	return {hands = L, w = firm * smoothstep(0.0, .35, grab), mass = b.mass * grab}
+func stoop() -> float: # how deep he bends for what lies on the ground
+	if grab >= 1.0 or not R.held: return 0.0
+	return (1.0 - smoothstep(.30, 1.0, grab)) * smoothstep(0.0, .12, grab + .05) * clampf(1.05 - (from.origin.y - main.hero.global_position.y), 0, 1)
+func settle(dt: float) -> void: # the picture of a thing he puts down glides there; the thing itself is already in place
+	for e: Array in easing.duplicate():
+		e[2] += dt / .28; if not is_instance_valid(e[0]) or e[2] >= 1.0:
+			easing.erase(e); if is_instance_valid(e[0]): e[0].transform = e[3]
+			continue
+		var p: Node3D = e[0].get_parent(); e[0].global_transform = (e[1] as Transform3D).interpolate_with(p.global_transform * (e[3] as Transform3D), smoothstep(0.0, 1.0, e[2]))
 func across(b: RigidBody3D) -> float: var s := size_of(b); return PI / 2 if s.z > s.x else 0.0 # long things lie across the arms
 func size_of(b: RigidBody3D) -> Vector3: return (b.get_child(0) as CollisionShape3D).shape.size
 func aim_place(b: RigidBody3D) -> void: # a spot in front, on the ground, on a stack or in the pickup's bed
@@ -123,7 +160,7 @@ func aim_place(b: RigidBody3D) -> void: # a spot in front, on the ground, on a s
 	place_at = Transform3D(bs, at + nrm * (s.y * .5 + .012)); var q := PhysicsShapeQueryParameters3D.new(); q.shape = main.box(s * Vector3(.94, .80, .94)); q.transform = place_at.translated(nrm * .03); q.exclude = [main.hero.get_rid(), b.get_rid(), main.earth.get_rid()]; place_ok = nrm.y > .7 and sp.intersect_shape(q, 1).is_empty() and at.y - main.hero.global_position.y < 1.9
 	(b.get_child(1) as GeometryInstance3D).material_overlay = aqua if place_ok else red
 func set_down() -> void: # let go of it exactly where the ghost shows
-	var b := R.held; b.global_transform = place_at; R.drop(); b.linear_velocity = Vector3.ZERO; b.angular_velocity = Vector3.ZERO; R.snd("thud")
+	var b := R.held; var n: Node3D = b.get_child(1); easing.append([n, held_at(b) * n.transform, 0.0, n.transform]); main.walker.dip = maxf(main.walker.dip, .9); b.global_transform = place_at; R.drop(); b.linear_velocity = Vector3.ZERO; b.angular_velocity = Vector3.ZERO; R.snd("thud")
 var stale := false
 func hands(dt: float, act: Dictionary, pressed: bool) -> void: # tap to drop, hold to place
 	var b := R.held
@@ -459,7 +496,7 @@ func step(dt: float, act: Dictionary, pressed: bool) -> void:
 	if main.mode != "walk" or R.rifle: tool = 0
 	if tool == 2 and not R.held: aim_piece()
 	else: ghost.visible = false; spot = {}
-	hands(dt, act, pressed); topple(dt); ride(dt); var working: bool = R.hold > 0 and "chop" in R.holding; var sawing: bool = R.hold > 0 and "saw" in R.holding; blade.rotation.x += dt * (60.0 if sawing else 0.0)
+	hands(dt, act, pressed); settle(dt); topple(dt); ride(dt); var working: bool = R.hold > 0 and "chop" in R.holding; var sawing: bool = R.hold > 0 and "saw" in R.holding; blade.rotation.x += dt * (60.0 if sawing else 0.0)
 	if sawing and R.held: R.held.global_transform = Transform3D(Basis(), R.at3(SAW.x, SAW.z) + Vector3(.1, 1.06, 1.5 - R.hold * 3.0)); if not chips.emitting: burst(R.at3(SAW.x, SAW.z) + Vector3(.1, 1.0, 0))
 	if Engine.get_physics_frames() % 40 == 0 and (R.S.coat or tinted): recoat()
 	head.visible = tool in [1, 3] and main.mode == "walk"; swing = R.hold if working else 0.0
