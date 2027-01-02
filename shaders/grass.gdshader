@@ -7,7 +7,7 @@ uniform float R = 30.0; uniform float inner = 0.0; uniform float tall = 0.34; un
 varying float up; varying vec3 col;
 void vertex() {
 	vec2 o = MODEL_MATRIX[3].xz, c = eye.xz, p = c + mod(o - c, 2.0 * R) - R; float id = MODEL_MATRIX[3].y, r1 = h1(o), r2 = h1(o + 3.7);
-	float d = distance(p, c), fade = (1.0 - smoothstep(R * 0.72, R, d)) * smoothstep(inner * 0.70, inner + 0.01, distance(p, hole.xz) + 0.01);
+	float d = distance(p, c), fade = 1.0 - smoothstep(R * 0.66, R, d * (1.0 + 0.34 * (R > 40.0 ? vn(p * 0.045 + 21.0) : 0.0))); fade *= smoothstep(inner * 0.70, inner + 0.01, distance(p, hole.xz) + 0.01);
 	float w = texture(mask, (p + 512.0) / 1024.0).r, n = vn(p * 0.09), ok = 1.0 - smoothstep(0.18, 0.42, w + (r1 - 0.5) * 0.3); vec2 hq = (p - home.xy) / home.z; if (hq.x > 0.0 && hq.x < 1.0 && hq.y > 0.0 && hq.y < 1.0) ok *= 1.0 - smoothstep(0.12, 0.3, textureLod(ruts, hq, 0.0).r);
 	{ vec2 fa = abs(p - vec2(-242.0, 160.0)) - vec2(130.2, 120.2); ok *= step(0.0, max(fa.x, fa.y)); } // no grass in the wheat
 	for (int i = 0; i < 8; i++) { vec2 a = abs(p - pads[i].xy) - pads[i].zw; ok *= smoothstep(-0.05, 0.25, max(a.x, a.y)); }

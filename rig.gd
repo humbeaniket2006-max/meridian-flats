@@ -18,7 +18,7 @@ func wear(scene: PackedScene, mat: Material) -> void: # called again when a youn
 		for n: String in ["bL", "fL", "bR", "fR"]:
 			var u := n[0] + "u" + n[1]; var l := n[0] + "l" + n[1]; var o: String = ("fo" if n[0] == "f" else "ho") + n[1]; var root: Vector3 = rest.body + rest[u] + (rest.loin if n[0] == "b" else Vector3.ZERO); var j: Vector3 = root + rest[l] + rest[o]
 			paws.append({u = u, l = l, o = o, fore = n[0] == "f", root = root, home = Vector3(j.x, 0, j.z), jy = j.y, long = ((rest[l] as Vector3).length() + (rest[o] as Vector3).length()) * .996, at = Vector3.INF, yaw = 0.0, up = false, free = false, u_ = 0.0, q0 = 0.0, from = Vector3.ZERO, p = Vector3.ZERO, tip = 0.0, ft = 0.0, fy = 0.0, gap = 9.0, to = Vector3.ZERO})
-		tall = (paws[0].root.y + paws[1].root.y) * .5; fore_ = 0.0; hind_ = 0.0
+		tall = (paws[0].root.y + paws[1].root.y) * .5; bow_neck(); fore_ = 0.0; hind_ = 0.0
 	legs.clear(); if b.has("ftL"): for n: String in ["L", "R"]: legs.append({n = n, at = Vector3.INF, yaw = 0.0, up = false, u = 0.0, from = Vector3.ZERO, fy = 0.0, tip = 0.0, ft = 0.0, rise = .06, to = Vector3.ZERO})
 func rot(n: String, x: float, y := 0.0, z := 0.0) -> void:
 	if not b.has(n): return
@@ -37,7 +37,7 @@ func quad(v: float, dt: float, k := 1.0, turn := 0.0) -> void:
 		var a: float = ph + off[n]; var s := sin(a); var sw := maxf(0.0, -cos(a)); var fore := n[0] == "f"
 		rot(n, s * amp - (sw * amp * 0.35 if fore else 0.0)); rot(("fl" if fore else "bl") + n[2], sw * amp * (1.9 if fore else 0.9) + (0.0 if fore else -maxf(0.0, s) * amp * 0.35))
 	lift(absf(sin(ph + 0.4)) * amp * lerpf(0.05, 0.12, tr)); rot("body", sin(ph + 0.6) * 0.085 * ca, 0, -turn * 0.12 * clampf(w / 6.0, 0, 1))
-	look = lerpf(look, turn, minf(1.0, dt * 3.0)); rot("neck", graze * 0.98 + sin(ph * (1.0 if ca > 0.5 else 2.0) + 0.8) * amp * 0.12 + ca * 0.16, look * 0.45); rot("head", graze * (0.40 + 0.05 * sin(t * 5.0)) - 0.05 - ca * 0.08, look * 0.35)
+	look = lerpf(look, turn, minf(1.0, dt * 3.0)); neck_(sin(ph * (1.0 if ca > 0.5 else 2.0) + 0.8) * amp * 0.12 + ca * 0.16, -ca * 0.08)
 	rot("tail", -0.25 * clampf(w / 8.0, 0, 1), 0, sin(t * 1.7) * 0.18 * (1.6 if sin(t * 0.31) > 0.0 else 0.35))
 ## Near the camera every hoof that is down stays on its spot. Walk: four beats, hind then fore on one side; trot: diagonal pairs; canter: three beats. All sizes go by the length of the leg.
 func hooves(v: float, dt: float, turn: float) -> void:
@@ -104,9 +104,21 @@ func hooves(v: float, dt: float, turn: float) -> void:
 		if L.up: hq_ = hq_.slerp(Quaternion(Vector3.RIGHT, .75 if fore else .5), pow(sin(PI * clampf(L.u_, 0, 1)), .8) * (1.0 - .9 * smoothstep(.6, 1.0, L.u_)))
 		sk.set_bone_pose_rotation(b[L.o], hq_)
 	heads(w, turn, amp, tr, ca, dt); tilt = pitch
+var down_n := .98; var down_h := .4; var sink_n := 0.0; var askew := 0.0 # how far the neck turns, how the head turns against it, how far the shoulders let the neck down, so that the mouth meets the grass
+func bow_neck() -> void:
+	if not b.has("nape"): return
+	var H := tall; var face_: Vector3 = rest.nose; askew = atan2(face_.x, face_.z); if absf(askew) < .25: askew = 0.0
+	var best := 1e9; var root: Vector3 = (rest.body as Vector3) + (rest.neck as Vector3) # tries how far to bend: mouth in the grass first, then the less crooked pose
+	for s_: float in [.08, .12, .17]: for steep: float in [.80, 1.0, 1.2]: for i in 55:
+		var a := .5 + i * .03; var n1 := Basis(Vector3.RIGHT, a * .55); var n2 := Basis(Vector3.RIGHT, a); var dir := n2 * (rest.head as Vector3).normalized(); if dir.z < .04 or dir.y > .2: continue
+		var p: Vector3 = root - Vector3(0, H * s_, 0) + n1 * (rest.nape as Vector3) + n2 * (rest.head as Vector3) + Basis(Vector3.RIGHT, steep) * face_
+		var bad := absf(p.y - H * .12) + H * (.10 * (steep - .80) + .5 * (s_ - .08) + .25 * maxf(0.0, .34 - dir.z)); if bad < best: best = bad; down_n = a; down_h = steep - a; sink_n = H * s_
+func neck_(add: float, tip: float) -> void:
+	if not b.has("nape"): rot("neck", graze * .98 + add, look * .45); rot("head", graze * (.40 + .05 * sin(t * 5.0)) - .05 + tip, look * .35); return
+	var g := minf(graze, 1.05); rot("neck", g * down_n * .55 + add * .6, look * .25); rot("nape", g * down_n * .45 + add * .4, look * .25); rot("head", g * (down_h + .05 * sin(t * 5.0)) - .05 * (1.0 - g) + tip, look * .30 - askew * (.5 + .5 * minf(1.0, g))); sk.set_bone_pose_position(b.neck, (rest.neck as Vector3) - Vector3(0, sink_n * g, 0))
 func heads(w: float, turn: float, amp: float, tr: float, ca: float, dt: float) -> void:
 	look = lerpf(look, turn, minf(1.0, dt * 3.0)); var nod := cos(2.0 * ph - 4.1) * .055 * amp * (1.0 - tr) + sin(ph + 1.9) * .10 * ca
-	rot("neck", graze * .98 + nod + ca * .16 - tilt * .6, look * .45); rot("head", graze * (.40 + .05 * sin(t * 5.0)) - .05 - nod * .5 - ca * .08, look * .35); rot("tail", -.25 * clampf(w / 8.0, 0, 1), 0, sin(t * 1.7) * .18 * (1.6 if sin(t * .31) > 0.0 else .35) + sin(ph) * .05 * amp)
+	neck_(nod + ca * .16 - tilt * .6, -nod * .5 - ca * .08); rot("tail", -.25 * clampf(w / 8.0, 0, 1), 0, sin(t * 1.7) * .18 * (1.6 if sin(t * .31) > 0.0 else .35) + sin(ph) * .05 * amp)
 func spot(p: Vector3) -> Vector3: return Vector3(p.x, ground.call(p) if ground.is_valid() else (land.call(p.x, p.z) if land.is_valid() else global_position.y), p.z)
 func saddle() -> float: return (sk.get_bone_global_pose(b.body) * Vector3(0, .3, -.1)).y - rest.body.y - .3 if paws else 0.0 # how far the back has risen or sunk
 func hoof(i: int) -> Vector3: var L: Dictionary = paws[i]; return sk.global_transform * (sk.get_bone_global_pose(b[L.o]) * Vector3(0, -L.jy, tall * .075)) # the tip of the hoof, for the checks

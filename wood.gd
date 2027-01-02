@@ -26,18 +26,48 @@ func _ready() -> void:
 	head = Node3D.new(); part(head, boxes([[Vector3(.035, .72, .035), Vector3(0, .30, 0)]]), main.M.timber); part(head, boxes([[Vector3(.03, .11, .20), Vector3(0, .62, .07)]], Color(.46, .49, .53)), main.M.screw); head.visible = false; add_child(head)
 func clear(c: Color) -> StandardMaterial3D: var m := StandardMaterial3D.new(); m.albedo_color = c; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.emission_enabled = true; m.emission = Color(c.r, c.g, c.b); m.emission_energy_multiplier = .25; return m
 func part(p: Node3D, g: Mesh, m: Material, at := Vector3.ZERO) -> MeshInstance3D: var q := MeshInstance3D.new(); q.mesh = g; q.material_override = m; q.position = at; p.add_child(q); return q
-func boxes(parts: Array, tint := Color(.86, .60, .36)) -> ArrayMesh: # [size, centre, basis] each; every board gets its own shade
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array(); var ix := PackedInt32Array(); var g := RandomNumberGenerator.new(); g.seed = parts.size() * 31 + 7
+const SEAM: Array[float] = [2, 251, 495, 716, 939, 1147, 1358, 1587, 1808, 2047] # wood.jpg shows nine boards side by side, this is where one ends and the next begins
+var fine := false # High and above: every board has its edges taken off
+func boxes(parts: Array, tint := Color(.86, .60, .36), pick_ := 0) -> ArrayMesh: # [size, centre, basis] each; every board gets its own shade and its own piece of the picture, the grain along its length
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var uv := PackedVector2Array(); var ix := PackedInt32Array(); var g := RandomNumberGenerator.new(); g.seed = pick_ if pick_ else parts.size() * 31 + 7
 	for q: Array in parts:
-		var b: Basis = q[2] if q.size() > 2 else Basis(); var s: Vector3 = q[0] * .5; var sh := g.randf_range(.80, 1.08); var col := Color(tint.r * sh, tint.g * sh * g.randf_range(.97, 1.02), tint.b * sh)
+		var b: Basis = q[2] if q.size() > 2 else Basis(); var s: Vector3 = q[0] * .5; var at: Vector3 = q[1]; var sh := g.randf_range(.78, 1.10); var col := Color(tint.r * sh, tint.g * sh * g.randf_range(.97, 1.02), tint.b * sh * g.randf_range(.94, 1.04))
+		var L := s.max_axis_index(); var thin := s.min_axis_index(); if thin == L: thin = (L + 1) % 3
+		if s[L] > .4 and s[thin] < .026: var o_ := Vector3.ZERO; o_[thin] = g.randf_range(-.0025, .0025); at += b * o_ # no two boards lie quite level
+		var k_ := g.randi() % 9; var mid := (SEAM[k_] + SEAM[k_ + 1]) / 4096.0 * 1.6; var room := (SEAM[k_ + 1] - SEAM[k_] - 22) / 2048.0 * 1.6; var from := g.randf() * 1.6; var fu := 1.0 if g.randf() < .5 else -1.0; var fv := 1.0 if g.randf() < .5 else -1.0; var wild := g.randf() * 1.6
+		var cut := .005 if fine and s[L] > .3 and s[thin] > .012 and s[thin] < .09 else 0.0
+		var face := func(p: Array, nn: Vector3, across: int, along: int) -> void:
+			var k := v.size(); var wide := s[across] * 2.0; var z := minf(1.0, room / maxf(wide, .001)) if wide < .30 else 1.0
+			for e: Vector3 in p: v.append(at + b * e); n.append(b * nn); c.append(col); uv.append(Vector2((mid if wide < .30 else wild) + e[across] * z * fu, from + e[along] * fv))
+			ix.append_array([k, k + 2, k + 1, k, k + 3, k + 2] if (p[1] - p[0]).cross(p[2] - p[0]).dot(nn) > 0 else [k, k + 1, k + 2, k, k + 2, k + 3])
 		for a in 3:
+			var x := (a + 1) % 3; var y := (a + 2) % 3; var along := L if a != L else (y if s[x] >= s[y] else x); var across := x if along == y else y
 			for d: float in [-1.0, 1.0]:
-				var nn := Vector3.ZERO; nn[a] = d; var u := Vector3.ZERO; u[(a + 1) % 3] = s[(a + 1) % 3]; var w := Vector3.ZERO; w[(a + 2) % 3] = s[(a + 2) % 3]; var o := nn * s[a]; var k := v.size()
-				for e: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1]]: v.append(q[1] + b * (o + u * e[0] + w * e[1])); n.append(b * nn); c.append(col); uv.append(Vector2(e[0] * u.length(), e[1] * w.length()))
-				ix.append_array([k, k + 2, k + 1, k, k + 3, k + 2] if d > 0 else [k, k + 1, k + 2, k, k + 2, k + 3])
+				var nn := Vector3.ZERO; nn[a] = d; var u := Vector3.ZERO; u[across] = s[across] - (cut if a != L else 0.0); var w := Vector3.ZERO; w[along] = s[along]; var o := nn * s[a]; face.call([o - u - w, o + u - w, o + u + w, o - u + w], nn, across, along)
+		if cut > 0.0:
+			var x := (L + 1) % 3; var y := (L + 2) % 3
+			for dx: float in [-1.0, 1.0]: for dy: float in [-1.0, 1.0]:
+				var p := Vector3.ZERO; p[x] = dx * s[x]; p[y] = dy * (s[y] - cut); var r := Vector3.ZERO; r[x] = dx * (s[x] - cut); r[y] = dy * s[y]; var w := Vector3.ZERO; w[L] = s[L]; var nn := Vector3.ZERO; nn[x] = dx; nn[y] = dy; face.call([p - w, r - w, r + w, p + w], nn.normalized(), x if s[x] > s[y] else y, L)
 	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_NORMAL] = n; ar[Mesh.ARRAY_COLOR] = c; ar[Mesh.ARRAY_TEX_UV] = uv; ar[Mesh.ARRAY_INDEX] = ix; var m := ArrayMesh.new()
 	if v.size(): m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
 	return m
+func plane(on: bool) -> void: # after a change of graphics level: with or without the edges
+	if on == fine: return
+	fine = on; for s: Dictionary in sites: for q: Dictionary in s.p.values(): dress(q)
+func trim(s: Dictionary) -> void: # two boards over every outer corner where finished walls meet
+	if not is_instance_valid(s.node): return
+	var at := {}; var P := []
+	for q: Dictionary in s.p.values():
+		if not q.k in ["wall", "door", "window"] or q.n < PIECE[q.k].n: continue
+		var x := pose(q.k, q.i, q.j, q.l, q.d)
+		for e: float in [-1.5, 1.5]:
+			var c: Vector3 = x * Vector3(e, 0, 0); var k := Vector3i((c * 2.0).round()); if not at.has(k): at[k] = []
+			at[k].append([x.basis.z, x.basis.x * -signf(e), c])
+	for k: Vector3i in at: for a: Array in at[k]: for b: Array in at[k]:
+		if absf((a[0] as Vector3).dot(b[0])) > .1 or (a[1] as Vector3).dot(b[0]) > -.5 or (b[1] as Vector3).dot(a[0]) > -.5 or (a[0] as Vector3).cross(b[0]).y < 0: continue # each pair once, outer corners only
+		for z: Array in [[a[0], b[0], .101], [b[0], a[0], .079]]: var n: Vector3 = z[0]; var t: Vector3 = z[1]; P.append([(n.abs() * .022 + t.abs() * .115 + Vector3(0, H - .004, 0)), a[2] + n * .090 + t * (z[2] - .0575) + Vector3(0, H * .5, 0)])
+	if s.has("trim"): s.trim.queue_free(); s.erase("trim")
+	if P: s.trim = part(s.node, boxes(P, Color(.66, .46, .28), 77), main.M.timber); s.trim.visibility_range_end = 220.0
 
 # ---- loose things: logs, planks, feed sacks, milk cans, egg baskets, boxes of cheese
 func look(k: String, n: int) -> Mesh:
@@ -364,8 +394,9 @@ func site(x: Transform3D) -> Dictionary: var n := Node3D.new(); n.transform = x;
 func put(s: Dictionary, k: String, i: int, j: int, l: int, d: int, n := 0) -> Dictionary:
 	var g := Node3D.new(); g.transform = pose(k, i, j, l, d); s.node.add_child(g); var q := {k = k, i = i, j = j, l = l, d = d, n = n, node = g, wood = part(g, null, main.M.timber), air = part(g, null, aqua), s = s}; q.air.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.wood.visibility_range_end = 220.0; s.p[key(k, i, j, l, d)] = q; dress(q); return q
 func dress(q: Dictionary) -> void: # solid boards for the planks used so far, a pale outline for the rest
-	var P := shape(q.k); var m: int = PIECE[q.k].n; var c = P.size() * q.n / m; var id := "%s/%d" % [q.k, c]
-	if not meshes.has(id): var hue := Color(.40, .31, .25) if q.k == "roof" else Color(.80, .55, .33); meshes[id] = [boxes(P.slice(0, c), hue), boxes(P.slice(c))]
+	var P := shape(q.k); var m: int = PIECE[q.k].n; var c = P.size() * q.n / m; var kind := posmod(q.i * 3 + q.j * 5 + q.l * 7 + q.d, 4); var id := "%s/%d/%d/%s" % [q.k, c, kind, fine]; var seed_ := hash(q.k) % 9973 * 4 + kind + 1
+	if not meshes.has(id): var hue := Color(.40, .31, .25) if q.k == "roof" else Color(.80, .55, .33); meshes[id] = [boxes(P.slice(0, c), hue, seed_), boxes(P.slice(c))]
+	if q.n >= m or q.s.has("trim"): trim.call_deferred(q.s)
 	q.wood.mesh = meshes[id][0]; q.air.mesh = meshes[id][1]; q.air.visible = q.n < m
 	if q.n >= m and not q.has("body"):
 		var b := StaticBody3D.new(); for z: Array in solid(q.k): var cs := CollisionShape3D.new(); cs.shape = main.box(z[0]); cs.transform = Transform3D(z[2] if z.size() > 2 else Basis(), z[1]); b.add_child(cs)
@@ -456,6 +487,7 @@ func wreck(q: Dictionary) -> void:
 	q.s.p.erase(key(q.k, q.i, q.j, q.l, q.d)); var at: Vector3 = q.node.global_position; q.node.queue_free(); burst(at + Vector3(0, 1, 0)); R.snd("crack")
 	if q.n > 0: item("planks", Transform3D(q.node.global_basis.orthonormalized(), main.hero.global_position + Vector3(sin(main.face), .8, cos(main.face)) * 1.0), q.n)
 	if q.s.p.is_empty(): q.s.node.queue_free(); sites.erase(q.s)
+	else: trim(q.s)
 
 # ---- what the hands can do now, asked by the ranch before its own chores
 func action() -> Dictionary:

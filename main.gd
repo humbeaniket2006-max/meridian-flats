@@ -647,7 +647,7 @@ func pace(ms: float) -> void: # called once a second. First it changes how many 
 	elif auto and easy > 25 and res >= cap - .01 and tier < mini(best, 2 if phone else 3): tier += 1; easy = 0; apply(); hud.say("This computer has room to spare. Graphics set to %s" % LEVELS[tier])
 	if absf(w.scaling_3d_scale - res * fine()) > .005: w.scaling_3d_scale = res * fine()
 func apply() -> void:
-	tier = clampi(tier, 0, 2 if phone else 4); lean = lean and tier == 0 and phone
+	tier = clampi(tier, 0, 2 if phone else 4); lean = lean and tier == 0 and phone; if ranch and ranch.W: ranch.W.plane(not phone and tier >= 2)
 	get_tree().root.mesh_lod_threshold = (6.0 if lean else 2.0) if phone and tier == 0 else 1.0 # how many pixels a simpler shape may be off
 	var v := get_viewport(); var w := get_window(); cap = .62 if lean else [0.72, .85, 1.0][tier] if phone else [.70, .85, 1.0, 1.0, 1.0][tier]; res = cap; top = cap; RenderingServer.viewport_set_measure_render_time(w.get_viewport_rid(), not web); w.scaling_3d_scale = res * fine(); w.scaling_3d_mode = Viewport.SCALING_3D_MODE_METALFX_SPATIAL if OS.get_name() == "macOS" and "apple" in RenderingServer.get_video_adapter_name().to_lower() else (Viewport.SCALING_3D_MODE_BILINEAR if phone else Viewport.SCALING_3D_MODE_FSR); w.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][tier] if phone else [Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X, Viewport.MSAA_8X][tier]; w.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if phone and tier == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
 	twigs(0.0 if pocket or lean else ([10.0, 18.0, 28.0][tier] if phone else [12.0, 20.0, 30.0, 38.0, 50.0][tier]))
