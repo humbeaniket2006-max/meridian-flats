@@ -33,12 +33,21 @@ jobs:
           run() { # dir method tag args
             (cd $1; perl -e 'alarm shift; exec @ARGV' 1500 $G --path . --rendering-method $2 --resolution 1280x800 -- shot=Q $4 > ../log-$3.txt 2>&1 || true); mkdir -p out/$3; mv /tmp/s/g_Q_* out/$3/ 2>/dev/null || true
             echo "::notice title=$3::$(grep '^LIGHT' log-$3.txt | sed 's/LIGHT //' | tr '\n' ';')$(grep -m2 'SCRIPT ERROR\|SHADER ERROR' log-$3.txt | tr '\n' ' ')"; }
-          run new forward_plus ultra "tier=3 only=yard,barn,house,barnin,cafein,feet lights=full,none,sdfgi,sdfgi+"
-          run new forward_plus high "tier=2 only=yard,barn,feet,meadow,woods lights=now,ssil,ao,taa,fsr2"
-          for p in 1 2; do for d in old new; do
-            run $d mobile low-$d-$p "tier=0 only=yard,meadow,woods,top"
-            run $d forward_plus high-$d-$p "tier=2 only=yard,meadow,woods,top"
-          done; done
+          for p in 1 2 3 4 5; do for d in old new; do run $d mobile low-$d-$p "tier=0 only=meadow,yard,woods,barn,top"; done; done
+          for p in 1 2 3; do for d in old new; do run $d forward_plus high-$d-$p "tier=2 only=meadow,yard,woods,barn,top"; done; done
+          run new forward_plus cine "tier=4 only=meadow,yard,barn,top"; run old forward_plus cine-old "tier=4 only=meadow,yard,barn,top"
+          python3 - <<'P'
+          import re,glob,statistics as s
+          D={}
+          for f in glob.glob('log-*-*-*.txt'):
+              m=re.match(r'log-(\w+)-(\w+)-\d',f)
+              for v,t in re.findall(r'^LIGHT (\w+) now gpu [\d.]+ frame ([\d.]+)',open(f).read(),re.M): D.setdefault((m[1],v,m[2]),[]).append(float(t))
+          o=[]
+          for (l,v) in sorted({k[:2] for k in D}):
+              a,b=D.get((l,v,'old'),[9e9]),D.get((l,v,'new'),[9e9]); o.append('%s %s old %.2f new %.2f (best %.2f %.2f)'%(l,v,s.median(a),s.median(b),min(a),min(b)))
+          print('::notice title=Speed::'+'; '.join(o))
+          P
+          echo "::notice title=Fault::$(grep -A4 'SCRIPT ERROR' log-low-new-1.txt | head -6 | tr '\n' ' ')"
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: probe-live, path: out, retention-days: 1 }
