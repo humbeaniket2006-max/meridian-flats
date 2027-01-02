@@ -1,0 +1,13 @@
+The start page says: We could not tell which graphics this computer has.
+Draws with ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version), S3TC true, BPTC true
+first picture after 40 s, gl_compatibility
+Standing in the yard: 14.0 frames a second, game code 21 ms a frame, slowest 2% at 4.9
+Graphics calls: 20933 a frame, 41.7 of 70.5 ms. vertexAttribPointer 1897x 6.4 ms, uniformMatrix4fv 900x 6.0 ms, uniform3fv 1798x 4.1 ms, vertexAttribDivisor 1995x 3.5 ms, uniform1ui 2183x 3.4 ms, enableVertexAttribArray 2182x 2.5 ms
+After a walk: 15.7 frames a second, game code 14 ms a frame, slowest 2% at 8.5
+After 20 more seconds: 17.6 frames a second, game code 19 ms a frame, slowest 2% at 9.8
+Opened again by itself after losing the graphics card
+V: 75 pictures. v_yard 7740ms, v_meadow 139ms, v_barn 1686ms, v_pickup 4428ms, v_fir 109ms, v_timber 52ms, v_woods 109ms, v_house 453ms, v_keeper 3594ms, v_walt 2999ms, v_june 387ms, v_ruth 117ms, v_dale 131ms, v_cafein 2561ms, v_cafetable 4139ms, v_cafebar 148ms, v_cafemenu 104ms, v_cafesign 197ms, v_cafejuke 116ms, v_cafeporch 118ms, v_cafedoor 164ms, v_front2 146ms, v_living 82ms, v_kitchen 72ms, v_bedroom 135ms, v_garden 149ms, v_well 93ms, v_quad 139ms, v_cars 169ms, v_wagon 183ms, v_bbarn 141ms, v_bhouse 98ms, v_bcoopw 97ms, v_bcoop 96ms, v_bhog 97ms, v_bstore 260ms, v_bcafe 201ms, v_bstable 115ms, v_bsilo 147ms, v_filler 107ms, v_smoke 69ms, v_bed 99ms, v_wellby 60ms, v_wellin 124ms, v_filler 86ms, v_tower 452ms, v_jumps 110ms, v_beeside 135ms, v_camp 205ms, v_dairyin 274ms, v_table 98ms, v_stovetop 50ms, v_cans 102ms, v_meat 196ms, v_hives 95ms, v_fire 102ms, v_pane 55ms, v_coop 123ms, v_burl 254ms, v_cody 254ms, v_foal 190ms, v_shop 461ms, v_counter 192ms, v_cafe 257ms, v_flowers 162ms, v_front 357ms, v_cab 338ms, v_back 454ms, v_bloom 226ms, v_herd 1512ms, v_ground 100ms, v_gap 116ms, v_sunset 189ms, v_inside 291ms, v_door 156ms, v_edge 209ms
+Start: 5 pictures. title0 442ms, title_old 200ms, title_ask 192ms, title_keys 181ms, title_set 186ms
+ZJ: 13 pictures. carry 5704ms, water 1260ms, picked 223ms, hopper 178ms, T_yard 384ms, T_dirt 1160ms, T_barn 308ms, T_herd 225ms, T_goat 357ms, T_creek 221ms, T_mist 803ms, T_lamps 2591ms, T_woods 151ms
+C: 9 pictures. c_back 6859ms, c_front 917ms, c_wade 1663ms, c_cow 218ms, c_cow2 221ms, c_horse 129ms, c_pig 250ms, c_sheep 349ms, c_goat 133ms
+Low: 6 pictures. v_yard 5619ms, v_meadow 142ms, v_barn 1704ms, v_woods 136ms, v_house 522ms, v_herd 952ms

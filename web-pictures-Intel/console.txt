@@ -1,0 +1,26 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.
+WARNING: Screen-space AA is only available when using the Forward+ or Mobile renderer.
+   at: viewport_set_screen_space_aa (servers/rendering/renderer_viewport.cpp:1463)
+first picture after 36 s, gl_compatibility
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.
+WARNING: Screen-space AA is only available when using the Forward+ or Mobile renderer.
+   at: viewport_set_screen_space_aa (servers/rendering/renderer_viewport.cpp:1463)
+first picture after 12 s, gl_compatibility
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.
+WARNING: Screen-space AA is only available when using the Forward+ or Mobile renderer.
+   at: viewport_set_screen_space_aa (servers/rendering/renderer_viewport.cpp:1463)
+mist false
+frame 4323
+frame 13487
+shot v_yard 17505 ms, video memory 298 MB, 687k tris, 503 draws
+frame 1638
+frame 8624
+shot v_barn 13189 ms, video memory 298 MB, 641k tris, 405 draws
+ERROR: Pages in use exist at exit in PagedAllocator: N16WorkerThreadPool5GroupE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

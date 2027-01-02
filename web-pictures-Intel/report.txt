@@ -1,0 +1,7 @@
+The start page says: This computer has Vulkan 1.3.0 (SwiftShader Device (Subzero. That is below what we recommend: the game will run, slowly, with the lightest picture. The app may run better.
+Draws with ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver), S3TC true, BPTC true
+first picture after 36 s, gl_compatibility
+Standing in the yard: 0.4 frames a second, game code 34 ms a frame, slowest 2% at 0.2
+Graphics calls: 21434 a frame, 18.9 of 65.7 ms. bindBuffer 1380x 1.8 ms, uniform3fv 1878x 1.6 ms, enableVertexAttribArray 2212x 1.3 ms, bindVertexArray 1081x 1.3 ms, uniform1ui 2265x 1.3 ms, vertexAttribPointer 1927x 1.2 ms
+After a walk: 0.5 frames a second, game code 26 ms a frame, slowest 2% at 0.3
+V: 2 pictures. v_yard 17505ms, v_barn 13189ms

@@ -1,0 +1,374 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.
+WARNING: Screen-space AA is only available when using the Forward+ or Mobile renderer.
+   at: viewport_set_screen_space_aa (servers/rendering/renderer_viewport.cpp:1463)
+first picture after 40 s, gl_compatibility
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.
+WARNING: Screen-space AA is only available when using the Forward+ or Mobile renderer.
+   at: viewport_set_screen_space_aa (servers/rendering/renderer_viewport.cpp:1463)
+first picture after 8 s, gl_compatibility
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.
+WARNING: Screen-space AA is only available when using the Forward+ or Mobile renderer.
+   at: viewport_set_screen_space_aa (servers/rendering/renderer_viewport.cpp:1463)
+first picture after 6 s, gl_compatibility
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.
+mist false
+frame 5404
+frame 5500
+shot v_yard 7740 ms, video memory 312 MB, 860k tris, 504 draws
+frame 8
+frame 15
+shot v_meadow 139 ms, video memory 312 MB, 638k tris, 195 draws
+frame 717
+frame 735
+shot v_barn 1686 ms, video memory 312 MB, 790k tris, 406 draws
+frame 3961
+frame 3983
+shot v_pickup 4428 ms, video memory 312 MB, 823k tris, 345 draws
+frame 6
+frame 14
+shot v_fir 109 ms, video memory 312 MB, 615k tris, 128 draws
+frame 5
+frame 18
+shot v_timber 52 ms, video memory 312 MB, 578k tris, 83 draws
+frame 3
+frame 79
+shot v_woods 109 ms, video memory 312 MB, 606k tris, 129 draws
+frame 248
+frame 261
+shot v_house 453 ms, video memory 312 MB, 766k tris, 308 draws
+frame 3408
+frame 3423
+shot v_keeper 3594 ms, video memory 312 MB, 628k tris, 152 draws
+frame 2691
+frame 2725
+shot v_walt 2999 ms, video memory 312 MB, 802k tris, 221 draws
+frame 230
+frame 242
+shot v_june 387 ms, video memory 314 MB, 664k tris, 159 draws
+frame 5
+frame 9
+shot v_ruth 117 ms, video memory 314 MB, 629k tris, 163 draws
+frame 6
+frame 80
+shot v_dale 131 ms, video memory 314 MB, 715k tris, 191 draws
+frame 1973
+frame 2000
+shot v_cafein 2561 ms, video memory 314 MB, 903k tris, 387 draws
+frame 3091
+frame 3125
+shot v_cafetable 4139 ms, video memory 314 MB, 1078k tris, 821 draws
+frame 6
+frame 55
+shot v_cafebar 148 ms, video memory 314 MB, 791k tris, 223 draws
+frame 8
+frame 63
+shot v_cafemenu 104 ms, video memory 314 MB, 701k tris, 175 draws
+frame 4
+frame 48
+shot v_cafesign 197 ms, video memory 314 MB, 779k tris, 199 draws
+frame 7
+frame 28
+shot v_cafejuke 116 ms, video memory 314 MB, 747k tris, 217 draws
+frame 5
+frame 12
+shot v_cafeporch 118 ms, video memory 314 MB, 753k tris, 218 draws
+frame 5
+frame 46
+shot v_cafedoor 164 ms, video memory 314 MB, 824k tris, 250 draws
+frame 6
+frame 56
+shot v_front2 146 ms, video memory 314 MB, 852k tris, 316 draws
+frame 3
+frame 28
+shot v_living 82 ms, video memory 314 MB, 826k tris, 331 draws
+frame 5
+frame 9
+shot v_kitchen 72 ms, video memory 314 MB, 788k tris, 289 draws
+frame 3
+frame 74
+shot v_bedroom 135 ms, video memory 314 MB, 800k tris, 326 draws
+frame 5
+frame 38
+shot v_garden 149 ms, video memory 314 MB, 739k tris, 285 draws
+frame 6
+frame 39
+shot v_well 93 ms, video memory 314 MB, 693k tris, 242 draws
+frame 6
+frame 12
+shot v_quad 139 ms, video memory 314 MB, 642k tris, 174 draws
+frame 5
+frame 75
+shot v_cars 169 ms, video memory 314 MB, 787k tris, 269 draws
+frame 5
+frame 40
+shot v_wagon 183 ms, video memory 314 MB, 678k tris, 158 draws
+frame 5
+frame 31
+shot v_bbarn 141 ms, video memory 314 MB, 793k tris, 400 draws
+frame 6
+frame 40
+shot v_bhouse 98 ms, video memory 314 MB, 754k tris, 284 draws
+frame 5
+frame 11
+shot v_bcoopw 97 ms, video memory 314 MB, 743k tris, 301 draws
+frame 5
+frame 34
+shot v_bcoop 96 ms, video memory 314 MB, 737k tris, 320 draws
+frame 4
+frame 39
+shot v_bhog 97 ms, video memory 314 MB, 756k tris, 312 draws
+frame 24
+frame 40
+shot v_bstore 260 ms, video memory 314 MB, 751k tris, 241 draws
+frame 4
+frame 42
+shot v_bcafe 201 ms, video memory 314 MB, 794k tris, 246 draws
+frame 6
+frame 13
+shot v_bstable 115 ms, video memory 314 MB, 649k tris, 229 draws
+frame 6
+frame 41
+shot v_bsilo 147 ms, video memory 314 MB, 791k tris, 417 draws
+frame 3
+frame 8
+shot v_filler 107 ms, video memory 314 MB, 727k tris, 250 draws
+frame 4
+frame 8
+shot v_smoke 69 ms, video memory 314 MB, 573k tris, 50 draws
+frame 4
+frame 9
+shot v_bed 99 ms, video memory 314 MB, 765k tris, 289 draws
+frame 4
+frame 19
+shot v_wellby 60 ms, video memory 314 MB, 689k tris, 233 draws
+frame 4
+frame 80
+shot v_wellin 124 ms, video memory 314 MB, 547k tris, 51 draws
+frame 10
+frame 40
+shot v_filler 86 ms, video memory 314 MB, 705k tris, 239 draws
+frame 162
+frame 175
+shot v_tower 452 ms, video memory 314 MB, 748k tris, 305 draws
+frame 5
+frame 46
+shot v_jumps 110 ms, video memory 314 MB, 672k tris, 238 draws
+frame 8
+frame 86
+shot v_beeside 135 ms, video memory 314 MB, 614k tris, 127 draws
+frame 12
+frame 23
+shot v_camp 205 ms, video memory 314 MB, 766k tris, 300 draws
+frame 101
+frame 113
+shot v_dairyin 274 ms, video memory 314 MB, 921k tris, 553 draws
+frame 4
+frame 39
+shot v_table 98 ms, video memory 314 MB, 727k tris, 145 draws
+frame 4
+frame 16
+shot v_stovetop 50 ms, video memory 314 MB, 734k tris, 244 draws
+frame 6
+frame 10
+shot v_cans 102 ms, video memory 314 MB, 583k tris, 60 draws
+frame 4
+frame 39
+shot v_meat 196 ms, video memory 314 MB, 620k tris, 71 draws
+frame 7
+frame 40
+shot v_hives 95 ms, video memory 314 MB, 646k tris, 194 draws
+frame 4
+frame 39
+shot v_fire 102 ms, video memory 314 MB, 767k tris, 276 draws
+frame 4
+frame 22
+shot v_pane 55 ms, video memory 314 MB, 764k tris, 258 draws
+frame 6
+frame 44
+shot v_coop 123 ms, video memory 314 MB, 775k tris, 393 draws
+frame 13
+frame 45
+shot v_burl 254 ms, video memory 314 MB, 618k tris, 171 draws
+frame 51
+frame 59
+shot v_cody 254 ms, video memory 314 MB, 660k tris, 249 draws
+frame 6
+frame 14
+shot v_foal 190 ms, video memory 314 MB, 707k tris, 221 draws
+frame 13
+frame 27
+shot v_shop 461 ms, video memory 314 MB, 757k tris, 232 draws
+frame 13
+frame 86
+shot v_counter 192 ms, video memory 314 MB, 640k tris, 219 draws
+frame 9
+frame 31
+shot v_cafe 257 ms, video memory 314 MB, 792k tris, 248 draws
+frame 6
+frame 61
+shot v_flowers 162 ms, video memory 314 MB, 599k tris, 166 draws
+frame 25
+frame 39
+shot v_front 357 ms, video memory 314 MB, 821k tris, 312 draws
+frame 41
+frame 83
+shot v_cab 338 ms, video memory 314 MB, 834k tris, 357 draws
+frame 17
+frame 48
+shot v_back 454 ms, video memory 314 MB, 818k tris, 418 draws
+frame 14
+frame 42
+shot v_bloom 226 ms, video memory 314 MB, 644k tris, 202 draws
+frame 1261
+frame 1288
+shot v_herd 1512 ms, video memory 314 MB, 756k tris, 231 draws
+frame 12
+frame 46
+shot v_ground 100 ms, video memory 314 MB, 639k tris, 208 draws
+frame 6
+frame 49
+shot v_gap 116 ms, video memory 314 MB, 583k tris, 116 draws
+frame 9
+frame 34
+shot v_sunset 189 ms, video memory 314 MB, 816k tris, 408 draws
+frame 7
+frame 49
+shot v_inside 291 ms, video memory 314 MB, 785k tris, 418 draws
+frame 9
+frame 20
+shot v_door 156 ms, video memory 314 MB, 795k tris, 391 draws
+frame 4
+frame 54
+shot v_edge 209 ms, video memory 314 MB, 641k tris, 281 draws
+ERROR: Pages in use exist at exit in PagedAllocator: N16WorkerThreadPool5GroupE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.
+frame 68
+frame 139
+shot title0 442 ms, video memory 315 MB, 877k tris, 480 draws
+frame 14
+frame 30
+shot title_old 200 ms, video memory 315 MB, 877k tris, 480 draws
+frame 9
+frame 33
+shot title_ask 192 ms, video memory 316 MB, 877k tris, 482 draws
+frame 11
+frame 18
+shot title_keys 181 ms, video memory 317 MB, 878k tris, 513 draws
+frame 15
+frame 32
+shot title_set 186 ms, video memory 317 MB, 882k tris, 510 draws
+ERROR: Pages in use exist at exit in PagedAllocator: N16WorkerThreadPool5GroupE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.
+frame 5441
+frame 5498
+shot carry 5704 ms, video memory 310 MB, 806k tris, 402 draws
+frame 611
+frame 624
+shot water 1260 ms, video memory 312 MB, 867k tris, 486 draws
+frame 7
+frame 128
+shot picked 223 ms, video memory 312 MB, 875k tris, 479 draws
+frame 17
+frame 28
+shot hopper 178 ms, video memory 312 MB, 727k tris, 329 draws
+frame 6
+frame 26
+shot T_yard 384 ms, video memory 320 MB, 847k tris, 503 draws
+frame 23
+frame 75
+shot T_dirt 1160 ms, video memory 320 MB, 753k tris, 290 draws
+frame 17
+frame 68
+shot T_barn 308 ms, video memory 320 MB, 784k tris, 415 draws
+frame 11
+frame 65
+shot T_herd 225 ms, video memory 320 MB, 843k tris, 410 draws
+frame 57
+frame 80
+shot T_goat 357 ms, video memory 320 MB, 726k tris, 251 draws
+frame 31
+frame 43
+shot T_creek 221 ms, video memory 320 MB, 758k tris, 176 draws
+frame 71
+frame 92
+shot T_mist 803 ms, video memory 320 MB, 943k tris, 203 draws
+frame 118
+frame 232
+shot T_lamps 2591 ms, video memory 320 MB, 844k tris, 427 draws
+frame 16
+frame 87
+shot T_woods 151 ms, video memory 320 MB, 589k tris, 122 draws
+ERROR: Pages in use exist at exit in PagedAllocator: N16WorkerThreadPool5GroupE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.
+frame 4154
+frame 4195
+shot c_back 6859 ms, video memory 311 MB, 868k tris, 503 draws
+frame 534
+frame 547
+shot c_front 917 ms, video memory 311 MB, 709k tris, 229 draws
+frame 543
+frame 563
+shot c_wade 1663 ms, video memory 311 MB, 771k tris, 338 draws
+frame 7
+frame 14
+shot c_cow 218 ms, video memory 311 MB, 823k tris, 397 draws
+frame 11
+frame 81
+shot c_cow2 221 ms, video memory 311 MB, 812k tris, 414 draws
+frame 5
+frame 54
+shot c_horse 129 ms, video memory 311 MB, 663k tris, 211 draws
+frame 15
+frame 82
+shot c_pig 250 ms, video memory 311 MB, 806k tris, 421 draws
+frame 54
+frame 62
+shot c_sheep 349 ms, video memory 311 MB, 696k tris, 247 draws
+frame 9
+frame 42
+shot c_goat 133 ms, video memory 311 MB, 750k tris, 262 draws
+ERROR: Pages in use exist at exit in PagedAllocator: N16WorkerThreadPool5GroupE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 6.0.12, single-threaded, no GDExtension support.
+WARNING: Screen-space AA is only available when using the Forward+ or Mobile renderer.
+   at: viewport_set_screen_space_aa (servers/rendering/renderer_viewport.cpp:1463)
+mist false
+frame 3280
+frame 3321
+shot v_yard 5619 ms, video memory 300 MB, 687k tris, 503 draws
+frame 14
+frame 28
+shot v_meadow 142 ms, video memory 300 MB, 499k tris, 194 draws
+frame 581
+frame 612
+shot v_barn 1704 ms, video memory 300 MB, 641k tris, 405 draws
+frame 10
+frame 35
+shot v_woods 136 ms, video memory 300 MB, 466k tris, 128 draws
+frame 239
+frame 246
+shot v_house 522 ms, video memory 300 MB, 629k tris, 307 draws
+frame 595
+frame 612
+shot v_herd 952 ms, video memory 300 MB, 613k tris, 230 draws
+ERROR: Pages in use exist at exit in PagedAllocator: N16WorkerThreadPool5GroupE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
