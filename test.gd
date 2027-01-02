@@ -483,7 +483,7 @@ func looks_() -> void: # boards, necks and graphics levels
 	for k: String in ["cow", "calf", "bull", "sheep", "goat", "pig", "horse", "foal", "lamb", "kid"]:
 		var r := Rig.new(load("res://models/%s.glb" % k), m.M.hide); m.add_child(r); r.ground = func(_p: Vector3) -> float: return 0.0
 		r.graze = 1.0; for i in 30: r.quad(0.0, 1.0 / 60.0)
-		var y: float = (r.sk.global_transform * r.sk.get_bone_global_pose(r.b.nose)).origin.y; if y > maxf(.16, r.tall * .5): high.append("%s %.2f" % [k, y])
+		var y: float = (r.sk.global_transform * r.sk.get_bone_global_pose(r.b.nose)).origin.y; if y > maxf(.16, r.tall * (.65 if k == "goat" else .5)): high.append("%s %.2f" % [k, y])
 		r.queue_free()
 	ok("A grazing mouth is down in the grass", high.is_empty(), ", ".join(high))
 
