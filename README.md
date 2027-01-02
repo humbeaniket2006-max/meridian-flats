@@ -19,6 +19,8 @@ The Bluestem Café is a place you can walk into, open or lit up at night. Window
 
 ![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
 
+New in 0.9.9: Wade moves like a person. He breathes and shifts while he stands, looks around, talks with his hands, nods when you take a job and waves when you first come by in the morning. Your rancher breathes and shifts too when he stands still with empty hands.
+
 New in 0.9.8: no two boards of a cabin look alike, corners have corner boards, and sun shines through the leaves of the trees instead of leaving them black. From a hill or from above the meadow keeps one colour, without a round edge where the grass ends. Grazing animals bend their necks in two places and reach the grass with their mouths, so throat and jaw can be seen.
 
 New in 0.9.7: the cattle and every other four-legged animal put their hooves down and leave them there until the next step, uphill, downhill and in turns. They walk, trot and gallop in the right order of hooves, shoulders and hips rise over the leg that stands, and the head nods along. The herd sets off, stops and turns more slowly, as heavy animals do. The feet of eleven animals no longer stretch when they move.

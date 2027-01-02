@@ -214,11 +214,11 @@ func accept() -> void: # take the next job, skipping any you have already done o
 	while S.chapter < STORY.size() - 1 and finished(): S.chapter += 1
 	if S.chapter < STORY.size() - 1: chapter(S.chapter)
 	else: S.job = 0; say("Nothing left on Wade's list. The ranch is yours")
-var fidget := 18.0; var waved := 0; var said := ""; var chat_ := 0
+var fidget := 18.0; var said := ""; var chat_ := 0
 func greet(dt: float) -> void: # what Wade does with his hands and head: recorded motion, if it is there
 	var d := wade.position.distance_to(main.focus()); if d > 40.0 or not started: wade.play(""); return
 	fidget -= dt; var busy: bool = wade.act in ["nod", "wave", "look"]; var talks: bool = line and line[0] == WADE and d < 14.0
-	if waved != S.day and d < 10.0 and not busy: waved = S.day; wade.play("wave", 4); return
+	if int(S.get("waved", 0)) != int(S.day) and d < 10.0 and not busy: S.waved = S.day; wade.play("wave", 4); return
 	if busy and not (talks and wade.act == "look"): return
 	if talks: if said != line[1]: said = line[1]; chat_ = 1 - chat_; wade.play("talk%d" % (1 + chat_))
 	elif fidget < 0.0: fidget = rf(15, 30); wade.play("look", 1)

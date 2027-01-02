@@ -125,8 +125,9 @@ func hoof(i: int) -> Vector3: var L: Dictionary = paws[i]; return sk.global_tran
 func walk(v: float, dt: float, pose := "") -> void:
 	t += dt; if legs.is_empty(): ph += TAU * v / (1.25 + v * 0.36) * dt if v > 0.03 else 0.0
 	var a := clampf(v / 1.6, 0, 1) * 0.42 + clampf((v - 2.0) / 5.0, 0, 1) * 0.42; var run := smoothstep(2.6, 4.5, v)
-	ease_ = 1.0 - exp(-dt * soft) if soft > 0.0 else 1.0; if soft > 0.0: rot("head", gaze.y, gaze.x)
+	ease_ = 1.0 - exp(-dt * soft) if soft > 0.0 else 1.0; if soft > 0.0 or legs: rot("head", gaze.y, gaze.x)
 	if legs and pose != last:
+		if pose in ["sit", "bars", "kneel", "ride", "vault"]: act = ""; act_w = 0.0; now_.clear()
 		if pose in ["sit", "bars", "kneel", "ride", "vault"]: for n: String in ["ftL", "ftR", "haL", "haR", "chest"]: sk.set_bone_pose_rotation(b[n], Quaternion.IDENTITY)
 		elif last in ["sit", "bars", "kneel", "ride", "vault"]: for L: Dictionary in legs: L.at = Vector3.INF
 		last = pose

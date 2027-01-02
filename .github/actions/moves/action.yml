@@ -1,0 +1,17 @@
+name: Recorded motion
+description: Fetches models/moves.res from the private repo meridian-flats-moves. Adobe does not allow these files to be shared, so they must not be in this repo. Without the key the game is built with its older poses, but a release stops.
+inputs:
+  key:
+    description: The secret MOVES_KEY, a deploy key that can only read the private repo
+runs:
+  using: composite
+  steps:
+    - if: inputs.key != ''
+      uses: actions/checkout@v5
+      with: { repository: "${{ github.repository_owner }}/meridian-flats-moves", ssh-key: "${{ inputs.key }}", path: moves_src, persist-credentials: false }
+    - shell: bash
+      run: |
+        [ ! -f moves_src/moves.res ] || cp moves_src/moves.res models/; rm -rf moves_src
+        if [ -f models/moves.res ]; then echo "::notice title=Recorded motion::in this build"
+        elif [[ $GITHUB_REF = refs/tags/v* ]]; then echo "::error title=Recorded motion::models/moves.res is missing, so this release was stopped. Check that the secret MOVES_KEY exists here, that its public half is a deploy key of meridian-flats-moves, and that moves.res is in that repo."; exit 1
+        else echo "::notice title=Recorded motion::not in this build, Wade keeps his older poses"; fi
