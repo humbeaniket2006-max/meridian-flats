@@ -102,7 +102,7 @@ func shots() -> void:
 			var z: Vector2i = sheets[k][0].get_size(); var out := Image.create(z.x * 3, z.y * 2, false, Image.FORMAT_RGB8)
 			for i in mini(6, sheets[k].size()): sheets[k][i].convert(Image.FORMAT_RGB8); out.blit_rect(sheets[k][i], Rect2i(Vector2i.ZERO, z), Vector2i(z.x * (i % 3), z.y * (i / 3)))
 			out.save_jpg("/tmp/s/field_%d.jpg" % k, .9)
-	if "Q" in w: # kinds of light side by side, with the time the graphics card takes: lights=now,ssil,sdfgi  only=yard,barnin
+	if "U" in w: # kinds of light side by side, with the time the graphics card takes: lights=now,ssil,sdfgi  only=yard,barnin
 		var K: Ranch = m.ranch; var V := get_window(); m.hud.visible = false; m.args["free"] = "1"; K.line.clear(); K.queue.clear(); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; await step(60); var g := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, m.height(x, z) + y, z)
 		var see := {"yard": [g.call(8, 1.7, 41), g.call(40, 2.5, -4), 58, 9.5], "barn": [g.call(33, 1.7, 14), g.call(50, 4.0, -8), 62, 17.0], "house": [g.call(-14, 1.7, 14), g.call(-30, 3.5, -16), 60, 16.5], "barnin": [g.call(50, 1.7, .5), Vector3(50, 2.0, -12), 74, 10.0], "cafein": [g.call(200.3, 2.0, -116.1), g.call(195.4, 1.2, -121), 74, 10.0], "meadow": [g.call(34, 1.5, 62), g.call(90, 3.0, 130), 58, 9.5], "woods": [g.call(70, 1.8, 262), g.call(95, 4.0, 330), 60, 9.5], "feet": [], "top": [g.call(40, 12.0, 110), g.call(67, 0, 152), 62, 12.0]}
 		for n: String in String(m.args.get("only", "yard,barn,house,barnin,cafein,meadow,woods,feet,top")).split(","):
@@ -121,7 +121,7 @@ func shots() -> void:
 				look(q[0], q[1], q[2]); for i in 50: await get_tree().process_frame
 				var id := V.get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(id, true); var gpu := []; var t0 := Time.get_ticks_usec()
 				for i in 240: await get_tree().process_frame; gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(id))
-				var ms := (Time.get_ticks_usec() - t0) / 240000.0; gpu.sort(); print("LIGHT %s %s gpu %.1f frame %.1f" % [n, k, gpu[30], ms]); await snap("Q_%s_%s" % [n, k]); V.use_taa = false; e.sdfgi_enabled = false; e.ssao_light_affect = 0.0
+				var ms := (Time.get_ticks_usec() - t0) / 240000.0; gpu.sort(); print("LIGHT %s %s gpu %.1f frame %.1f" % [n, k, gpu[30], ms]); await snap("U_%s_%s" % [n, k]); V.use_taa = false; e.sdfgi_enabled = false; e.ssao_light_affect = 0.0
 	if "l" in w: # the looks: a cabin, its boards, a fence rail and trees against the sun; only=corner,oak19
 		var K: Ranch = m.ranch; var W: Wood = K.W; var V := get_viewport(); m.hud.visible = false; m.args["free"] = "1"; K.line.clear(); K.queue.clear(); var want := String(m.args.get("only", "cabin,corner,board,rail,oak12,oak19,fir19,mix12,storm,night")).split(",")
 		if "cabin" in want or "corner" in want or "board" in want:
