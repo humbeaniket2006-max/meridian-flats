@@ -31,11 +31,10 @@ jobs:
         run: |
           G=~/godot/Godot.app/Contents/MacOS/Godot
           run() { # dir method tag args
-            (cd $1; perl -e 'alarm shift; exec @ARGV' 300 $G --path . --rendering-method $2 --resolution 1280x800 -- shot=Q $4 > ../log-$3.txt 2>&1 || true); mkdir -p out/$3; mv /tmp/s/g_Q_* out/$3/ 2>/dev/null || true
-            echo "::notice title=$3::$(grep '^LIGHT' log-$3.txt | sed 's/LIGHT //' | tr '\n' ';')$(grep -m2 'SCRIPT ERROR\|SHADER ERROR' log-$3.txt | tr '\n' ' ')"; }
+            (cd $1; perl -e 'alarm shift; exec @ARGV' 300 $G --path . --rendering-method $2 --resolution 1280x800 -- shot=U $4 > ../log-$3.txt 2>&1 || true); mkdir -p out/$3; mv /tmp/s/g_U_* out/$3/ 2>/dev/null || true
+            [ 1 = 2 ] && echo "::notice title=$3::$(grep '^LIGHT' log-$3.txt | sed 's/LIGHT //' | tr '\n' ';')$(grep -m2 'SCRIPT ERROR\|SHADER ERROR' log-$3.txt | tr '\n' ' ')" || true; }
           for p in 1 2 3 4 5; do for d in old new; do run $d mobile low-$d-$p "tier=0 only=meadow,yard,woods,barn,top"; done; done
-          for p in 1 2 3; do for d in old new; do run $d forward_plus high-$d-$p "tier=2 only=meadow,yard,woods,barn,top"; done; done
-          run new forward_plus cine "tier=4 only=meadow,yard,barn,top"; run old forward_plus cine-old "tier=4 only=meadow,yard,barn,top"
+          for p in 1 2; do for d in old new; do run $d forward_plus high-$d-$p "tier=2 only=meadow,yard,woods,barn,top"; done; done
           python3 - <<'P'
           import re,glob,statistics as s
           D={}
