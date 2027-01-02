@@ -107,11 +107,12 @@ func hooves(v: float, dt: float, turn: float) -> void:
 var down_n := .98; var down_h := .4; var sink_n := 0.0; var askew := 0.0 # how far the neck turns, how the head turns against it, how far the shoulders let the neck down, so that the mouth meets the grass
 func bow_neck() -> void:
 	if not b.has("nape"): return
-	var H := tall; sink_n = H * .10; var face_: Vector3 = rest.nose; askew = atan2(face_.x, face_.z); if absf(askew) < .25: askew = 0.0
-	var best := 1e9 # the face ends up steep, the mouth in the grass
-	for i in 60:
-		var a := .5 + i * .03; var n1 := Basis(Vector3.RIGHT, a * .55); var n2 := n1 * Basis(Vector3.RIGHT, a * .45); var steep := .80; var p: Vector3 = (rest.body as Vector3) + (rest.neck as Vector3) - Vector3(0, sink_n, 0) + n1 * (rest.nape as Vector3) + n2 * (rest.head as Vector3) + Basis(Vector3.RIGHT, steep) * face_; var miss := absf(p.y - H * .10); var dir := n2 * (rest.head as Vector3).normalized()
-		if miss < best - .001 and dir.y > -.995 and dir.z > (.30 if H < 1.2 else .10): best = miss; down_n = a; down_h = steep - a
+	var H := tall; var face_: Vector3 = rest.nose; askew = atan2(face_.x, face_.z); if absf(askew) < .25: askew = 0.0
+	var best := 1e9; var root: Vector3 = (rest.body as Vector3) + (rest.neck as Vector3) # tries how far to bend: mouth in the grass first, then the less crooked pose
+	for s_: float in [.08, .12, .17]: for steep: float in [.80, 1.0, 1.2]: for i in 55:
+		var a := .5 + i * .03; var n1 := Basis(Vector3.RIGHT, a * .55); var n2 := Basis(Vector3.RIGHT, a); var dir := n2 * (rest.head as Vector3).normalized(); if dir.z < .04 or dir.y > .2: continue
+		var p: Vector3 = root - Vector3(0, H * s_, 0) + n1 * (rest.nape as Vector3) + n2 * (rest.head as Vector3) + Basis(Vector3.RIGHT, steep) * face_
+		var bad := absf(p.y - H * .12) + H * (.10 * (steep - .80) + .5 * (s_ - .08) + .25 * maxf(0.0, .34 - dir.z)); if bad < best: best = bad; down_n = a; down_h = steep - a; sink_n = H * s_
 func neck_(add: float, tip: float) -> void:
 	if not b.has("nape"): rot("neck", graze * .98 + add, look * .45); rot("head", graze * (.40 + .05 * sin(t * 5.0)) - .05 + tip, look * .35); return
 	var g := minf(graze, 1.05); rot("neck", g * down_n * .55 + add * .6, look * .25); rot("nape", g * down_n * .45 + add * .4, look * .25); rot("head", g * (down_h + .05 * sin(t * 5.0)) - .05 * (1.0 - g) + tip, look * .30 - askew * (.5 + .5 * minf(1.0, g))); sk.set_bone_pose_position(b.neck, (rest.neck as Vector3) - Vector3(0, sink_n * g, 0))

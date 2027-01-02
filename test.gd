@@ -30,6 +30,7 @@ func _ready() -> void:
 		if m.args.get("test", "") == "learn": await learn_()
 		if m.args.get("test", "") == "gait": await gait_()
 		if m.args.get("test", "") == "hooves": await hooves_()
+		if m.args.get("test", "") == "looks": await looks_()
 		if m.args.get("test", "") == "hold": await hold_()
 		if m.args.get("test", "") == "prof": await prof()
 	if is_inside_tree(): get_tree().quit()
@@ -119,8 +120,8 @@ func shots() -> void:
 				if k.begins_with("sdfgi"): e.ssil_enabled = k == "sdfgi+"; e.sdfgi_enabled = true; e.sdfgi_use_occlusion = true; e.sdfgi_cascades = 4; e.sdfgi_max_distance = 160.0; e.sdfgi_energy = 1.0; e.sdfgi_bounce_feedback = .4; e.sdfgi_read_sky_light = true
 				look(q[0], q[1], q[2]); for i in 50: await get_tree().process_frame
 				var id := V.get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(id, true); var gpu := []; var t0 := Time.get_ticks_usec()
-				for i in 60: await get_tree().process_frame; gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(id))
-				var ms := (Time.get_ticks_usec() - t0) / 60000.0; gpu.sort(); print("LIGHT %s %s gpu %.1f frame %.1f" % [n, k, gpu[30], ms]); await snap("Q_%s_%s" % [n, k]); V.use_taa = false; e.sdfgi_enabled = false; e.ssao_light_affect = 0.0
+				for i in 240: await get_tree().process_frame; gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(id))
+				var ms := (Time.get_ticks_usec() - t0) / 240000.0; gpu.sort(); print("LIGHT %s %s gpu %.1f frame %.1f" % [n, k, gpu[30], ms]); await snap("Q_%s_%s" % [n, k]); V.use_taa = false; e.sdfgi_enabled = false; e.ssao_light_affect = 0.0
 	if "l" in w: # the looks: a cabin, its boards, a fence rail and trees against the sun; only=corner,oak19
 		var K: Ranch = m.ranch; var W: Wood = K.W; var V := get_viewport(); m.hud.visible = false; m.args["free"] = "1"; K.line.clear(); K.queue.clear(); var want := String(m.args.get("only", "cabin,corner,board,rail,oak12,oak19,fir19,mix12,storm,night")).split(",")
 		if "cabin" in want or "corner" in want or "board" in want:
@@ -468,6 +469,23 @@ func gait_() -> void: # a boot that is down does not slide, at any pace, on slop
 	for i in 90: r.walk(0.0, dt)
 	var a0 := r.sole(0); for i in 60: r.walk(0.0, dt); still = maxf(still, r.sole(0).distance_to(a0))
 	ok("Standing is still", still < .006 and not r.legs[0].up and not r.legs[1].up, "%.1f mm" % (still * 1000)); r.queue_free()
+
+func looks_() -> void: # boards, necks and graphics levels
+	var W: Wood = m.ranch.W; var P: Array = W.shape("wall"); var a := W.boxes(P, Color.WHITE, 41); var b := W.boxes(P, Color.WHITE, 41); var c := W.boxes(P, Color.WHITE, 42); var ua: PackedVector2Array = a.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]; var ub: PackedVector2Array = b.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]; var uc: PackedVector2Array = c.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var per := ua.size() / P.size(); var seen := {}; for i in P.size(): seen[Vector2i((ua[i * per] * 200.0).round())] = true
+	ok("Every board shows its own piece of wood", seen.size() >= P.size() - 1, "%d of %d" % [seen.size(), P.size()]); ok("A building looks the same after loading, its neighbour does not", ua == ub and ua != uc)
+	W.fine = true; var d := W.boxes(P, Color.WHITE, 41); W.fine = false; var box_a := a.get_aabb(); var box_d := d.get_aabb(); ok("Boards with worked edges are no bigger", d.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() > ua.size() and (box_a.size - box_d.size).length() < .001)
+	var was: int = m.tier; var ph: bool = m.phone
+	for p: bool in [true, false]:
+		m.phone = p; for l in (3 if p else 5): m.tier = l; m.apply(); await step(2)
+	m.phone = ph; m.tier = was; m.apply(); ok("Every graphics level can be chosen", m.tier == was)
+	var high := []
+	for k: String in ["cow", "calf", "bull", "sheep", "goat", "pig", "horse", "foal", "lamb", "kid"]:
+		var r := Rig.new(load("res://models/%s.glb" % k), m.M.hide); m.add_child(r); r.ground = func(_p: Vector3) -> float: return 0.0
+		r.graze = 1.0; for i in 30: r.quad(0.0, 1.0 / 60.0)
+		var y: float = (r.sk.global_transform * r.sk.get_bone_global_pose(r.b.nose)).origin.y; if y > maxf(.16, r.tall * .5): high.append("%s %.2f" % [k, y])
+		r.queue_free()
+	ok("A grazing mouth is down in the grass", high.is_empty(), ", ".join(high))
 
 func hooves_() -> void: # the same for four legs: the tip of a hoof that is down stays where it is
 	var dt := 1.0 / 60.0; var hill := [0.0]

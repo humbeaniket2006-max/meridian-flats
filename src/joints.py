@@ -30,6 +30,8 @@ def unstick(at,P,F,nm):
             q=mine&(abs(P[:,1]-y)<H*.06); w=q&((F[:,k]+F[:,u])>.5); w=w if w.sum()>12 else q; ax.append(np.median(P[w][:,[0,2]],0) if w.any() else [np.nan]*2)
         ax=np.array(ax); ok=~np.isnan(ax[:,0]); ys,ax=ys[ok],ax[ok]; c=np.c_[np.interp(P[:,1],ys,ax[:,0]),np.interp(P[:,1],ys,ax[:,1])]; d=np.linalg.norm(P[:,[0,2]]-c,axis=1)
         R=H*np.interp(P[:,1],[.15*H,.5*H],[.30,.16]); a=mine*ss(1.5*R,R,d)*ss(.80*H,.45*H,P[:,1])*np.where(F[:,t]>.5,d<.07*H,1.); up=ss(kn-.07*H,kn+.07*H,P[:,1]); F*=(1-a)[:,None]; F[:,u]+=a*up; F[:,k]+=a*(1-up)
+HORNED='goat billy ram buck moose bull'.split() # horns and antlers curve back over the neck and belong to the head all the same
+def horns(at,P,F,nm): k=nm.index('head'); h=at['fuL'][1]; o=-.03 if NAME=='goat' else .05; a=ss(at['head'][1]+o*h,at['head'][1]+(o+.07)*h,P[:,1])*(P[:,2]>at['neck'][2]-.35*h); F*=(1-a)[:,None]; F[:,k]+=a
 HERD='bear billy boar buck bull calf cat cow coyote doe foal fox goat horse kid lamb moose pig piglet ram sheep wolf'.split()
 KIND={'hand':person,**dict.fromkeys(HERD,beast)}
 def add(n):
@@ -45,6 +47,7 @@ def add(n):
     for x in names: at(x)
     A0=j['meshes'][0]['primitives'][0]['attributes']; P0=get(A0['POSITION']).astype(float); W0=np.zeros((len(P0),len(names))); np.add.at(W0,(np.arange(len(P0))[:,None],get(A0['JOINTS_0']).astype(int)),get(A0['WEIGHTS_0']).astype(float))
     if n in STUCK: unstick(world,P0,W0,names)
+    if n in HORNED: horns(world,P0,W0,names)
     globals()['NAME']=n; new,move=KIND[n](world,P0,W0,names); ibm=get(sk['inverseBindMatrices']).astype('f8')
     for x,p,w,_,_ in new: N.append({'name':x}); J.append(len(N)-1); names.append(x); world[x]=np.array(w,float); par[x]=p; ibm=np.vstack([ibm,np.r_[1,0,0,0,0,1,0,0,0,0,1,0,-world[x],1.]])
     par.update({k:v for k,v in move.items() if k in names}); idx={x:J[i] for i,x in enumerate(names)}
@@ -54,7 +57,7 @@ def add(n):
     sk['inverseBindMatrices']=put(ibm.astype('<f4'),5126,'MAT4')
     for p in (p for m in j['meshes'] for p in m['primitives']):
         A=p['attributes']; P,K,W=get(A['POSITION']).astype(float),get(A['JOINTS_0']).astype(int),get(A['WEIGHTS_0']).astype(float); F=np.zeros((len(P),len(names))); np.add.at(F,(np.arange(len(P))[:,None],K),W)
-        if n in STUCK: F[:,:W0.shape[1]]=W0
+        if n in STUCK+HORNED: F[:,:W0.shape[1]]=W0
         for x,_,_,src,g in new: i,o=names.index(x),names.index(src); t=F[:,o]*g(P); F[:,i]+=t; F[:,o]-=t
         o=np.argsort(-F,1)[:,:4]; w=np.take_along_axis(F,o,1); w/=w.sum(1,keepdims=True); o=np.where(w>0,o,0); A['JOINTS_0']=put(o.astype('u1'),5121,'VEC4'); A['WEIGHTS_0']=put(w.astype('<f4'),5126,'VEC4')
     while len(B)%4: B.append(0)
