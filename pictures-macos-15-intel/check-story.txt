@@ -1,0 +1,60 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+load ms [640, 1064, 1081, 1784, 2040, 2471, 2525, 2680, 2788, 2790]
+PASS  Ranch starts with stock  
+PASS  Chapter 1, First light  $6500, day 1 8:00, Put hay in the feed bunks (0/3)
+PASS  Wade speaks on the radio card  
+PASS  Carrying bale 1  
+PASS  Carrying bale 2  
+PASS  Carrying bale 3  
+PASS  Chapter 2, Feed  $6500, day 1 8:00, Push the strays back through the east gap (0/3)
+note  strays home after 55 s
+PASS  Chapter 3, Strays  $6500, day 1 9:00, Repair the broken panels (0/3)
+PASS  Chapter 4, Mend the fence  $6380, day 1 9:00, Milk two cows (0/2). Walk up slowly
+PASS  A real can in his arms  
+PASS  Chapter 5, Morning milk  $6380, day 1 10:00, Cut 500 bushels of wheat (0/500)
+note  tank full after 105 s of cutting
+PASS  Harvester fills its tank  299 bu
+PASS  Harvester can unload at the bins  299 bu in
+PASS  Trailer empties into the bins  559 bu in the bins
+PASS  Chapter 6, Harvest  $6380, day 1 12:00, Sell 500 bushels in the Market
+PASS  Chapter 7, The board price  $9480, day 1 12:00, Drive the pickup to the general store and buy two hens
+note  Hen: Park the pickup at the store
+PASS  Hens refused without the pickup there  
+PASS  Two hens on board  
+PASS  Chapter 8, Town run  $9430, day 1 12:00, Pick up a sack of feed
+PASS  Hens in the yard  
+PASS  The sack is used up  
+PASS  Eggs gathered one by one  4 eggs
+PASS  Chapter 9, Chores  $9430, day 1 13:00, Cheese ready in 1 h
+PASS  Box in his arms  
+PASS  The box is on the pickup  
+PASS  Café opens  
+PASS  Chapter 10, First delivery  $9640, day 1 18:00, Hitch the stock trailer to the pickup
+PASS  Stock trailer hitched to the pickup  
+PASS  Dairy cow bought  
+PASS  Loaded stock trailer follows  
+PASS  Chapter 11, A cow of your own  $8040, day 1 18:00, Be in the east pasture by dark, or sleep at the house
+PASS  She joined the herd  
+PASS  Four coyotes after dark  
+PASS  Chapter 12, Eyes in the grass  $8040, day 1 20:00, Build a pole shelter in or near the pasture
+PASS  Placing shows the building first  
+PASS  Spot is clear  
+PASS  It starts as a frame  
+PASS  Four bundles finish it  
+PASS  Chapter 13, Weather coming  $5140, day 1 20:00, Wait out the storm
+PASS  Room for more cattle  
+PASS  Storm darkens the sky and rains  0.17
+PASS  Chapter 14, Ride it out  $5140, day 1 22:00, Buy a rifle and a deer tag at the store. Open 7 am to 8 pm
+PASS  Rifle brings down a deer  1 shots, 0 tags left
+PASS  Chapter 15, The timber  $4455, day 1 9:00, Pay the bank $25,000 by the end of day 10
+PASS  Note paid  
+PASS  Chapter 16, The note  $1000, day 1 9:00, The ranch is yours. Grow it
+PASS  Sleep starts a new day  day 2, 6.2 h
+PASS  Wool  
+PASS  Every product has a picture  []
+PASS  Marked-out buildings can all be nailed up  
+PASS  Every building can be placed  11 placed
+PASS  ATV drives  55 km/h
+PASS  Game saves  9 KB
+PASS  Game loads  

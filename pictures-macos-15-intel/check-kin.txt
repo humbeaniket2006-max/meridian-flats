@@ -1,0 +1,39 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+load ms [1386, 1580, 1595, 2397, 2872, 4226, 4331, 4537, 4776, 4779]
+PASS  No lambs without a ram  2
+PASS  A lamb is born  
+PASS  A kid is born  
+PASS  The lamb goes to its mother  
+PASS  A lamb cannot be shorn or milked  Still young
+PASS  Lamb and kid grow up  
+PASS  A shorn ewe stays a ewe  w 0.001
+PASS  One hog alone has no litter  
+PASS  With a boar she does  4
+PASS  Calves come sooner with a bull  0.042 and 0.075
+PASS  The bull keeps to the pasture  
+PASS  One of each male  
+note  Bull: Hitch the stock trailer first
+PASS  No bull without the trailer  
+PASS  A bull rides in the trailer  
+PASS  And goes to the pasture  
+PASS  Two foxes and five turkeys  
+PASS  Turkeys run from you  34 m
+PASS  You can walk up the porch and into the house  (0.10, 0.60, 3.07)
+PASS  And through to the bed  (-3.55, 0.60, -1.85) Sleep until morning
+PASS  You can walk through the café door up to the counter  (198.03, 0.00, -119.29)
+PASS  Orders at the till  Bluestem Café orders
+PASS  The café wall is solid  x 200.54
+PASS  June has something to say  Talk to June
+PASS  Ruth has something to say  Talk to Ruth
+PASS  Dale has something to say  Talk to Dale
+PASS  Burl has something to say  Talk to Burl
+PASS  Cody has something to say  Talk to Cody
+PASS  A foal on the fourth day  
+PASS  It grows  
+PASS  The save keeps the lamb, the bull and the foal  
+PASS  And brings back a lamb  
+WARNING: 13 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2609)
+ERROR: 5 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

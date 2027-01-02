@@ -1,0 +1,244 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward+ - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Not enough bytes for uniform in shader container.
+   at: from_bytes (servers/rendering/rendering_shader_container.cpp:851)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Not enough bytes for uniform in shader container.
+   at: from_bytes (servers/rendering/rendering_shader_container.cpp:851)
+ERROR: Failed to parse shader container from binary.
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4288)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Failed to parse shader container from binary.
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4288)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Not enough bytes for uniform in shader container.
+   at: from_bytes (servers/rendering/rendering_shader_container.cpp:851)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Failed to parse shader container from binary.
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4288)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Not enough bytes for uniform in shader container.
+   at: from_bytes (servers/rendering/rendering_shader_container.cpp:851)
+ERROR: Failed to parse shader container from binary.
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4288)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Not enough bytes for uniform in shader container.
+   at: from_bytes (servers/rendering/rendering_shader_container.cpp:851)
+ERROR: Failed to parse shader container from binary.
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4288)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Not enough bytes for uniform in shader container.
+   at: from_bytes (servers/rendering/rendering_shader_container.cpp:851)
+ERROR: Failed to parse shader container from binary.
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4288)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+ERROR: Shader was compiled with argument buffers enabled, but this device does not support them
+   at: shader_create_from_container (drivers/metal/rendering_device_driver_metal.cpp:1185)
+ERROR: Condition "!shader_id" is true. Returning: RID()
+   at: shader_create_from_bytecode_with_samplers (servers/rendering/rendering_device.cpp:4305)
+first picture after 17 s, forward_plus

@@ -1,0 +1,41 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+load ms [458, 789, 804, 1036, 1353, 1614, 1662, 1735, 1807, 1808]
+PASS  Pickup settles on its springs  height 0.00, sleeping true
+PASS  Bales, barrels and hay stay put  
+PASS  Drive prompt  
+PASS  Pickup accelerates  50 mph after 14 s, 0 to 45 mph in 9.5 s, drift from lane -0.0 m
+PASS  Brakes stop it  27 m, nose dips 1.7 degrees
+PASS  Corners without rolling over  leans 4.1 degrees, turned 164 degrees
+PASS  A hard hit breaks a fence panel  (69.7, 0.1, 44.6) to (69.7, 0.1, 41.3), 21 mph, 1 loose
+PASS  Get out  Drive
+PASS  Run speed  5.7 m in 1 s
+PASS  Stable wall is solid  x 3.70
+PASS  Ride prompt  
+PASS  Horse gallops  28 mph, 69 m from the stable
+PASS  Horse stops  
+PASS  Horse waits near you  
+PASS  Horse goes home when you leave  
+PASS  Trailer starts on the tractor  
+PASS  Tractor tows the empty trailer  29 km/h
+PASS  Drawbar holds  0 mm apart
+PASS  Eight tonnes of grain slow it down  18 km/h after 4.6 s, trailer weighs 7.8 t
+PASS  Loaded rig stops straight  2 m
+PASS  Harvester sits level  
+PASS  Harvester cuts a clean lane  37 bu, 304 m2, 11 km/h under load
+PASS  Stubble and straw behind it  (0.0, 1.0, 0.0, 1.0) at (-152.5867, -0.788922, 100.0846), pos (-158.5857, -0.677965, 100.1012) yaw -1.57
+PASS  Wheat beside it still stands  
+PASS  Pipe fills the trailer  130 bu moved, pipe end 3.6 m up
+PASS  Hitch picks the trailer up  
+PASS  Grain goes into the bins  130 bu
+PASS  Thumb stick walks while the other thumb turns the view  1.9 m, view turned 30 degrees
+PASS  Letting go stops  
+PASS  Drive button  
+PASS  Lever and steering wheel together  20 km/h, wheels 21 degrees
+PASS  Steering wheel centres itself  
+PASS  Market list scrolls under a thumb  120 px
+PASS  Minus button  8 eggs
+PASS  Eggs sold by touch  $10.80
+PASS  Market closes  
+PASS  No buttons overlap  [] at (1280.0, 960.0)
+PASS  Cattle stay in the pasture for 30 s  0 out

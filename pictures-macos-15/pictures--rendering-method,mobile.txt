@@ -1,0 +1,76 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 3.2 - Forward Mobile - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+mist false
+frame 14
+frame 318
+shot v_yard 362 ms, video memory 790 MB, 906k tris, 567 draws
+frame 3
+frame 78
+shot v_meadow 95 ms, video memory 792 MB, 707k tris, 260 draws
+frame 6
+frame 23
+shot v_barn 41 ms, video memory 792 MB, 866k tris, 495 draws
+frame 3
+frame 46
+shot v_woods 66 ms, video memory 793 MB, 700k tris, 184 draws
+frame 3
+frame 87
+shot v_bhouse 107 ms, video memory 793 MB, 955k tris, 389 draws
+frame 3
+frame 82
+shot v_bcoop 101 ms, video memory 793 MB, 786k tris, 373 draws
+frame 319
+frame 2256
+shot v_bstore 2280 ms, video memory 803 MB, 953k tris, 410 draws
+frame 3
+frame 22
+shot v_bstable 39 ms, video memory 804 MB, 726k tris, 296 draws
+frame 3
+frame 88
+shot v_filler 101 ms, video memory 804 MB, 1084k tris, 346 draws
+frame 3
+frame 24
+shot v_bed 43 ms, video memory 804 MB, 1106k tris, 496 draws
+frame 3
+frame 18
+shot v_wellby 38 ms, video memory 804 MB, 1095k tris, 398 draws
+frame 3
+frame 12
+shot v_filler 28 ms, video memory 804 MB, 1103k tris, 352 draws
+frame 5
+frame 1265
+shot v_cafe 1287 ms, video memory 805 MB, 1048k tris, 411 draws
+frame 7
+frame 479
+shot v_herd 503 ms, video memory 805 MB, 875k tris, 343 draws
+frame 9
+frame 18
+shot title0 43 ms, video memory 805 MB, 853k tris, 490 draws
+frame 9
+frame 21
+shot title1 41 ms, video memory 805 MB, 822k tris, 311 draws
+frame 11
+frame 22
+shot title2 49 ms, video memory 805 MB, 1020k tris, 493 draws
+frame 8
+frame 15
+shot title3 35 ms, video memory 805 MB, 756k tris, 334 draws
+frame 8
+frame 18
+shot title4 40 ms, video memory 805 MB, 628k tris, 182 draws
+frame 9
+frame 18
+shot title5 36 ms, video memory 805 MB, 890k tris, 602 draws
+frame 6
+frame 19
+shot title_old 36 ms, video memory 806 MB, 889k tris, 602 draws
+frame 8
+frame 76
+shot title_ask 92 ms, video memory 806 MB, 890k tris, 604 draws
+frame 15
+frame 55
+shot title_keys 74 ms, video memory 806 MB, 890k tris, 637 draws
+frame 13
+frame 39
+shot title_set 54 ms, video memory 807 MB, 895k tris, 635 draws
