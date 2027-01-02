@@ -210,10 +210,19 @@ func style(f: bool) -> void: # open ranch or story, changeable at any time
 	HOUR = 120.0 if f else 40.0; queue = []; line = []; pin = {}
 	if started and not f: chapter(S.chapter)
 func accept() -> void: # take the next job, skipping any you have already done on your own
-	S.job = 1; S.chapter = maxi(1, S.chapter); S.step = 0
+	S.job = 1; S.chapter = maxi(1, S.chapter); S.step = 0; if wade.position.distance_to(main.focus()) < 14.0: wade.play("nod", 1)
 	while S.chapter < STORY.size() - 1 and finished(): S.chapter += 1
 	if S.chapter < STORY.size() - 1: chapter(S.chapter)
 	else: S.job = 0; say("Nothing left on Wade's list. The ranch is yours")
+var fidget := 18.0; var said := ""; var chat_ := 0
+func greet(dt: float) -> void: # what Wade does with his hands and head: recorded motion, if it is there
+	var d := wade.position.distance_to(main.focus()); if d > 40.0 or not started: wade.play(""); return
+	fidget -= dt; var busy: bool = wade.act in ["nod", "wave", "look"]; var talks: bool = line and line[0] == WADE and d < 14.0
+	if int(S.get("waved", 0)) != int(S.day) and d < 10.0 and not busy: S.waved = S.day; wade.play("wave", 4); return
+	if busy and not (talks and wade.act == "look"): return
+	if talks: if said != line[1]: said = line[1]; chat_ = 1 - chat_; wade.play("talk%d" % (1 + chat_))
+	elif fidget < 0.0: fidget = rf(15, 30); wade.play("look", 1)
+	else: wade.play("idle")
 func drop_job() -> void: S.job = 0; queue = []; line = []; main.hud.banner = 0.0
 func clock(hr: float) -> String: var n := int(fposmod(hr, 24)); return "%d %s" % [(n + 11) % 12 + 1, "am" if n < 12 else "pm"]
 func lay() -> float: return 3.4 if S.hour >= 5 and S.hour < 12 else .08 # hens lay in the morning
@@ -879,7 +888,7 @@ func daylight() -> void: # sun path, sky brightness and colour from the clock an
 	main.M.creek.set_shader_parameter("rain", st); var me: Environment = e.duplicate(); me.tonemap_mode = Environment.TONE_MAPPER_LINEAR; me.glow_enabled = false; me.adjustment_enabled = false; me.ssao_enabled = false; me.ssil_enabled = false; me.volumetric_fog_enabled = false; main.mcam.environment = me
 func _physics_process(dt: float) -> void:
 	if not main.ready_ or not main.farm: return
-	fast = (main.run and main.stick.length() > .3 and main.mode != "drive") or (main.mode == "ride" and main.hv > 5.0); wade.walk(0, dt); people(dt)
+	fast = (main.run and main.stick.length() > .3 and main.mode != "drive") or (main.mode == "ride" and main.hv > 5.0); greet(dt); wade.walk(0, dt); people(dt)
 	if wade.position.distance_to(main.focus()) < 9: wade.rotation.y = lerp_angle(wade.rotation.y, atan2(main.focus().x - wade.position.x, main.focus().z - wade.position.z), dt * 3.0)
 	for c: Dictionary in cows: herd(c, dt)
 	for q: Dictionary in stock: roam(q, dt)

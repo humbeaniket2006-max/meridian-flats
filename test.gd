@@ -32,6 +32,7 @@ func _ready() -> void:
 		if m.args.get("test", "") == "hooves": await hooves_()
 		if m.args.get("test", "") == "looks": await looks_()
 		if m.args.get("test", "") == "hold": await hold_()
+		if m.args.get("test", "") == "moves": await moves_()
 		if m.args.get("test", "") == "prof": await prof()
 	if is_inside_tree(): get_tree().quit()
 func step(n: int) -> void: # undrawn while playing: the software renderer is slow; needs --fixed-fps
@@ -139,6 +140,27 @@ func shots() -> void:
 				var o: Vector3 = best.x.origin; var away := 11.0 if kind == "oak" else 13.0; if n.begins_with("mix"): away = 46.0
 				var e := o - fl * away; e.y = m.height(e.x, e.z) + 1.7; look(e, o + Vector3(0, 4.6 if kind == "oak" else 6.0, 0), 62)
 			V.disable_3d = false; await snap("l_" + n)
+	if "K" in w: # a short film: without recorded motion on the left, with it on the right
+		var vp := SubViewport.new(); vp.size = Vector2i(640, 480); vp.own_world_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.msaa_3d = Viewport.MSAA_4X; add_child(vp); m.get_viewport().disable_3d = true; var cm := Camera3D.new(); cm.fov = 30; vp.add_child(cm); cm.look_at_from_position(Vector3(.5, 1.35, 4.3), Vector3(0, .98, 0)); var l := DirectionalLight3D.new(); l.light_energy = 1.4; l.shadow_enabled = true; vp.add_child(l); l.look_at_from_position(Vector3(1.5, 4, 3.5), Vector3.ZERO)
+		var en := WorldEnvironment.new(); en.environment = Environment.new(); en.environment.background_mode = Environment.BG_COLOR; en.environment.background_color = Color(.62, .66, .70); en.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; en.environment.ambient_light_color = Color(.8, .85, .95); en.environment.ambient_light_energy = .8; vp.add_child(en); var fl := MeshInstance3D.new(); fl.mesh = PlaneMesh.new(); fl.mesh.size = Vector2(30, 30); var fm := StandardMaterial3D.new(); fm.albedo_color = Color(.42, .44, .40); fl.material_override = fm; vp.add_child(fl)
+		var two: Array = []; for x: float in [-.62, .62]: var r := Rig.new(load("res://models/hand.glb"), m.M.hand0); vp.add_child(r); r.position.x = x; two.append(r)
+		var cue := {0: ["idle", 0], 20: ["wave", 4], 50: ["idle", 0], 66: ["talk1", 0], 138: ["nod", 1], 168: ["talk2", 0], 208: ["look", 1], 272: ["idle", 0]}
+		for f in 290:
+			if cue.has(f): two[1].play(cue[f][0], cue[f][1])
+			for r: Rig in two: for i in 5: r.walk(0.0, 1.0 / 60.0)
+			await roll(2); vp.get_texture().get_image().save_jpg("/tmp/s/mv_%03d.jpg" % f, .92)
+		m.get_viewport().disable_3d = false
+	if "k" in w: # recorded motion, front and side: clip=idle,talk1 ; "old" shows the pose without it
+		for k: String in String(m.args.get("clip", "old,idle,look,talk1,talk2,nod,wave")).split(","):
+			for side: Array in [["front", .35], ["side", PI / 2]]:
+				await strip_("%s_%s" % [k, side[0]], func(vp: Node) -> Callable:
+					var r := Rig.new(load("res://models/hand.glb"), m.M.hand0); vp.add_child(r); r.ground = func(_p: Vector3) -> float: return 0.0
+					if k != "old": r.play(k)
+					for i in 30: r.walk(0.0, 1.0 / 60.0)
+					var gap := 30 if k == "old" else roundi(Rig.clips[k].n / 15.0 * 60.0 / 6.0)
+					return func(_f: int) -> Vector3:
+						for i in gap: r.walk(0.0, 1.0 / 60.0)
+						return Vector3.ZERO, 6, 260, 440, 4.4, 1.0, side[1])
 	if "O" in w: await crops_()
 	if "M" in w: await move_shots()
 	if "Y" in w: await milk_shots(); return
@@ -526,6 +548,39 @@ func hold_() -> void: # palms stay on what he carries: standing, walking, turnin
 		m.stick = Vector2.ZERO; K.drop(); await step(40); var g := b.global_position; ok("Lets go of " + k, K.held == null and b.gravity_scale == 1.0 and b.collision_layer == 1 and g.y > m.height(g.x, g.z) - .1 and g.y < m.height(g.x, g.z) + 1.0)
 		if k != "bale": K.W.gone(b)
 	wall.queue_free()
+
+func pair_() -> Array: # two of the same man, one to act and one to compare with
+	var o := []
+	for i in 2: var r := Rig.new(load("res://models/hand.glb"), m.M.hand0); add_child(r); r.position = Vector3(i * 3, 0, 0); o.append(r); r.ground = func(_p: Vector3) -> float: return 0.0
+	o[1].t = o[0].t; o[1].ph = o[0].ph; return o
+func both_(two: Array, n: int, pose := "") -> void:
+	for i in n: for r: Rig in two: r.walk(0.0, 1.0 / 60.0, pose)
+func apart_(two: Array) -> float: # the largest difference between them, in degrees
+	var d := 0.0
+	for n: String in Rig.PART: d = maxf(d, rad_to_deg(two[0].sk.get_bone_pose_rotation(two[0].b[n]).angle_to(two[1].sk.get_bone_pose_rotation(two[1].b[n]))))
+	return d
+func moves_() -> void: # recorded motion, and the same game without it
+	var K: Ranch = m.ranch; var W: Rig = K.wade; K.style(true); K.S.tut = -1; K.line.clear(); K.queue.clear(); m.hud.touching = false; m.hud.set_process(false); var names := ["idle", "look", "talk1", "talk2", "nod", "wave"]; var have := W.can("idle")
+	if have:
+		var bad := names.filter(func(n: String) -> bool: var c: Dictionary = Rig.clips.get(n, {}); return c.is_empty() or c.n < 2 or c.q.size() != c.n * 36 or Array(c.q).any(func(x: float) -> bool: return not is_finite(x)))
+		ok("All six clips load", bad.is_empty(), ", ".join(bad)); var said := []; var worst := 0.0; var turn := 0.0; var back := 0.0
+		for n: String in names:
+			var two: Array = pair_(); both_(two, 30); two[1].play(n); var was := [two[1].sole(0), two[1].sole(1)]; var slid := 0.0; var most := 0.0
+			for i in ceili(Rig.clips[n].n / Rig.clip_fps * 60.0): both_(two, 1); most = maxf(most, apart_(two)); slid = maxf(slid, maxf(two[1].sole(0).distance_to(was[0]), two[1].sole(1).distance_to(was[1])))
+			two[1].play(""); both_(two, 40); var left: float = apart_(two); worst = maxf(worst, slid); back = maxf(back, left); turn = maxf(turn, most); said.append("%s %.1f cm" % [n, slid * 100]); ok("He moves in " + n, most > 3.0, "%.0f degrees" % most); for r: Rig in two: r.queue_free()
+		ok("Boots stay put in every clip", worst < .02, ", ".join(said)); ok("Arms, chest and head go back to the old pose", back < .5, "%.2f degrees off" % back)
+		for p: String in ["work", "chop", "rifle", "basket", "kneel"]: var two: Array = pair_(); two[1].play("talk1"); both_(two, 60); both_(two, 30, p); ok("Work comes before a clip: " + p, apart_(two) < .5 and two[1].act == "", "%.2f degrees off" % apart_(two)); for r: Rig in two: r.queue_free()
+		await go(Vector3(10, 0, 48), 0.0); m.stick = Vector2.ZERO; K.started = true; K.S.hour = 10.0; await step(330); ok("You breathe and look about after standing a while", m.man.act == "idle", m.man.act); var b := K.W.item("feed", Transform3D(Basis(), m.hero.global_position + Vector3(.9, .3, 0))); K.lift(b); await step(60)
+		var off := 0.0; var h: Array = K.W.grips(b, 0.0).hands; 
+		for i in 2: if h[i]: off = maxf(off, m.man.palm(i).distance_to(h[i][0]))
+		ok("Palms still meet what he carries", off < .02 and m.man.act == "", "%.1f cm" % (off * 100)); K.drop(); await step(330); var before: String = m.man.act; m.stick = Vector2(0, -1); await step(2); ok("A step ends it at once", before == "idle" and m.man.act == "", before); m.stick = Vector2.ZERO
+		await go(W.position, 6.0); K.S.waved = 0; await step(4); ok("Wade waves when you first come near", W.act == "wave", W.act); await step(330); ok("And only once that day", W.act != "wave", W.act); K.S.day += 1; await step(4); ok("And again the next day", W.act == "wave", W.act); await step(330)
+		K.line = [Ranch.WADE, "Morning. Good to see you.", 9.0]; await step(4); ok("He talks with his hands", W.act.begins_with("talk"), W.act); K.line.clear(); await step(4); K.S.chapter = 1; K.S.step = 0; K.accept(); ok("He nods when you take a job", W.act == "nod", W.act); K.drop_job()
+		await go(W.position + Vector3(60, 0, 0), 0.0); await step(4); ok("Nobody acts for an empty yard", W.act == "", W.act)
+	else: print("models/moves.res is not here: only the checks without it")
+	for r: Rig in [W, m.man]: r.play(""); r.now_.clear()
+	var kept := Rig.clips; Rig.clips = {}; var two: Array = pair_(); two[1].play("talk1"); both_(two, 60); ok("Without the file the old poses stay", two[1].act == "" and apart_(two) < .1, "%.3f degrees" % apart_(two)); for r: Rig in two: r.queue_free()
+	await go(W.position, 6.0); K.S.waved = 0; await step(60); ok("And Wade stands as before", W.act == "" and W.act_w < .01); Rig.clips = kept
 
 func learn_() -> void: # the lesson from the first key to the last, then a ranch that is left alone
 	var K: Ranch = m.ranch; var S: Dictionary = K.S; var T: Tutor = K.tutor; m.hud.touching = false; RenderingServer.render_loop_enabled = false; await step(60); K.started = false; m.hud.layout(); m.hud.tap("begin"); await step(10)

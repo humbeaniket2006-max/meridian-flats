@@ -73,12 +73,14 @@ func feet(dt: float) -> void: # standing on a slope or a step: each boot finds i
 			var o: Vector3 = hero.global_position + B * Vector3(.115 if i == 0 else -.115, 0, .03); var h := ray(o + Vector3(0, .45, 0), o - Vector3(0, .45, 0)); if h: w = clampf(h.position.y - hero.global_position.y, -.28, .34)
 		g[i] = lerpf(g[i], w, 1.0 - exp(-dt * 12.0))
 	m.man.foot = g
+var rest_ := 0.0 # how long he has stood still with empty hands
 func show(dt: float) -> void: # hand the state over to the drawn body
 	var r: Rig = m.man; var K: Ranch = m.ranch; ups = lerpf(ups, 0.0, 1.0 - exp(-dt * 13.0)); dip = maxf(0.0, dip - dt * 2.6); feet(dt)
 	r.rotation.y = m.face; r.position = Vector3(0, ups, 0); r.soft = 20.0; r.low = low; r.dip = sin(clampf(dip, 0, 1) * PI * .5); r.lean = lean; r.air = lerpf(r.air, 1.0 if off > .10 and over.is_empty() else 0.0, 1.0 - exp(-dt * 14.0))
 	var d := wrapf(m.cyaw - m.face, -PI, PI); r.gaze = r.gaze.lerp(Vector2(clampf(d, -.95, .95) * (1.0 - smoothstep(1.7, 2.4, absf(d))), clampf(-m.pitch * .55, -.3, .35)), 1.0 - exp(-dt * 6.0))
 	if over.size(): r.tw = over.t; r.walk(pace, dt, "vault"); return
 	r.tw = K.hold if K.W.tool in [1, 3] else r.tw; if not K.held: r.hold = {}
+	rest_ = rest_ + dt if pace < .05 and m.stick == Vector2.ZERO and not K.held and K.W.tool == 0 and K.hold <= 0 and K.started else 0.0; r.play("idle" if rest_ > 4.0 else "")
 	r.bow = K.W.stoop()
 	r.walk(minf(pace, 7.0), dt, "carry" if K.held else ("rifle" if K.rifle else ("kneel" if K.pail.visible else (("chop" if K.W.tool in [1, 3] else "work") if K.hold > 0 else ("basket" if K.basket.visible else "")))))
 func eye() -> float: # head height over the ground for the first-person view, with a light step in it
