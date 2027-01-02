@@ -25,13 +25,13 @@ jobs:
       - name: Import
         run: |
           [ -d ~/godot/Godot.app ] || { mkdir -p ~/godot && cd ~/godot && curl -fsSLo g.zip https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_macos.arm64.zip && unzip -q g.zip; cd -; }
-          cp new/test.gd old/test.gd; mkdir -p /tmp/s out
+          cp new/test.gd old/test.gd; python3 -c "p='old/wood.gd'; s=open(p).read(); a='func boxes(parts: Array, tint := Color(.86, .60, .36))'; assert a in s; open(p,'w').write(s.replace(a, 'var fine := false' + chr(10) + a[:-1] + ', _p := 0)'))"; mkdir -p /tmp/s out
           for d in new old; do (cd $d; ~/godot/Godot.app/Contents/MacOS/Godot --headless --path . --import > ../import-$d.txt 2>&1 || tail -5 ../import-$d.txt); done
       - name: Draw and time
         run: |
           G=~/godot/Godot.app/Contents/MacOS/Godot
           run() { # dir method tag args
-            (cd $1; perl -e 'alarm shift; exec @ARGV' 1500 $G --path . --rendering-method $2 --resolution 1280x800 -- shot=Q $4 > ../log-$3.txt 2>&1 || true); mkdir -p out/$3; mv /tmp/s/g_Q_* out/$3/ 2>/dev/null || true
+            (cd $1; perl -e 'alarm shift; exec @ARGV' 300 $G --path . --rendering-method $2 --resolution 1280x800 -- shot=Q $4 > ../log-$3.txt 2>&1 || true); mkdir -p out/$3; mv /tmp/s/g_Q_* out/$3/ 2>/dev/null || true
             echo "::notice title=$3::$(grep '^LIGHT' log-$3.txt | sed 's/LIGHT //' | tr '\n' ';')$(grep -m2 'SCRIPT ERROR\|SHADER ERROR' log-$3.txt | tr '\n' ' ')"; }
           for p in 1 2 3 4 5; do for d in old new; do run $d mobile low-$d-$p "tier=0 only=meadow,yard,woods,barn,top"; done; done
           for p in 1 2 3; do for d in old new; do run $d forward_plus high-$d-$p "tier=2 only=meadow,yard,woods,barn,top"; done; done
