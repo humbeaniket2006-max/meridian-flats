@@ -44,7 +44,7 @@ func h(x: float, z: float) -> float: return main.height(x, z)
 func at3(x: float, z: float) -> Vector3: return Vector3(x, h(x, z), z)
 func say(s: String) -> void: main.hud.say(s)
 func snd(n: String) -> void: if main.au.has(n): main.au[n].play()
-func _init(m: Node3D) -> void: main = m; rng.seed = 11; tutor = Tutor.new(self)
+func _init(m: Node3D) -> void: main = m; Rig.land = m.height; rng.seed = 11; tutor = Tutor.new(self)
 func _ready() -> void:
 	for n: String in ["oak", "cotton", "elm", "fir", "fir2"]: for a: Array in main.L.inst[n]: if a[2] > 200: trees.append(Vector2(a[0], a[2]))
 	for z: float in [94.0, 98.0, 102.0]: var g: MeshInstance3D = main.inst("broken"); g.transform = Transform3D(Basis(Vector3.UP, PI / 2), at3(184, z)); add_child(g); broken.append({z = z, g = g, fixed = false})
@@ -496,7 +496,7 @@ func herd(c: Dictionary, dt: float) -> void: # flight zone: pressure moves an an
 	else: n.x = clampf(n.x, 25.5, 240)
 	for b: Vector3 in bunks: if absf(n.x - b.x) < 2.0 and absf(n.z - b.z) < 1.25: n.z = b.z + signf(n.z - b.z) * 1.25
 	var tq := Vector2(n.x - 62, n.z - 72); if tq.length() < 2.3: tq = tq.normalized() * 2.3; n.x = 62 + tq.x; n.z = 72 + tq.y
-	n.y = h(n.x, n.z); r.position = n; r.graze = lerpf(r.graze, {"graze": 1.0, "eat": .6, "drink": .6}.get(c.mode, 0.0) if c.speed < .25 else 0.0, dt * 1.6); var s := size("cow", c.w); r.scale = Vector3.ONE * s; if n.distance_to(main.cam.global_position) < 90: r.quad(c.speed, dt, .8 * s, c.turn)
+	n.y = h(n.x, n.z); r.position = n; r.graze = lerpf(r.graze, {"graze": 1.0, "eat": .6, "drink": .6}.get(c.mode, 0.0) if c.speed < .25 else 0.0, dt * 1.6); var s := size("cow", c.w); r.scale = Vector3.ONE * s; var off_ := n.distance_to(main.cam.global_position); r.fine = off_ < near_(); if off_ < 90: r.quad(c.speed, dt, .8 * s, c.turn)
 func think(c: Dictionary, p: Vector3) -> void:
 	if c.stray and Vector2(p.x - 184, p.z - 98).length() < 13: c.mode = "walk"; c.t = 4.0; send(c, 170, 98 + rf(-6, 6), 1.8)
 	elif not c.stray and S.hay > 0 and c.hunger > .25:
@@ -513,10 +513,12 @@ func calf_far(c: Dictionary, p: Vector3) -> bool: # a calf keeps near the closes
 	m.sort_custom(func(a_: Dictionary, b_: Dictionary) -> bool: return a_.r.position.distance_squared_to(p) < b_.r.position.distance_squared_to(p)); var to: Vector3 = m[0].r.position
 	if to.distance_to(p) < 4.5: return false
 	c.mode = "walk"; c.t = 2.5; send(c, to.x + rf(-2, 2), to.z + rf(-2, 2), 1.5); return true
+func near_() -> float: return 22.0 if main.phone else 36.0 # metres within which hooves hold the ground; further off a simpler step is enough
 func walk_to(c: Dictionary, dt: float, turn: float) -> void: # shared by every animal: turn first, then step
 	var r: Rig = c.r; var x: float = c.go.x - r.position.x; var z: float = c.go.z - r.position.z; if x * x + z * z < .3: c.sp = 0.0
-	c.speed = lerpf(c.speed, c.sp, minf(1.0, minf(1.0, dt * 4.0))); c.turn = 0.0; if c.speed < .05: return
-	var w := wrapf(atan2(x, z) - r.rotation.y, -PI, PI); c.turn = clampf(w, -1, 1); r.rotation.y += clampf(w, -turn * dt, turn * dt) * (1.0 + c.speed * .3); var v: float = c.speed * clampf(1.3 - absf(w) * .8, .15, 1.0); r.position += Vector3(sin(r.rotation.y), 0, cos(r.rotation.y)) * v * dt
+	c.speed = move_toward(c.speed, c.sp, dt * ((.5 + c.sp * .75) if c.sp > c.speed else (1.0 + c.speed * .9))); c.turn = 0.0; var w := wrapf(atan2(x, z) - r.rotation.y, -PI, PI) if c.speed > .05 else 0.0 # a heavy body takes a moment to get going, and walks through a turn
+	c.veer = move_toward(c.get("veer", 0.0), clampf(w * 2.6, -turn, turn) * (1.0 + c.speed * .3), dt * turn * 3.2); if c.speed <= .05 and absf(c.veer) < .01: c.veer = 0.0; return
+	c.turn = clampf(w, -1, 1); r.rotation.y += c.veer * dt; var v: float = c.speed * clampf(1.3 - absf(w) * .8, .22, 1.0); r.position += Vector3(sin(r.rotation.y), 0, cos(r.rotation.y)) * v * dt
 # ---- pens, cat and wildlife
 func soon(k: String) -> float: return 1.8 if many(SIRE[k]) else 1.0
 func many(k: String) -> int: return stock.filter(func(q: Dictionary) -> bool: return q.kind == k).size()
@@ -575,7 +577,7 @@ func roam(q: Dictionary, dt: float) -> void:
 	if K.home != "":
 		for b: Dictionary in stock: var e := Vector2(p.x - b.r.position.x, p.z - b.r.position.z); var l := e.length(); if b != q and b.kind == q.kind and l < K.r * 2 and l > .001: p.x += e.x / l * (K.r * 2 - l) * .5; p.z += e.y / l * (K.r * 2 - l) * .5
 		var a_: Rect2 = PEN[K.home]; p.x = clampf(p.x, a_.position.x + .7, a_.end.x - .7); p.z = clampf(p.z, 15.2 if K.home == "hen" else a_.position.y + .7, a_.end.y - .7)
-	p.y = maxf(h(p.x, p.z), -4.6); r.position = p; var peck = q.eat and q.speed < .1; r.graze = lerpf(r.graze, (1.1 + .3 * signf(sin(main.time * 9 + r.t)) if K.home == "hen" else (.35 if q.kind == "pig" else .85)) if peck else 0.0, minf(1.0, dt * (14.0 if K.home == "hen" else 2.0))); var s := size(q.kind, q.w); r.scale = Vector3.ONE * s; if far < 120: r.quad(q.speed, dt, K.k * minf(1.0, s), q.turn)
+	p.y = maxf(h(p.x, p.z), -4.6); r.position = p; var peck = q.eat and q.speed < .1; r.graze = lerpf(r.graze, (1.1 + .3 * signf(sin(main.time * 9 + r.t)) if K.home == "hen" else (.35 if q.kind == "pig" else .85)) if peck else 0.0, minf(1.0, dt * (14.0 if K.home == "hen" else 2.0))); var s := size(q.kind, q.w); r.scale = Vector3.ONE * s; r.fine = far < near_() * (1.0 if K.k > .3 else .6); if far < 120: r.quad(q.speed, dt, K.k * minf(1.0, s), q.turn)
 func add_muck(x: float, z: float) -> void: if S.muck.size() < 36: S.muck.append([snappedf(x, .1), snappedf(z, .1)]); draw_muck()
 func draw_muck() -> void:
 	for i in S.muck.size(): var m: Array = S.muck[i]; mucks.set_instance_transform(i, Transform3D(Basis(Vector3.UP, m[0] * 7).scaled(Vector3.ONE * (.9 + fposmod(m[1] * 13, 1) * .4)), at3(m[0], m[1])))

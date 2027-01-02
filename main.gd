@@ -343,7 +343,7 @@ func steps(ph: float, per: int, n: String, db: float) -> void: # one sound each 
 	if b == beat: return
 	beat = b; au[n].pitch_scale = randf_range(.88, 1.12); au[n].volume_db = db; au[n].play()
 func hear(dt: float) -> void:
-	if mode == "ride" and hv > .3: steps(horse.ph + .8, 4 if hv < 7.0 else 3, "hoof", -13.0 + hv * .5)
+	if mode == "ride" and hv > .3: steps(horse.ph, 4 if hv < 7.0 else 3, "hoof", -13.0 + hv * .5)
 	elif mode == "walk" and hero.velocity.length() > .6: steps(man.ph, 2, "boot", -20.0 + hero.velocity.length())
 	var e: AudioStreamPlayer = au.engine; var on: bool = mode == "drive" and not veh.dry(); var low: float = {"truck": 1.0, "tractor": .74, "combine": .66, "atv": 1.35, "boxtruck": .82}[veh.kind]; e.pitch_scale = lerpf(e.pitch_scale, low * (.60 + veh.rpm * .78 + absf(gas) * .10 + (.25 if farm.thresh and veh == combine else 0.0)), dt * 5.0); e.volume_db = lerpf(e.volume_db, (-12.0 + absf(veh.throttle) * 5.0) if on else -70.0, dt * (6.0 if on else 3.0))
 	au.grain.volume_db = lerpf(au.grain.volume_db, -9.0 if farm.pouring or farm.tipping else (-16.0 if farm.cutting > .3 else -70.0), dt * 6.0)
@@ -425,7 +425,7 @@ func ride(dt: float, dir: Vector3) -> void:
 	if push > .15:
 		var d := wrapf(atan2(dir.x, dir.z) - hyaw, -PI, PI); turn = clampf(d * 1.6, -1, 1); hyaw += clampf(d, -1, 1) * dt * lerpf(2.7, 1.5, clampf(hv / 12.0, 0, 1)); top *= lerpf(1.0, .35, clampf(absf(d) - .5, 0, 1))
 	hv = move_toward(hv, top, dt * (4.6 if top > hv else 7.0)); hero.get_child(0).disabled = false; hero.global_position = horse.position + Vector3(0, .05, 0); var f := Vector3(sin(hyaw), 0, cos(hyaw)); hero.velocity = f * hv + Vector3(0, -3, 0); hero.move_and_slide(); var got := Vector2(hero.get_real_velocity().x, hero.get_real_velocity().z).length(); hv = minf(hv, got + 1.2); var p := hero.global_position; var ahead := height(p.x + f.x, p.z + f.z) - height(p.x - f.x, p.z - f.z); p.y = height(p.x, p.z)
-	horse.position = p; horse.rotation = Vector3(lerpf(horse.rotation.x, -atan2(ahead, 2.0) * .8, dt * 6.0), hyaw, 0); horse.graze = lerpf(horse.graze, 0.0, dt * 5.0); horse.quad(hv, dt, 1.25, turn); hero.global_position = p; var bob := absf(sin(horse.ph + .4)) * clampf(hv / 12.0, 0, 1) * .11
+	horse.position = p; horse.rotation = Vector3(lerpf(horse.rotation.x, -atan2(ahead, 2.0) * .8, dt * 6.0), hyaw, 0); horse.graze = lerpf(horse.graze, 0.0, dt * 5.0); horse.quad(hv, dt, 1.25, turn); hero.global_position = p; var bob := horse.saddle() - .01
 	man.position = Vector3(0, .56 + bob, 0); man.rotation.y = hyaw; man.tw = horse.ph; man.walk(hv, dt, "ride")
 func _process(dt: float) -> void:
 	if not ready_ or args.has("free"): return
@@ -449,7 +449,7 @@ func view(dt: float) -> void:
 	if ranch.close != Vector3.ZERO: # lean in over the work, as if looking down at your own hands
 		var at = ranch.close; var o = foc - at; o.y = 0; var ep = at + o.normalized() * clampf(o.length(), .75, 1.0) + Vector3(0, .62, 0); cam.global_position = ep if snap else cam.global_position.lerp(ep, minf(1, dt * 7)); snap = false; var X2 := cam.global_transform.looking_at(at); cam.global_basis = cam.global_basis.slerp(X2.basis, minf(1, dt * 9)).orthonormalized() if not args.has("shot") else X2.basis; cam.fov = lerpf(cam.fov, 58.0, dt * 6); man.visible = false; camd = .7; field_eye(); return
 	if inside: # eyes of the driver, rider or walker
-		var eyep := X * Vector3(veh.s.eye) if mode == "drive" else foc + Vector3(0, walker.eye() if mode == "walk" else 2.32 + absf(sin(horse.ph + .4)) * clampf(hv / 12.0, 0, 1) * .08, 0) + Vector3(sin(cyaw), 0, cos(cyaw)) * .12
+		var eyep := X * Vector3(veh.s.eye) if mode == "drive" else foc + Vector3(0, walker.eye() if mode == "walk" else 2.32 + horse.saddle() * .7, 0) + Vector3(sin(cyaw), 0, cos(cyaw)) * .12
 		cam.global_position = eyep; cam.look_at(eyep + d, X.basis.y if mode == "drive" else Vector3.UP); cam.fov = lerpf(cam.fov, 20.0 if ranch.aim else 70.0 + wide * .5, dt * 9.0); man.visible = false; field_eye(); return
 	man.visible = ranch.started and not (mode == "drive" and veh.kind in CABS); foc.y += up
 	var side := Vector3(-cos(cyaw), 0, sin(cyaw)) * (lerpf(.35, .85, shoulder) if mode == "walk" else 0.0); var q := PhysicsRayQueryParameters3D.create(foc, foc - d * (dist + .3) + side, 1, keep_); var h := get_world_3d().direct_space_state.intersect_ray(q); var want := minf(dist, foc.distance_to(h.position) - .3) if h else dist; camd = want if snap or want < camd else lerpf(camd, want, dt * 4.0); snap = false

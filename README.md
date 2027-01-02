@@ -19,6 +19,8 @@ The Bluestem Café is a place you can walk into, open or lit up at night. Window
 
 ![The café by day, at night, inside and at the counter](docs/new-cafe.jpg)
 
+New in 0.9.7: the cattle and every other four-legged animal put their hooves down and leave them there until the next step, uphill, downhill and in turns. They walk, trot and gallop in the right order of hooves, shoulders and hips rise over the leg that stands, and the head nods along. The herd sets off, stops and turns more slowly, as heavy animals do. The feet of eleven animals no longer stretch when they move.
+
 New in 0.9.6: the rancher walks on his own two feet. A boot stays where it lands until the next step, also on slopes, in circles and at a run, and his arms swing against his legs. He bends down for what he lifts, his hands lie under it, and buckets, fuel cans and egg baskets hang from one hand. What he carries has weight: it swings a little, bumps into walls and never gets stuck. Logs have real cut ends.
 
 New in 0.9.5: a new ranch begins with a short lesson from Wade: feed, water, hay, the pickup, the market and the ranch book. After it nothing tells you what to do. Animals without food or water fall ill after a day or two and die after two to four. The browser page lists the system requirements, is as sharp as your screen, and has a lighter picture for Intel graphics.

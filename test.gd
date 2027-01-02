@@ -29,6 +29,7 @@ func _ready() -> void:
 		if m.args.get("test", "") == "special": await special_()
 		if m.args.get("test", "") == "learn": await learn_()
 		if m.args.get("test", "") == "gait": await gait_()
+		if m.args.get("test", "") == "hooves": await hooves_()
 		if m.args.get("test", "") == "hold": await hold_()
 		if m.args.get("test", "") == "prof": await prof()
 	if is_inside_tree(): get_tree().quit()
@@ -68,6 +69,30 @@ func shots() -> void:
 					var n := roundi(Rig.new_cycle(q[1]) * 60.0 / 8.0)
 					for i in n: z[0] += q[1] / 60.0; r.position.z = z[0]; r.walk(q[1], 1.0 / 60.0)
 					return Vector3(0, 0, z[0]), 8)
+	if "b" in w: # animals from the side: what=cow,horse  v=1.2
+		for k: String in String(m.args.get("what", "cow")).split(","):
+			for v: float in Array(String(m.args.get("v", "1.1")).split(",")).map(func(q: String) -> float: return float(q)):
+				await strip_("%s_%.1f" % [k, v], func(vp: Node) -> Callable:
+					var r := Rig.new(load("res://models/%s.glb" % k), m.M[k + "0"] if m.M.has(k + "0") else m.M.hide); vp.add_child(r); var z := [-3.0]; r.ground = func(_p: Vector3) -> float: return 0.0
+					for i in 120: z[0] += v / 60.0; r.position.z = z[0]; r.quad(v, 1.0 / 60.0)
+					return func(_f: int) -> Vector3:
+						var a := r.ph; for i in 90: z[0] += v / 60.0; r.position.z = z[0]; r.quad(v, 1.0 / 60.0); if r.ph - a >= TAU / 8.0 or v == 0: break
+						return Vector3(0, 0, z[0]), 8, 420, 300, 2.6 * float(m.args.get("far", "1.9")), float(m.args.get("high", ".75")))
+	if "e" in w: # a cow walks across the pasture and the rancher rides by, each in six pictures
+		var K: Ranch = m.ranch; m.hud.visible = false; m.time = 90.0; K.S.hour = 9.5; K.style(true); var c: Dictionary = K.cows[0]; m.args["free"] = "1"; var sheets := [[], []]; var V := get_viewport(); V.disable_3d = true
+		c.r.position = K.at3(70, 62); c.r.rotation.y = PI / 2; c.mode = "walk"; m.hero.global_position = K.at3(70, 46)
+		for i in 300:
+			c.mode = "walk"; c.t = 9.0; K.send(c, 120, 64, 1.1); await get_tree().physics_frame; var o: Vector3 = c.r.position
+			if i >= 180 and i % 20 == 0: look(o + Vector3(.6, 1.25, -4.2), o + Vector3(.1, .8, 0), 42); V.disable_3d = false; await roll(3); sheets[0].append(V.get_texture().get_image()); V.disable_3d = true
+		m.args.erase("free"); m.hero.global_position = m.horse.position + Vector3(1.4, .1, 0); m.act(); await step(20); print("mode ", m.mode); m.horse.position = K.at3(24, 50); m.hyaw = PI / 2; m.cyaw = PI / 2; m.run = true
+		for i in 300:
+			m.stick = Vector2(0, -1); await get_tree().physics_frame; var o: Vector3 = m.horse.position
+			if i >= 200 and i % 7 == 0 and sheets[1].size() < 6: m.args["free"] = "1"; look(o + Vector3(.8, 1.6, -5.4), o + Vector3(.1, 1.3, 0), 42); V.disable_3d = false; await roll(3); sheets[1].append(V.get_texture().get_image()); V.disable_3d = true; m.args.erase("free")
+		V.disable_3d = false
+		for k in 2:
+			var z: Vector2i = sheets[k][0].get_size(); var out := Image.create(z.x * 3, z.y * 2, false, Image.FORMAT_RGB8)
+			for i in mini(6, sheets[k].size()): sheets[k][i].convert(Image.FORMAT_RGB8); out.blit_rect(sheets[k][i], Rect2i(Vector2i.ZERO, z), Vector2i(z.x * (i % 3), z.y * (i / 3)))
+			out.save_jpg("/tmp/s/field_%d.jpg" % k, .9)
 	if "O" in w: await crops_()
 	if "M" in w: await move_shots()
 	if "Y" in w: await milk_shots(); return
@@ -373,7 +398,7 @@ func peek(n: String, a: float) -> void: # a close look at the man without moving
 	var c: Vector3 = m.hero.global_position; var y: float = m.face + a; m.args["free"] = "1"; look(c + Vector3(sin(y) * 2.9, 1.5, cos(y) * 2.9), c + Vector3(0, .92, 0), 42.0); await snap(n); m.args.erase("free")
 func strip_(name_: String, make: Callable, frames: int, w := 260, h := 420, dist := 4.2, high := 1.0, ang := PI / 2) -> void: # a row of pictures from one side, for looking at movement
 	var vp := SubViewport.new(); vp.size = Vector2i(w, h); vp.own_world_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp); var cm := Camera3D.new(); cm.fov = 30; vp.add_child(cm); var l := DirectionalLight3D.new(); l.light_energy = 1.5; l.shadow_enabled = true; vp.add_child(l); l.look_at_from_position(Vector3(2.5, 4, 2.5), Vector3.ZERO); var en := WorldEnvironment.new(); en.environment = Environment.new(); en.environment.background_mode = Environment.BG_COLOR; en.environment.background_color = Color(.62, .66, .70); en.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; en.environment.ambient_light_color = Color(.8, .85, .95); en.environment.ambient_light_energy = .8; vp.add_child(en)
-	var fl := MeshInstance3D.new(); fl.mesh = PlaneMesh.new(); fl.mesh.size = Vector2(30, 30); var fm := StandardMaterial3D.new(); fm.albedo_color = Color(.42, .44, .40); fl.material_override = fm; vp.add_child(fl); for i in 41: var bar := MeshInstance3D.new(); bar.mesh = BoxMesh.new(); bar.mesh.size = Vector3(2.0, .004, .02); bar.position = Vector3(0, 0, i * .5 - 5.0); vp.add_child(bar)
+	var fl := MeshInstance3D.new(); fl.mesh = PlaneMesh.new(); fl.mesh.size = Vector2(30, 90); var fm := StandardMaterial3D.new(); fm.albedo_color = Color(.42, .44, .40); fl.material_override = fm; vp.add_child(fl); for i in 41: var bar := MeshInstance3D.new(); bar.mesh = BoxMesh.new(); bar.mesh.size = Vector3(2.0, .004, .02); bar.position = Vector3(0, 0, i * .5 - 5.0); vp.add_child(bar)
 	var sheet := Image.create(w * frames, h, false, Image.FORMAT_RGB8); var go_: Callable = make.call(vp)
 	for f in frames:
 		var at: Vector3 = go_.call(f); cm.look_at_from_position(at + Vector3(sin(ang) * dist, high + .25, cos(ang) * dist), at + Vector3(0, high * .86, 0)); await roll(2); var im := vp.get_texture().get_image(); im.convert(Image.FORMAT_RGB8); sheet.blit_rect(im, Rect2i(0, 0, w, h), Vector2i(w * f, 0))
@@ -398,6 +423,28 @@ func gait_() -> void: # a boot that is down does not slide, at any pace, on slop
 	for i in 90: r.walk(0.0, dt)
 	var a0 := r.sole(0); for i in 60: r.walk(0.0, dt); still = maxf(still, r.sole(0).distance_to(a0))
 	ok("Standing is still", still < .006 and not r.legs[0].up and not r.legs[1].up, "%.1f mm" % (still * 1000)); r.queue_free()
+
+func hooves_() -> void: # the same for four legs: the tip of a hoof that is down stays where it is
+	var dt := 1.0 / 60.0; var hill := [0.0]
+	for k: String in ["cow", "calf", "bull", "pig", "piglet", "boar", "sheep", "lamb", "ram", "goat", "kid", "billy", "horse", "foal", "buck", "doe", "moose", "coyote", "wolf", "fox", "bear", "cat"]:
+		var r := Rig.new(load("res://models/%s.glb" % k), m.M.hide); m.add_child(r); r.ground = func(p: Vector3) -> float: return p.x * hill[0]
+		var f := sqrt(r.tall); var said := []; var worst := 0.0; var air := 0.0; var skip := 0.0
+		for q: Array in [["walk", .9, 0.0, 0.0], ["brisk walk", 1.7, 0.0, 0.0], ["trot", 3.6, 0.0, 0.0], ["gallop", 9.0, 0.0, 0.0], ["circle", 1.0, .6, 0.0], ["turn on the spot", 0.0, .9, 0.0], ["up", 1.0, 0.0, .2], ["down", 1.0, 0.0, -.2]]:
+			hill[0] = q[3]; var p := Vector3.ZERO; var yaw := PI / 2; var last := [INF, INF, INF, INF]; var anchor := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var slip := 0.0; var deep := 0.0; var jerk := 0.0; var y0 := INF; for L: Dictionary in r.paws: L.at = Vector3.INF
+			var rng_ := [9.0, -9.0, 9.0, -9.0]
+			for i in 360:
+				var v: float = q[1] * f * clampf(i / 60.0, 0, 1); yaw += q[2] * dt * clampf(i / 60.0, 0, 1); p += Vector3(sin(yaw), 0, cos(yaw)) * v * dt; p.y = p.x * hill[0]; r.global_position = p; r.rotation.y = yaw; r.quad(v, dt)
+				if i < 20: continue
+				var y := r.sk.get_bone_pose_position(r.b.body).y; if m.args.has("reach") and y0 != INF and absf(y - y0) > .02 * r.tall: print("JERK %s %s frame %d v %.2f over %.3f %s" % [k, q[0], i, v, r.over_, r.paws.map(func(L: Dictionary) -> String: return "%s%.2f" % ["up" if L.up else "dn", (r.global_transform.affine_inverse() * (L.at as Vector3)).z - L.home.z])])
+				jerk = maxf(jerk, absf(y - y0) if y0 != INF else 0.0); y0 = y
+				for j in 4:
+					var s := r.hoof(j); if r.paws[j].up: last[j] = INF; continue
+					var z_: float = ((r.global_transform.affine_inverse() * (r.paws[j].at as Vector3)).z - r.paws[j].home.z) / r.tall; var e_ := 0 if r.paws[j].fore else 2; if i > 90: rng_[e_] = minf(rng_[e_], z_); rng_[e_ + 1] = maxf(rng_[e_ + 1], z_)
+					if last[j] is float and last[j] == INF: last[j] = 0.0; anchor[j] = s
+					slip = maxf(slip, Vector2(s.x - anchor[j].x, s.z - anchor[j].z).length()); deep = maxf(deep, absf(s.y - s.x * hill[0]))
+			if m.args.has("reach"): print("reach %s %s fore %.2f..%.2f hind %.2f..%.2f" % ([k, q[0]] + rng_))
+			worst = maxf(worst, slip / r.tall); air = maxf(air, deep / r.tall); skip = maxf(skip, jerk / r.tall); said.append("%s %.1f/%.1f/%.1f" % [q[0], slip * 100, deep * 100, jerk * 100])
+		ok("Hooves hold, " + k, worst < .02 and air < .03 and skip < .03, ", ".join(said) + " cm (slides / off the ground / body per frame)"); r.queue_free()
 
 func hold_() -> void: # palms stay on what he carries: standing, walking, turning, and with a wall in the way
 	var K: Ranch = m.ranch; var H: CharacterBody3D = m.hero; K.started = true; K.style(true); K.S.tut = -1; K.line.clear(); K.queue.clear(); m.hud.touching = false; m.hud.set_process(false); await step(30); var wall: StaticBody3D = m.fixed(m.box(Vector3(6, 3, .3)), Transform3D(Basis(), Vector3(10, m.height(10, 60) + 1.2, 60)))
