@@ -14,7 +14,12 @@ def beast(at,P,W,nm): # a joint above each hoof or paw (fo: front, ho: hind) and
     for l in ('fuL','buL','fuR','buR'):
         low=l[0]+'l'+l[2]; h=at[l][1]*.115; Q=P[(W[:,nm.index(low)]>.5)&(abs(P[:,1]-h)<h*.35)]; c=(Q.min(0)+Q.max(0))/2
         R.append((('fo' if l[0]=='f' else 'ho')+l[2],low,[c[0],h,c[2]],low,lambda P,h=h: ss(h*1.28,h*.72,P[:,1])))
-    return R,{'buL':'loin','buR':'loin','tail':'loin'}
+    N,H=np.array(at['neck']),np.array(at['head']); d=H-N; h=P[W[:,nm.index('head')]>.6]; far=h[:,2]
+    if NAME=='calf': h=h[(h[:,1]<np.median(h[:,1]))&(h[:,2]>H[2])]; far=np.hypot(h[:,0],h[:,2]-H[2]) # it was modelled looking aside; horns spoil this for others
+    tip=h[np.argsort(-far)[:max(5,len(h)//100)]].mean(0)
+    R.append(('nape','neck',(N+d*.5).tolist(),'neck',lambda P: ss(.18,.78,(P-N)@d/(d@d)))) # the neck bends in two places
+    R.append(('nose','head',[float(tip[0]),float(tip[1]),float(tip[2])],'head',lambda P: np.zeros(len(P)))) # moves nothing: tells where the mouth is
+    return R,{'buL':'loin','buR':'loin','tail':'loin','head':'nape'}
 STUCK='bear boar cat coyote fox kid lamb piglet ram sheep wolf'.split() # feet that were partly bound to the belly or the neck go to their own leg
 def unstick(at,P,F,nm):
     zm=(at['fuL'][2]+at['buL'][2])/2
@@ -40,7 +45,7 @@ def add(n):
     for x in names: at(x)
     A0=j['meshes'][0]['primitives'][0]['attributes']; P0=get(A0['POSITION']).astype(float); W0=np.zeros((len(P0),len(names))); np.add.at(W0,(np.arange(len(P0))[:,None],get(A0['JOINTS_0']).astype(int)),get(A0['WEIGHTS_0']).astype(float))
     if n in STUCK: unstick(world,P0,W0,names)
-    new,move=KIND[n](world,P0,W0,names); ibm=get(sk['inverseBindMatrices']).astype('f8')
+    globals()['NAME']=n; new,move=KIND[n](world,P0,W0,names); ibm=get(sk['inverseBindMatrices']).astype('f8')
     for x,p,w,_,_ in new: N.append({'name':x}); J.append(len(N)-1); names.append(x); world[x]=np.array(w,float); par[x]=p; ibm=np.vstack([ibm,np.r_[1,0,0,0,0,1,0,0,0,0,1,0,-world[x],1.]])
     par.update({k:v for k,v in move.items() if k in names}); idx={x:J[i] for i,x in enumerate(names)}
     for x in names: N[idx[x]].pop('children',None); N[idx[x]]['translation']=(world[x]-(world[par[x]] if par.get(x) in world else 0)).tolist()

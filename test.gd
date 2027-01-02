@@ -69,6 +69,14 @@ func shots() -> void:
 					var n := roundi(Rig.new_cycle(q[1]) * 60.0 / 8.0)
 					for i in n: z[0] += q[1] / 60.0; r.position.z = z[0]; r.walk(q[1], 1.0 / 60.0)
 					return Vector3(0, 0, z[0]), 8)
+	if "N" in w: # heads and necks: what=cow0,cow1,calf,bull in four poses
+		for k: String in String(m.args.get("what", "cow0,cow1,cow2,cow3,calf,bull")).split(","):
+			await strip_("neck_" + k, func(vp: Node) -> Callable:
+				var r := Rig.new(load("res://models/%s.glb" % ("cow" if k.begins_with("cow") else k)), m.M[k] if m.M.has(k) else m.M[k + "0"]); vp.add_child(r); r.ground = func(_p: Vector3) -> float: return 0.0
+				return func(f: int) -> Vector3:
+					r.graze = [0.0, 1.0, 1.0, .5][f]; r.rotation.y = [0.0, 0.0, .95, .5][f]
+					for i in 120: r.quad(0.0, 1.0 / 60.0)
+					return Vector3(0, 0, .55) if f != 2 else Vector3(.4, 0, .5), 4, 480, 400, 3.0, .85)
 	if "b" in w: # animals from the side: what=cow,horse  v=1.2
 		for k: String in String(m.args.get("what", "cow")).split(","):
 			for v: float in Array(String(m.args.get("v", "1.1")).split(",")).map(func(q: String) -> float: return float(q)):
@@ -93,15 +101,37 @@ func shots() -> void:
 			var z: Vector2i = sheets[k][0].get_size(); var out := Image.create(z.x * 3, z.y * 2, false, Image.FORMAT_RGB8)
 			for i in mini(6, sheets[k].size()): sheets[k][i].convert(Image.FORMAT_RGB8); out.blit_rect(sheets[k][i], Rect2i(Vector2i.ZERO, z), Vector2i(z.x * (i % 3), z.y * (i / 3)))
 			out.save_jpg("/tmp/s/field_%d.jpg" % k, .9)
+	if "Q" in w: # kinds of light side by side, with the time the graphics card takes: lights=now,ssil,sdfgi  only=yard,barnin
+		var K: Ranch = m.ranch; var V := get_window(); m.hud.visible = false; m.args["free"] = "1"; K.line.clear(); K.queue.clear(); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 0; await step(60); var g := func(x: float, y: float, z: float) -> Vector3: return Vector3(x, m.height(x, z) + y, z)
+		var see := {"yard": [g.call(8, 1.7, 41), g.call(40, 2.5, -4), 58, 9.5], "barn": [g.call(33, 1.7, 14), g.call(50, 4.0, -8), 62, 17.0], "house": [g.call(-14, 1.7, 14), g.call(-30, 3.5, -16), 60, 16.5], "barnin": [g.call(50, 1.7, .5), Vector3(50, 2.0, -12), 74, 10.0], "cafein": [g.call(200.3, 2.0, -116.1), g.call(195.4, 1.2, -121), 74, 10.0], "meadow": [g.call(34, 1.5, 62), g.call(90, 3.0, 130), 58, 9.5], "woods": [g.call(70, 1.8, 262), g.call(95, 4.0, 330), 60, 9.5], "feet": [], "top": [g.call(40, 12.0, 110), g.call(67, 0, 152), 62, 12.0]}
+		for n: String in String(m.args.get("only", "yard,barn,house,barnin,cafein,meadow,woods,feet,top")).split(","):
+			if n == "feet": var r: Rig = K.cows[0].r; var o := r.position; see[n] = [o + r.global_basis * Vector3(2.4, .7, .4), o + Vector3(0, .45, 0), 50, 9.5]
+			var q: Array = see[n]; K.S.hour = q[3]; K.lit = -9.0; await step(6)
+			for k: String in String(m.args.get("lights", "now")).split(","):
+				m.apply(); var e: Environment = m.env
+				match k:
+					"none": e.ssil_enabled = false
+					"ssil": e.ssil_enabled = true; e.ssil_intensity = .45
+					"full": e.ssil_enabled = true; e.ssil_intensity = .8
+					"ao": e.ssao_radius = .9; e.ssao_intensity = 3.4; e.ssao_light_affect = .25
+					"taa": V.msaa_3d = Viewport.MSAA_DISABLED; V.use_taa = true
+					"fsr2": V.msaa_3d = Viewport.MSAA_DISABLED; V.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; V.scaling_3d_scale = 1.0
+				if k.begins_with("sdfgi"): e.ssil_enabled = k == "sdfgi+"; e.sdfgi_enabled = true; e.sdfgi_use_occlusion = true; e.sdfgi_cascades = 4; e.sdfgi_max_distance = 160.0; e.sdfgi_energy = 1.0; e.sdfgi_bounce_feedback = .4; e.sdfgi_read_sky_light = true
+				look(q[0], q[1], q[2]); for i in 50: await get_tree().process_frame
+				var id := V.get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(id, true); var gpu := []; var t0 := Time.get_ticks_usec()
+				for i in 60: await get_tree().process_frame; gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(id))
+				var ms := (Time.get_ticks_usec() - t0) / 60000.0; gpu.sort(); print("LIGHT %s %s gpu %.1f frame %.1f" % [n, k, gpu[30], ms]); await snap("Q_%s_%s" % [n, k]); V.use_taa = false; e.sdfgi_enabled = false; e.ssao_light_affect = 0.0
 	if "l" in w: # the looks: a cabin, its boards, a fence rail and trees against the sun; only=corner,oak19
 		var K: Ranch = m.ranch; var W: Wood = K.W; var V := get_viewport(); m.hud.visible = false; m.args["free"] = "1"; K.line.clear(); K.queue.clear(); var want := String(m.args.get("only", "cabin,corner,board,rail,oak12,oak19,fir19,mix12,storm,night")).split(",")
 		if "cabin" in want or "corner" in want or "board" in want:
 			V.disable_3d = true; await hut(W, Vector3(-14, 0, 66), .3); W.tool = 0; m.hero.global_position = K.at3(-30, 90)
 		for n: String in want:
-			var hour := 19.0 if n.ends_with("19") else (12.0 if n.ends_with("12") else (22.5 if n == "night" else 9.5)); K.S.hour = hour; K.S.storm = 40.0 if n == "storm" else 0.0; K.lit = -9.0; V.disable_3d = true; await step(6); if n == "storm": K.S.storm = 40.0; K.daylight()
+			var hour := 8.0 if n.ends_with("_8") else 19.0 if n.ends_with("19") else (12.0 if n.ends_with("12") else (22.5 if n == "night" else 9.5)); K.S.hour = hour; K.S.storm = 40.0 if n == "storm" else 0.0; K.lit = -9.0; V.disable_3d = true; await step(6); if n == "storm": K.S.storm = 40.0; K.daylight()
 			var sd: Vector3 = m.sun.global_basis.z; var fl := Vector3(sd.x, 0, sd.z).normalized()
 			if n in ["cabin", "corner", "board"]:
 				var N: Node3D = W.sites[-1].node; var q: Array = {"cabin": [Vector3(-4.5, 2.4, 8.5), Vector3(1.5, 1.6, 0), 55], "corner": [Vector3(-3.0, 1.5, 3.2), Vector3(-1.5, 1.25, 1.5), 48], "board": [Vector3(-.3, 1.5, 2.9), Vector3(.3, 1.4, 1.5), 52]}[n]; look(N.to_global(q[0]), N.to_global(q[1]), q[2])
+			elif n.begins_with("top"): # top40_12: 40 m high at noon
+				var hi := float(n.substr(3).get_slice("_", 0)); var b := K.at3(40, 110); look(Vector3(b.x, m.height(b.x, b.z) + hi, b.z), Vector3(b.x + 14.0 + hi * 1.1, m.height(b.x, b.z) + (1.2 if hi < 5.0 else 0.0), b.z + 30.0 + hi), 62)
 			elif n == "rail": var b: Node3D = get_tree().get_nodes_in_group("fence")[3]; look(b.to_global(Vector3(.3, 1.35, .75)), b.to_global(Vector3(-.2, .85, 0)), 48)
 			else:
 				var kind := "fir" if n.begins_with("fir") else "oak"; var best := {}; for q: Dictionary in m.woods: if (q.n as String).begins_with(kind) and not q.has("cut") and (best.is_empty() or q.x.origin.distance_to(Vector3(20, 0, 40)) < best.x.origin.distance_to(Vector3(20, 0, 40))): best = q
