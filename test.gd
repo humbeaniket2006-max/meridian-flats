@@ -139,6 +139,27 @@ func shots() -> void:
 				var o: Vector3 = best.x.origin; var away := 11.0 if kind == "oak" else 13.0; if n.begins_with("mix"): away = 46.0
 				var e := o - fl * away; e.y = m.height(e.x, e.z) + 1.7; look(e, o + Vector3(0, 4.6 if kind == "oak" else 6.0, 0), 62)
 			V.disable_3d = false; await snap("l_" + n)
+	if "K" in w: # a short film: without recorded motion on the left, with it on the right
+		var vp := SubViewport.new(); vp.size = Vector2i(640, 480); vp.own_world_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; vp.msaa_3d = Viewport.MSAA_4X; add_child(vp); m.get_viewport().disable_3d = true; var cm := Camera3D.new(); cm.fov = 30; vp.add_child(cm); cm.look_at_from_position(Vector3(.5, 1.35, 4.3), Vector3(0, .98, 0)); var l := DirectionalLight3D.new(); l.light_energy = 1.4; l.shadow_enabled = true; vp.add_child(l); l.look_at_from_position(Vector3(1.5, 4, 3.5), Vector3.ZERO)
+		var en := WorldEnvironment.new(); en.environment = Environment.new(); en.environment.background_mode = Environment.BG_COLOR; en.environment.background_color = Color(.62, .66, .70); en.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; en.environment.ambient_light_color = Color(.8, .85, .95); en.environment.ambient_light_energy = .8; vp.add_child(en); var fl := MeshInstance3D.new(); fl.mesh = PlaneMesh.new(); fl.mesh.size = Vector2(30, 30); var fm := StandardMaterial3D.new(); fm.albedo_color = Color(.42, .44, .40); fl.material_override = fm; vp.add_child(fl)
+		var two: Array = []; for x: float in [-.62, .62]: var r := Rig.new(load("res://models/hand.glb"), m.M.hand0); vp.add_child(r); r.position.x = x; two.append(r)
+		var cue := {0: ["idle", 0], 20: ["wave", 4], 50: ["idle", 0], 66: ["talk1", 0], 138: ["nod", 1], 168: ["talk2", 0], 208: ["look", 1], 272: ["idle", 0]}
+		for f in 290:
+			if cue.has(f): two[1].play(cue[f][0], cue[f][1])
+			for r: Rig in two: for i in 5: r.walk(0.0, 1.0 / 60.0)
+			await roll(2); vp.get_texture().get_image().save_jpg("/tmp/s/mv_%03d.jpg" % f, .92)
+		m.get_viewport().disable_3d = false
+	if "k" in w: # recorded motion, front and side: clip=idle,talk1 ; "old" shows the pose without it
+		for k: String in String(m.args.get("clip", "old,idle,look,talk1,talk2,nod,wave")).split(","):
+			for side: Array in [["front", .35], ["side", PI / 2]]:
+				await strip_("%s_%s" % [k, side[0]], func(vp: Node) -> Callable:
+					var r := Rig.new(load("res://models/hand.glb"), m.M.hand0); vp.add_child(r); r.ground = func(_p: Vector3) -> float: return 0.0
+					if k != "old": r.play(k)
+					for i in 30: r.walk(0.0, 1.0 / 60.0)
+					var gap := 30 if k == "old" else roundi(Rig.clips[k].n / 15.0 * 60.0 / 6.0)
+					return func(_f: int) -> Vector3:
+						for i in gap: r.walk(0.0, 1.0 / 60.0)
+						return Vector3.ZERO, 6, 260, 440, 4.4, 1.0, side[1])
 	if "O" in w: await crops_()
 	if "M" in w: await move_shots()
 	if "Y" in w: await milk_shots(); return

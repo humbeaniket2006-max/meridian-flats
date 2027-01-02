@@ -10,3 +10,7 @@ node_modules
 override.cfg
 src/data
 check-*.txt
+*.fbx
+*.fbx.import
+models/moves.res
+moves_src/

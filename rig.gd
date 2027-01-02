@@ -153,17 +153,40 @@ func walk(v: float, dt: float, pose := "") -> void:
 		for n: String in ["L", "R"]: var s := 1.0 if n == "L" else -1.0; rot("bu" + n, -.15 - (1.45 if n == "L" else 1.15) * k, 0, s * .10 + .25 * k); rot("bl" + n, .15 + 1.55 * k); rot("fu" + n, -.55 * k if n == "R" else -.9 * k, 0, s * (.12 + .45 * k)); rot("fl" + n, -.15 - (.10 if n == "R" else .8) * k)
 		return
 	var c := maxf(maxf(low, dip * .6), bow); var idle := (1.0 - smoothstep(.1, .8, v)) * float(soft > 0.0)
-	if legs: torso(v, a, run, c, idle); stride(v, dt, run, c)
+	if legs: torso(v, a, run, c, idle); acting(dt, pose == "" and v < .1 and c < .05 and air < .05 and hold.is_empty()); mix_in(0, 3); stride(v, dt, run, c)
 	else: stroll(v, a, run, c, idle)
 	for n: String in ["L", "R"]:
 		var s := 1.0 if n == "L" else -1.0; var q := ph + (0.0 if n == "L" else PI); var w := sin(q)
-		if legs: w = -cos(ph - .35 + (0.0 if n == "L" else PI)) # arm and leg of one side go opposite ways
+		if legs: rot("ha" + n, 0.0); w = -cos(ph - .35 + (0.0 if n == "L" else PI)) # arm and leg of one side go opposite ways
 		if pose == "carry" and not legs: rot("fu" + n, -.75, 0, s * .1); rot("fl" + n, -.95); continue
 		if pose == "basket" and n == "R": rot("fu" + n, -.35, 0, -.05); rot("fl" + n, -.95); continue
 		if pose == "chop": var up := sin(clampf(tw * 1.5, 0, 1) * PI * .5) * (1.0 - smoothstep(.82, 1.0, tw)); rot("fu" + n, -.75 - up * 1.75, 0, -s * .38); rot("fl" + n, -.45 - up * .5); rot("chest" if legs else "body", .16 - up * .22, (.35 * up)); continue
 		if pose == "work": rot("fu" + n, -.95 + sin(t * 3.0 + (0.0 if n == "L" else 1.2)) * .16, 0, s * -.12); rot("fl" + n, -.70); continue
 		if pose == "rifle": rot("fu" + n, -.7 if n == "R" else -1.0, 0, -s * .28); rot("fl" + n, -.95); continue
 		rot("fu" + n, -w * a * 0.8 * (1.0 - air) - c * .35 - air * .35, 0, s * (0.05 + 0.02 * sin(t * 1.6) + air * .42)); rot("fl" + n, -0.16 - a * 0.35 - run * 0.95 - c * .5 - air * .4)
+	if legs: mix_in(3, 9)
+# ---- recorded motion, if models/moves.res is there: body, chest, head and arms only, the boots stay with stride()
+static var clips := {}; static var clip_fps := 15.0; static var asked := false
+const PART := ["body", "chest", "head", "fuL", "flL", "haL", "fuR", "flR", "haR"]
+var act := ""; var act_t := 0.0; var act_left := 0.0; var act_w := 0.0; var fade := 1.0; var now_: Array[Quaternion] = []; var was_: Array[Quaternion] = []
+func can(n: String) -> bool:
+	if not asked: asked = true; var f := "res://models/moves.res"; var r: Resource = load(f) if ResourceLoader.exists(f) else null; if r: clips = r.get_meta("clips"); clip_fps = r.get_meta("fps")
+	return clips.has(n)
+func play(n: String, times := 0) -> void: # times 0: until something else comes
+	if n == act or (n != "" and not can(n)): return
+	if n != "": was_ = now_.duplicate(); fade = 0.0 if was_ and act_w > .01 else 1.0; act_t = 0.0; act_left = clips[n].n / clip_fps * times if times else INF
+	act = n
+func acting(dt: float, free: bool) -> void: # picks the pose of this moment; any other work ends it
+	if not free: act = ""
+	act_w = move_toward(act_w, 1.0 if act != "" else 0.0, dt / (.3 if free else .15)); if act == "": return
+	act_t += dt; act_left -= dt; fade = minf(1.0, fade + dt / .3); var c: Dictionary = clips[act]; var q: PackedFloat32Array = c.q; var x := fmod(act_t * clip_fps, float(c.n)); var i := int(x); var j: int = (i + 1) % int(c.n); var f := smoothstep(0.0, 1.0, fade); now_.resize(9)
+	for k in 9:
+		var o := (i * 9 + k) * 4; var p := (j * 9 + k) * 4; var z := Quaternion(q[o], q[o + 1], q[o + 2], q[o + 3]).slerp(Quaternion(q[p], q[p + 1], q[p + 2], q[p + 3]), x - i); now_[k] = was_[k].slerp(z, f) if f < 1.0 and was_.size() == 9 else z
+	if act_left < .3: act = ""
+func mix_in(from: int, to: int) -> void:
+	if act_w <= 0.0 or now_.is_empty(): return
+	var w := smoothstep(0.0, 1.0, act_w)
+	for k in range(from, to): var n: String = PART[k]; var q: Quaternion = now_[k] * Quaternion.from_euler(Vector3(gaze.y, gaze.x, 0)) if k == 2 else now_[k]; sk.set_bone_pose_rotation(b[n], sk.get_bone_pose_rotation(b[n]).slerp(q, w))
 func stroll(v: float, a: float, run: float, c: float, idle: float) -> void: # people without ankles: the older swing
 	var th := c * .95; var kn := c * 1.65; var down := .44 * (1.0 - cos(th)) + .43 * (1.0 - cos(kn - th)); var base := minf(foot[0], foot[1])
 	lift(-absf(cos(ph)) * a * 0.05 + sin(t * 1.6) * 0.004 - down + minf(base, 0.0)); rot("body", clampf(v / 7.0, 0, 1) * 0.13 + run * .07 + c * .42, sin(ph) * a * 0.12, -lean + sin(t * .55) * .018 * idle)
