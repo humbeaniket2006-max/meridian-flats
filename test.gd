@@ -93,6 +93,21 @@ func shots() -> void:
 			var z: Vector2i = sheets[k][0].get_size(); var out := Image.create(z.x * 3, z.y * 2, false, Image.FORMAT_RGB8)
 			for i in mini(6, sheets[k].size()): sheets[k][i].convert(Image.FORMAT_RGB8); out.blit_rect(sheets[k][i], Rect2i(Vector2i.ZERO, z), Vector2i(z.x * (i % 3), z.y * (i / 3)))
 			out.save_jpg("/tmp/s/field_%d.jpg" % k, .9)
+	if "l" in w: # the looks: a cabin, its boards, a fence rail and trees against the sun; only=corner,oak19
+		var K: Ranch = m.ranch; var W: Wood = K.W; var V := get_viewport(); m.hud.visible = false; m.args["free"] = "1"; K.line.clear(); K.queue.clear(); var want := String(m.args.get("only", "cabin,corner,board,rail,oak12,oak19,fir19,mix12,storm,night")).split(",")
+		if "cabin" in want or "corner" in want or "board" in want:
+			V.disable_3d = true; await hut(W, Vector3(-14, 0, 66), .3); W.tool = 0; m.hero.global_position = K.at3(-30, 90)
+		for n: String in want:
+			var hour := 19.0 if n.ends_with("19") else (12.0 if n.ends_with("12") else (22.5 if n == "night" else 9.5)); K.S.hour = hour; K.S.storm = 40.0 if n == "storm" else 0.0; K.lit = -9.0; V.disable_3d = true; await step(6); if n == "storm": K.S.storm = 40.0; K.daylight()
+			var sd: Vector3 = m.sun.global_basis.z; var fl := Vector3(sd.x, 0, sd.z).normalized()
+			if n in ["cabin", "corner", "board"]:
+				var N: Node3D = W.sites[-1].node; var q: Array = {"cabin": [Vector3(-4.5, 2.4, 8.5), Vector3(1.5, 1.6, 0), 55], "corner": [Vector3(-3.0, 1.5, 3.2), Vector3(-1.5, 1.25, 1.5), 48], "board": [Vector3(-.3, 1.5, 2.9), Vector3(.3, 1.4, 1.5), 52]}[n]; look(N.to_global(q[0]), N.to_global(q[1]), q[2])
+			elif n == "rail": var b: Node3D = get_tree().get_nodes_in_group("fence")[3]; look(b.to_global(Vector3(.3, 1.35, .75)), b.to_global(Vector3(-.2, .85, 0)), 48)
+			else:
+				var kind := "fir" if n.begins_with("fir") else "oak"; var best := {}; for q: Dictionary in m.woods: if (q.n as String).begins_with(kind) and not q.has("cut") and (best.is_empty() or q.x.origin.distance_to(Vector3(20, 0, 40)) < best.x.origin.distance_to(Vector3(20, 0, 40))): best = q
+				var o: Vector3 = best.x.origin; var away := 11.0 if kind == "oak" else 13.0; if n.begins_with("mix"): away = 46.0
+				var e := o - fl * away; e.y = m.height(e.x, e.z) + 1.7; look(e, o + Vector3(0, 4.6 if kind == "oak" else 6.0, 0), 62)
+			V.disable_3d = false; await snap("l_" + n)
 	if "O" in w: await crops_()
 	if "M" in w: await move_shots()
 	if "Y" in w: await milk_shots(); return
